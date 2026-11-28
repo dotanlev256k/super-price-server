@@ -1,0 +1,3 @@
+israeli-prices
+flask
+flask-cors
