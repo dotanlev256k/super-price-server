@@ -46,14 +46,13 @@ for chain_id, chain_he in CHAINS:
     except Exception as e:
         print(f"FAIL {chain_he} - {e}", flush=True)
 
-# העלאה בחלקים של 2000 - כדי לא להעמיס על השרת
 items = list(DB.items())
-print(f"Uploading {len(items)} products in chunks...", flush=True)
-for i in range(0, len(items), 2000):
-    chunk = dict(items[i:i+2000])
+print(f"Uploading {len(items)} products in chunks of 200...", flush=True)
+for i in range(0, len(items), 200):
+    chunk = dict(items[i:i+200])
     try:
         res = requests.post(f"{RENDER}/api/upload", json={"products": chunk}, timeout=120)
-        print(f"Chunk {i//2000+1} - {res.status_code} - {res.text[:200]}", flush=True)
+        print(f"Chunk {i//200+1}/{(len(items)+199)//200} - {res.status_code}", flush=True)
     except Exception as e:
-        print(f"Chunk {i//2000+1} FAIL - {e}", flush=True)
+        print(f"Chunk {i//200+1} FAIL - {e}", flush=True)
 print("Done!", flush=True)
