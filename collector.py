@@ -46,10 +46,14 @@ for chain_id, chain_he in CHAINS:
     except Exception as e:
         print(f"FAIL {chain_he} - {e}", flush=True)
 
-print(f"Uploading {len(DB)} products...", flush=True)
-if len(DB) > 0:
-    res = requests.post(f"{RENDER}/api/upload", json={"products": DB}, timeout=120)
-    print(res.text[:500], flush=True)
-else:
-    print("No products", flush=True)
+# העלאה בחלקים של 2000 - כדי לא להעמיס על השרת
+items = list(DB.items())
+print(f"Uploading {len(items)} products in chunks...", flush=True)
+for i in range(0, len(items), 2000):
+    chunk = dict(items[i:i+2000])
+    try:
+        res = requests.post(f"{RENDER}/api/upload", json={"products": chunk}, timeout=120)
+        print(f"Chunk {i//2000+1} - {res.status_code} - {res.text[:200]}", flush=True)
+    except Exception as e:
+        print(f"Chunk {i//2000+1} FAIL - {e}", flush=True)
 print("Done!", flush=True)
