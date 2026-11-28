@@ -19,13 +19,12 @@ def get(d, *names):
     return ""
 
 for chain_id, chain_he in CHAINS:
-    print(f"📡 {chain_he}...", flush=True)
+    print(f"Chain {chain_he}...", flush=True)
     try:
         prices = ilp.get_prices(chain_id, store_id="001")
-        print(f"   קיבלתי {len(prices.items)} מוצרים", flush=True)
+        print(f"Got {len(prices.items)} items", flush=True)
         n = 0
         for item in prices.items:
-            # לוקח את כל השדות איך שהם באמת נקראים בספרייה
             try:
                 d = item.model_dump()
             except:
@@ -43,14 +42,14 @@ for chain_id, chain_he in CHAINS:
                 DB[code] = {"barcode": code, "name": name, "manufacturer": manuf, "prices": {}, "promos": [], "image": ""}
             DB[code]["prices"][chain_he] = price
             n += 1
-        print(f"✅ {chain_he} - {n} מוצרים נשמרו", flush=True)
+        print(f"OK {chain_he} - {n} saved", flush=True)
     except Exception as e:
-        print(f"❌ {chain_he} - {e}", flush=True)
+        print(f"FAIL {chain_he} - {e}", flush=True)
 
-print(f"🚀 מעלה {len(DB)} מוצרים אמיתיים...", flush=True)
+print(f"Uploading {len(DB)} products...", flush=True)
 if len(DB) > 0:
     res = requests.post(f"{RENDER}/api/upload", json={"products": DB}, timeout=120)
     print(res.text[:500], flush=True)
 else:
-    print("אין מוצרים - לא מעלה", flush=True)
-print("סיימתי!", flush=True)
+    print("No products", flush=True)
+print("Done!", flush=True)
