@@ -2,12 +2,12 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SUPER PRICE</title>
+<title>SUPER PRICE - הכי זול לפי ברקוד</title>
 <style>
 *{box-sizing:border-box} body{font-family:Arial;background:#f6f6f6;margin:0;padding-bottom:40px}
 header{background:#000;color:#fff;text-align:center;padding:22px 12px;cursor:pointer} header h1{margin:0;font-size:34px} header h1 span{background:#fff;color:#000;padding:2px 12px;border-radius:8px} header p{margin:8px 0 0;color:#ccc}
 .search{max-width:900px;margin:20px auto 10px;padding:0 12px;display:flex;gap:8px} .search input{flex:1;padding:16px;font-size:19px;border-radius:12px;border:2px solid #000;outline:none} .search button{background:#e74c3c;color:#fff;border:none;padding:0 28px;border-radius:12px;font-size:19px;font-weight:bold;cursor:pointer}
-.nav{max-width:1100px;margin:14px auto 0;padding:0 12px;display:flex;gap:8px;flex-wrap:wrap} .nav button{flex:1;min-width:140px;padding:12px;font-size:15px;border:none;border-radius:10px;cursor:pointer;background:#ddd} .nav button.active{background:#000;color:#fff;font-weight:bold}
+.nav{max-width:1100px;margin:14px auto 0;padding:0 12px;display:flex;gap:8px;flex-wrap:wrap} .nav button{flex:1;min-width:130px;padding:12px;font-size:15px;border:none;border-radius:10px;cursor:pointer;background:#ddd} .nav button.active{background:#000;color:#fff;font-weight:bold}
 .tabs{max-width:1100px;margin:14px auto 0;padding:0 12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center} .tabs button{padding:10px 16px;border-radius:20px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:14px} .tabs button.active{background:#000;color:#fff;font-weight:bold}
 #count{text-align:center;color:#666;margin:14px 0;font-size:16px;padding:0 12px}
 .section{max-width:1100px;margin:20px auto 0;padding:0 12px} .section h2{background:#000;color:#fff;padding:12px 16px;border-radius:10px;margin:0;font-size:19px;display:flex;justify-content:space-between}
@@ -18,6 +18,7 @@ header{background:#000;color:#fff;text-align:center;padding:22px 12px;cursor:poi
 .cheapest{background:#e8f5e9;border:2px solid #2ecc71} .cheapest-badge{background:#2ecc71;color:#fff;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;display:inline-block}
 .price-list{margin-top:10px;border-top:1px solid #eee;padding-top:8px} .price-row{display:flex;justify-content:space-between;padding:5px 0;font-size:14px;border-bottom:1px dashed #eee} .price-row.best{font-weight:bold;color:#27ae60} .price-row.best span:last-child{background:#2ecc71;color:#fff;padding:2px 8px;border-radius:10px}
 .promo-card{border:2px solid #e74c3c} .promo-desc{background:#fff3cd;padding:8px;border-radius:8px;font-size:14px;margin:8px 0}
+.coupon-card{border:2px dashed #f39c12} .oneplus-card{border:2px solid #3498db}
 .loading{text-align:center;padding:40px;font-size:18px;color:#666} .empty{text-align:center;padding:40px;font-size:18px;color:#888}
 </style>
 </head>
@@ -28,7 +29,7 @@ header{background:#000;color:#fff;text-align:center;padding:22px 12px;cursor:poi
 <input id="q" placeholder="חפש מוצר... בירה, חלב, קוטג'">
 <button onclick="doSearchBtn()">🔍 חפש</button>
 </div>
-<div style="text-align:center;color:#888;font-size:13px">חיפוש לפי שם מוצר - מראה את הכי זול מכל הסניפים</div>
+<div style="text-align:center;color:#888;font-size:13px">חיפוש לפי שם מוצר - מראה את הכי זול מכל הסניפים, מקובץ לפי ברקוד</div>
 
 <div class="nav">
 <button id="btn-home" class="active" onclick="goHome()">🏠 דף פתיחה - הכי זול לפי ברקוד</button>
@@ -47,28 +48,25 @@ const CHAINS=["שופרסל","רמי לוי","ויקטורי","יוחננוף","
 let activeChain="הכל", activeView="home", searchText="";
 let cacheProducts=[], cachePromos=[];
 
-// ===== סינון - זה הלב של התיקון =====
+// ===== 1. סינון - קופונים / 1+1 / מבצעים פייר =====
 function isCoupon(p){
   const t=((p.name||"")+" "+(p.description||"")+" "+(p.discount||"")).toLowerCase();
-  return t.includes("קופון")||t.includes("קופונים")||t.includes("שובר")||t.includes("גיפט")||t.includes("תלוש")||t.includes("200 ש")||t.includes("100 ש")||t.includes("50 ש");
+  return t.includes("קופון")||t.includes("קופונים")||t.includes("שובר")||t.includes("גיפט")||t.includes("תלוש")||t.includes("200 ש")||t.includes("100 ש")||t.includes("50 ש")||t.includes("דולצה");
 }
 function isOnePlusOne(p){
   const t=((p.name||"")+" "+(p.description||"")+" "+(p.discount||"")).toLowerCase();
-  return t.includes("1+1")||t.includes("1 + 1")||t.includes("השני ב")||t.includes("שני ב-")||t.includes("קנה 1")||t.includes("1 +1");
+  return t.includes("1+1")||t.includes("1 + 1")||t.includes("השני ב")||t.includes("שני ב-")||t.includes("קנה 1")||t.includes("1 +1")||t.includes("השני");
 }
 function isFairPromo(p){
-  // מבצע פייר = יש מחיר על מוצר, לא קופון, לא 1+1, ויש ברקוד או שם מוצר אמיתי
   if(isCoupon(p)) return false;
   if(isOnePlusOne(p)) return false;
   if(!p.name || p.name.length<3) return false;
   if(p.name.includes("קופון")) return false;
-  // אם יש מחיר - זה מבצע פייר. אם אין מחיר אבל יש תיאור עם % הנחה - גם פייר
   const txt=(p.description||"")+" "+(p.discount||"");
   if(p.price && p.price>0) return true;
   if(txt.includes("%")||txt.includes("הנחה")||txt.includes("ב-")) return true;
   return false;
 }
-// מוצרים יחידים לפי ברקוד - מסנן כפילויות וזבל
 function cleanProducts(list){
   const seen=new Set();
   return list.filter(p=>{
@@ -82,6 +80,7 @@ function cleanProducts(list){
   });
 }
 
+// ===== 2. ניווט =====
 function renderChainTabs(){
   let html=`<button class="${activeChain==="הכל"?"active":""}" onclick="setChain('הכל')">🏪 כל הסניפים</button>`;
   CHAINS.forEach(c=>{
@@ -99,21 +98,29 @@ function setNav(){
 function goHome(){ activeView="home"; searchText=""; document.getElementById("q").value=""; activeChain="הכל"; setNav(); renderChainTabs(); render(); }
 function switchTab(t){ activeView=t; setNav(); renderChainTabs(); render(); }
 
+// ===== 3. חיפוש - מתוקן! מחפש ברשימת המוצרים, לא במבצעים, מכל הסניפים =====
 function doSearchBtn(){
   const v=document.getElementById("q").value.trim();
   if(!v){ goHome(); return; }
-  searchText=v; activeChain="הכל"; activeView="search"; setNav(); renderChainTabs(); render();
+  searchText=v;
+  activeChain="הכל"; // מאפס סניף - חיפוש תמיד מכל הסניפים
+  activeView="search";
+  setNav(); renderChainTabs(); render();
   document.getElementById("content").scrollIntoView({behavior:"smooth"});
 }
-document.getElementById("q").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); doSearchBtn(); } });
+// Enter במקלדת = חיפוש
+document.getElementById("q").addEventListener("keydown", e=>{
+  if(e.key==="Enter"){ e.preventDefault(); doSearchBtn(); }
+});
+// חיפוש חי - אחרי 500ms בלי הקלדה
 let timer;
-document.getElementById("q").addEventListener("input",()=>{
+document.getElementById("q").addEventListener("input", ()=>{
   clearTimeout(timer);
   timer=setTimeout(()=>{
     const v=document.getElementById("q").value.trim();
     if(v.length>=2){ searchText=v; activeChain="הכל"; activeView="search"; setNav(); renderChainTabs(); render(); }
-    if(v.length===0) goHome();
-  },500);
+    if(v.length===0){ goHome(); }
+  }, 500);
 });
 
 async function fetchJSON(url){ const r=await fetch(url); const j=await r.json(); return Array.isArray(j)?j:(j.products||j.promotions||j.data||[]); }
@@ -123,7 +130,7 @@ async function loadAll(){
   renderChainTabs(); render();
 }
 
-// ★★★ קיבוץ לפי ברקוד - הכי זול! ★★★
+// ===== 4. קיבוץ לפי ברקוד - הכי זול! =====
 function groupByBarcode(list){
   const map={};
   list.forEach(p=>{
@@ -131,7 +138,6 @@ function groupByBarcode(list){
     if(!map[bc]) map[bc]={barcode:bc, name:p.name, prices:[]};
     map[bc].prices.push({chain:p.chain||p.store, price:Number(p.price), name:p.name});
   });
-  // מסדר מחירים מהזול ליקר, מחשב חיסכון
   Object.values(map).forEach(g=>{
     g.prices.sort((a,b)=>a.price-b.price);
     g.cheapest=g.prices[0];
@@ -140,7 +146,6 @@ function groupByBarcode(list){
   });
   return Object.values(map);
 }
-
 function renderCheapestCard(g){
   const rows = g.prices.map((pr,i)=>`<div class="price-row ${i===0?"best":""}"><span>${pr.chain} ${i===0?"🏆 הכי זול":""}</span><span>${pr.price.toFixed(2)}₪</span></div>`).join("");
   return `<div class="card cheapest">
@@ -152,35 +157,36 @@ function renderCheapestCard(g){
   </div>`;
 }
 
+// ===== 5. רינדור ראשי =====
 function render(){
   const content=document.getElementById("content");
   const countEl=document.getElementById("count");
 
-  // ===== דף פתיחה + חיפוש - הכי זול לפי ברקוד =====
+  // --- דף פתיחה + חיפוש - הכי זול לפי ברקוד ---
   if(activeView==="home"||activeView==="search"){
     let list=cacheProducts;
     if(activeView==="search" && searchText){
       const q=searchText.toLowerCase();
+      // ★ חיפוש ברשימת המוצרים לפי שם - מכל הסניפים, בלי פילטר סניף!
       list=list.filter(p=>(p.name||"").toLowerCase().includes(q));
-      countEl.textContent=`🔍 נמצאו ${list.length} מוצרים עבור "${searchText}" - מראה הכי זול לפי ברקוד`;
+      countEl.textContent=`🔍 נמצאו ${list.length} מוצרים עבור "${searchText}" - מקובץ לפי ברקוד, הכי זול`;
     } else {
       countEl.textContent=`🏆 ${list.length} מוצרים - דף פתיחה מראה את הכי זול לפי ברקוד`;
     }
-    if(list.length===0){ content.innerHTML=`<div class="empty">לא נמצא כלום עבור "${searchText||""}"<br>נסה: בירה, חלב, קוטג</div>`; return; }
+    if(list.length===0){ content.innerHTML=`<div class="empty">לא נמצא כלום עבור "${searchText||""}"<br>נסה: בירה, חלב, קוטג<br>אם עדיין 0 - השרת ריק, צריך להריץ collector_all.py</div>`; return; }
     let grouped=groupByBarcode(list);
-    // בדף פתיחה - תראה קודם מוצרים שיש בהם הפרש מחירים (איפה שחוסכים)
     if(activeView==="home") grouped.sort((a,b)=>b.save-a.save);
     else grouped.sort((a,b)=>a.cheapest.price-b.cheapest.price);
-    // בחיפוש - אם מצאנו מעט, תראה הכל. בדף פתיחה - 60 הכי משתלמים
     const show = grouped.slice(0, activeView==="search"?80:60);
     let html="";
-    if(activeView==="home") html+=`<div style="max-width:1100px;margin:0 auto;padding:0 12px"><h2 style="font-size:22px">🏆 הכי זול לפי ברקוד - איפה חוסכים הכי הרבה?</h2><p style="color:#666">כל מוצר מופיע פעם אחת - עם כל המחירים בכל הסניפים, מהזול ליקר</p></div>`;
+    if(activeView==="home") html+=`<div style="max-width:1100px;margin:0 auto;padding:0 12px"><h2 style="font-size:22px">🏆 הכי זול לפי ברקוד - איפה חוסכים הכי הרבה?</h2><p style="color:#666">כל מוצר מופיע פעם אחת - עם כל המחירים בכל הסניפים, מהזול ליקר. לא סניף-סניף!</p></div>`;
+    else html+=`<div style="max-width:1100px;margin:0 auto;padding:0 12px"><h2 style="font-size:22px">🔍 תוצאות חיפוש - "${searchText}" - הכי זול לפי ברקוד</h2></div>`;
     html+=`<div class="section"><div class="grid">${show.map(renderCheapestCard).join("")}</div></div>`;
     content.innerHTML=html;
     return;
   }
 
-  // ===== מחירים לפי סניף =====
+  // --- מחירים לפי סניף ---
   if(activeView==="products"){
     let list=cacheProducts;
     if(activeChain!=="הכל") list=list.filter(p=>(p.chain||p.store)===activeChain);
@@ -192,11 +198,11 @@ function render(){
       html+=byChain[chain].slice(0,100).map(p=>`<div class="card"><span class="store-tag">${chain}</span><h3>${p.name}</h3><div class="price">${Number(p.price).toFixed(2)}₪</div><div class="barcode">ברקוד: <b>${p.barcode||"-"}</b></div></div>`).join("");
       html+=`</div></div>`;
     });
-    content.innerHTML=html||`<div class="empty">אין מוצרים</div>`;
+    content.innerHTML=html||`<div class="empty">אין מוצרים - הרץ collector_all.py</div>`;
     return;
   }
 
-  // ===== מבצעים פייר / קופונים / 1+1 =====
+  // --- מבצעים פייר / קופונים / 1+1 - לשוניות נפרדות ---
   if(["promos","coupons","oneplus"].includes(activeView)){
     let list=cachePromos;
     if(activeView==="promos") list=list.filter(isFairPromo);
@@ -204,10 +210,11 @@ function render(){
     if(activeView==="oneplus") list=list.filter(isOnePlusOne);
     if(activeChain!=="הכל") list=list.filter(p=>(p.chain||p.store)===activeChain);
     const titles={promos:"🔥 מבצעים פייר עם מחיר על מוצר", coupons:"🎟️ קופונים", oneplus:"➕ מבצעי 1+1"};
+    const cardClass={promos:"promo-card", coupons:"coupon-card", oneplus:"oneplus-card"};
     countEl.textContent=`${titles[activeView]} - ${list.length} מבצעים ${activeChain!=="הכל"?`ב-${activeChain}`:"בכל הסניפים"}`;
-    if(list.length===0){ content.innerHTML=`<div class="empty">אין מבצעים בקטגוריה הזו</div>`; return; }
+    if(list.length===0){ content.innerHTML=`<div class="empty">אין מבצעים בקטגוריה הזו<br>הרץ collector_promo.py</div>`; return; }
     let html=`<div class="section"><div class="grid">`;
-    html+=list.slice(0,80).map(p=>`<div class="card promo-card"><span class="store-tag">${p.chain||p.store}</span><h3>${p.name||p.description}</h3>${p.description&&p.description!==p.name?`<div class="promo-desc">${p.description}</div>`:""}${p.discount?`<div class="promo-desc">💰 ${p.discount}</div>`:""}${p.price?`<div class="price">${p.price}₪</div>`:""}${p.barcode?`<div class="barcode">ברקוד: <b>${p.barcode}</b></div>`:""}</div>`).join("");
+    html+=list.slice(0,80).map(p=>`<div class="card ${cardClass[activeView]}"><span class="store-tag">${p.chain||p.store}</span><h3>${p.name||p.description}</h3>${p.description&&p.description!==p.name?`<div class="promo-desc">${p.description}</div>`:""}${p.discount?`<div class="promo-desc">💰 ${p.discount}</div>`:""}${p.price?`<div class="price">${p.price}₪</div>`:""}${p.barcode?`<div class="barcode">ברקוד: <b>${p.barcode}</b></div>`:""}</div>`).join("");
     html+=`</div></div>`;
     content.innerHTML=html;
     return;
