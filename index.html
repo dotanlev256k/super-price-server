@@ -10,7 +10,6 @@ header{background:#000;color:#fff;text-align:center;padding:24px 12px;cursor:poi
 .search-wrap{max-width:900px;margin:20px auto 10px;padding:0 12px;position:relative} .search{display:flex;gap:8px} .search input{flex:1;padding:16px;font-size:19px;border-radius:14px;border:2px solid #000;outline:none;font-family:'Heebo',Arial} .search button{background:#e74c3c;color:#fff;border:none;padding:0 28px;border-radius:14px;font-size:19px;font-weight:900;cursor:pointer;white-space:nowrap}
 #suggest{position:absolute;top:58px;right:12px;left:12px;background:#fff;border:2px solid #000;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.2);z-index:99;display:none;max-height:380px;overflow-y:auto} #suggest div{padding:12px 16px;cursor:pointer;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;gap:8px} #suggest div:hover{background:#f0f0f0} #suggest b{color:#e74c3c}
 #suggest .sug-title{font-size:13px;color:#888;background:#f8f8f8;font-weight:700;cursor:default}
-#suggest .sug-title:hover{background:#f8f8f8}
 .nav{max-width:1100px;margin:14px auto 0;padding:0 12px;display:flex;gap:8px;flex-wrap:wrap} .nav button{flex:1;min-width:160px;padding:13px;font-size:16px;border:none;border-radius:12px;cursor:pointer;background:#ddd;font-family:'Heebo',Arial;font-weight:700} .nav button.active{background:#000;color:#fff;font-weight:900}
 .tabs{max-width:1100px;margin:14px auto 0;padding:0 12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center} .tabs button{padding:10px 16px;border-radius:20px;border:2px solid #ddd;background:#fff;cursor:pointer;font-size:14px;font-family:'Heebo',Arial;font-weight:700;display:flex;align-items:center;gap:6px} .tabs button.active{border-color:#000;background:#000;color:#fff}
 .chain-logo{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;flex-shrink:0}
@@ -45,11 +44,11 @@ header{background:#000;color:#fff;text-align:center;padding:24px 12px;cursor:poi
 <header onclick="goHome()"><h1><span>SUPER</span> PRICE</h1><p>השוואת מחירים בכל הסניפים - לפי ברקוד - כל המוצרים</p></header>
 <div class="search-wrap">
 <div class="search">
-<input id="q" placeholder="הקלד שם מוצר או ברקוד... לדוגמה: סלמון, קוטג', 729000..." autocomplete="off" inputmode="search">
+<input id="q" placeholder="הקלד שם מוצר או ברקוד... לדוגמה: ביצים, קוטג', 729000..." autocomplete="off" inputmode="search">
 <button onclick="doSearchBtn()">🔍 חפש</button>
 </div>
 <div id="suggest"></div>
-<div style="text-align:center;color:#888;font-size:13px;margin-top:8px">הקלדה מציגה הצעות בלבד • חיפוש קורה רק בלחיצה על <b>🔍 חפש</b> או Enter • ברירת מחדל: <b>כל הסניפים • כל המוצרים</b></div>
+<div style="text-align:center;color:#888;font-size:13px;margin-top:8px">הקלדה מציגה הצעות בלבד • חיפוש קורה רק בלחיצה על <b>🔍 חפש</b> או Enter</div>
 </div>
 <div class="nav">
 <button id="btn-home" class="active" onclick="goHome()">🏠 דף פתיחה - כל הסניפים - הכי זול לפי ברקוד</button>
@@ -66,8 +65,14 @@ header{background:#000;color:#fff;text-align:center;padding:24px 12px;cursor:poi
 <div class="pagination" id="paginationBottom"></div>
 <script>
 // ============================================================
-// ★★★ פעולת ניקוי גורפת - רצה על כל מוצר מהשרת ★★★
-// אם לא קריא -> לא מוצג בכלל
+// ★★★ פתרון כולל - מנוע ניקוי v4 ★★★
+// קובץ: index.html בלבד
+// שלב 0: הפרדת מספר דבוק למילה
+// שלב 1: מחיקת שם רשת מתוך השם
+// שלב 2: השלמת מילים קטועות / מחיקת זבל
+// שלב 3: חילוץ גודל M/L/XL, אחוז, כמות, משקל
+// שלב 4: בנייה מחדש במבנה קבוע - שם - תכונה - גודל - כמות / משקל
+// שלב 5: בדיקת קריאות - לא קריא = לא מוצג
 // ============================================================
 const BARCODE_NAMES = {
   "7290001001234": "איקרה עם פול וסלמון - 180 גרם",
@@ -76,7 +81,22 @@ const BARCODE_NAMES = {
   "7290001000003": "קוטג' - 5% - 250 גרם",
   "7290001000004": "חלב - 3% - 1 ליטר",
 };
+// מילים קטועות מהשרת -> מילה מלאה
+const TRUNCATED = {
+  "אורגנ": "אורגניות", "אורגני": "אורגניות",
+  "אומגנ": "אומגה 3", "אומגה": "אומגה 3",
+  "חופש": "חופש",
+  "פטוצ": "פטוצ'יני", "פטוציני": "פטוצ'יני",
+  "מגולגול": "מגולגל",
+  "ביצי": "ביצים",
+  "אטרי": "אטריות",
+};
+// חצי מילים / זבל - למחוק לגמרי
+const GARBAGE = ["מ.לס", "מ.ל", "לס", "מ.", ".לס", "א.", "ב.", "ג.", "ד.", "ש.", "ח.", "ק.", "נ.", "ז."];
+// שמות רשתות - למחוק מתוך השם, בכל מקום
+const CHAIN_WORDS = ["שופרסל", "רמי לוי", "רמי", "יוחננוף", "ויקטורי", "אושר עד", "מחסני השוק", "קרפור", "טיב טעם", "שופרסל דיל", "שופרסל שלי", "יש", "מגה", "חצי חינם", "קו אופ", "ברקת"];
 const NOISE_ONLY = ["מבצע","טרי","חדש","שקיל","שקילה","משקל","איסוף","משלוח","קנה","שני"];
+
 function normalizeProduct(p){
   if(!p) return null;
   let raw = String(p.name || "").trim();
@@ -88,24 +108,82 @@ function normalizeProduct(p){
   if(!price || price <= 0 || price > 500) return null;
   if(!chain) return null;
   if(BARCODE_NAMES[barcode]) return { name: BARCODE_NAMES[barcode], barcode, price, chain, score: 100, source: "barcode-table" };
+
   let n = raw;
+
+  // --- שלב 0: הפרדת מספר דבוק למילה - הכי חשוב ---
+  // "פטוציני400" -> "פטוציני 400" , "12ביצים" -> "12 ביצים" , "אומגה3" -> "אומגה 3"
+  n = n.replace(/([\u0590-\u05FFa-zA-Z])(\d)/g, "$1 $2");
+  n = n.replace(/(\d)([\u0590-\u05FFa-zA-Z])/g, "$1 $2");
+  // "אורגנ.L" -> "אורגנ L"
+  n = n.replace(/\.([A-Za-z\u0590-\u05FF])/g, " $1");
+  n = n.replace(/\s+/g, " ").trim();
+
+  // --- שלב 1: ניקוי תווים + מחיקת שם רשת מתוך השם ---
   n = n.replace(/[^\u0590-\u05FF\u2000-\u206F a-zA-Z0-9\.\,\%\(\)\-\"\'\/\:\+]/g, " ");
   n = n.replace(/[\*_\#\=\+\<\>\\\/\|\@\!\?\~\`]+/g, " ");
   n = n.replace(/\s+/g, " ").trim();
   if(n.length < 3) return null;
-  n = n.replace(/\b(שופרסל|רמי לוי|יוחננוף|ויקטורי|אושר עד|מחסני השוק|קרפור|טיב טעם|מבצע|מבצעים|טרי|טרי נקי|קנה|שני ב|1\+1|שקיל|שקילה|לפי משקל|לפי שקילה|משקל|איסוף|משלוח)\b/gi, " ");
+  // מחיקת שם רשת מכל מקום בשם - לא רק בהתחלה
+  CHAIN_WORDS.forEach(cw => {
+    n = n.replace(new RegExp("\\b" + cw + "\\b", "gi"), " ");
+  });
+  n = n.replace(/\b(מבצע|מבצעים|טרי|טרי נקי|קנה|שני ב|1\+1|שקיל|שקילה|לפי משקל|לפי שקילה|משקל|איסוף|משלוח)\b/gi, " ");
   n = n.replace(/\s\d{5,}\s*$/g, " ");
   n = n.replace(/\s+/g, " ").trim();
+
+  // --- שלב 2: השלמת מילים קטועות + מחיקת זבל ---
+  // מחיקת זבל כמו "מ.לס" קודם
+  GARBAGE.forEach(g => {
+    n = n.replace(new RegExp(g.replace(/\./g, "\\."), "gi"), " ");
+  });
+  // הסרת נקודה בסוף מילה: "אורגנ." -> "אורגנ"
+  n = n.replace(/([\u0590-\u05FFa-zA-Z])\./g, "$1");
+  n = n.replace(/\s+/g, " ").trim();
+  // השלמת מילים קטועות
+  let words0 = n.split(" ");
+  words0 = words0.map(w => TRUNCATED[w] || w);
+  n = words0.join(" ");
+  // תיקונים קבועים
   n = n.replace(/ולסמון/g, "וסלמון").replace(/\bסמון\b/g, "סלמון").replace(/סלומון/g, "סלמון");
   n = n.replace(/\bקוטג\b/g, "קוטג'").replace(/קוקה קולה/gi, "קוקה-קולה");
-  let weight = "", percent = "", units = "";
+  n = n.replace(/\bאומגה\s*3\b/g, "אומגה 3").replace(/\bאומגה\b/g, "אומגה 3");
+  n = n.replace(/\s+/g, " ").trim();
+
+  // --- שלב 3: חילוץ תכונות - גודל, אחוז, כמות, משקל ---
+  let weight = "", percent = "", units = "", size = "", features = [];
+
+  // גודל: M / L / XL / S - בכל מקום, עם או בלי נקודה
+  let mSize = n.match(/\b(XL|XXL|L|M|S)\b/i);
+  if(mSize && /ביצים|ביצה|חולצה|כפפות|חיתול|נעל|גרב/.test(n)){
+    size = mSize[1].toUpperCase();
+    n = n.replace(mSize[0], " ");
+    n = n.replace(/\s+/g, " ").trim();
+  }
+  // תכונות: חופש, אורגניות, אומגה 3 - להוציא מהשם ולשים בסדר קבוע
+  if(/\bחופש\b/.test(n)){ features.push("חופש"); n = n.replace(/\bחופש\b/g, " "); }
+  if(/\bאורגניות\b/.test(n)){ features.push("אורגניות"); n = n.replace(/\bאורגניות\b/g, " "); }
+  if(/\bאומגה 3\b/.test(n)){ features.push("אומגה 3"); n = n.replace(/\bאומגה 3\b/g, " "); }
+  n = n.replace(/\s+/g, " ").trim();
+
+  // אחוז: (5 ג) / 5ג / 5% -> 5%
   let mP = n.match(/\(?\s*(\d+(?:[.,]\d+)?)\s*(?:ג|%|אחוז)\s*\)?/);
   if(mP && /גבינה|בולגרית|קוטג|חלב|שמנת|יוגורט|לבן|אשל|גיל|מעדן/.test(n)){
     let v = parseFloat(mP[1].replace(",", "."));
     if(v >= 0 && v <= 40){ percent = v + "%"; n = n.replace(mP[0], " "); }
   }
-  let mU = n.match(/(\d+)\s*(?:יחידות|יח')/);
-  if(mU){ units = mU[1] + " יחידות"; n = n.replace(mU[0], " "); }
+  // כמות בהתחלה: "12 ביצים" -> להוציא ולשים בסוף
+  let mStartCount = n.match(/^(\d{1,3})\s+(ביצים|ביצה|פיתות|לחמניות|יחידות|כוסות|שקיות)/);
+  if(mStartCount){
+    units = mStartCount[1] + " יחידות";
+    n = n.replace(mStartCount[0], mStartCount[2]);
+  }
+  // כמות באמצע / סוף: "5 יחידות"
+  if(!units){
+    let mU = n.match(/(\d+)\s*(?:יחידות|יח')/);
+    if(mU){ units = mU[1] + " יחידות"; n = n.replace(mU[0], " "); }
+  }
+  // משקל עם יחידה: 180ג / 180 גרם
   let mW = n.match(/(\d+(?:[.,]\d+)?)\s*(?:ג'|ג|גרם|גר)\b/);
   if(mW){ weight = mW[1].replace(",", ".") + " גרם"; n = n.replace(mW[0], " "); }
   else {
@@ -120,32 +198,75 @@ function normalizeProduct(p){
       }
     }
   }
+  // ★ מספר בסוף בלי יחידה - לפי סוג מוצר
+  if(!weight && !units){
+    let mBare = n.match(/\s(\d{2,4})$/);
+    if(mBare){
+      let num = parseInt(mBare[1], 10);
+      let isEgg = /ביצים|ביצה/.test(n);
+      let isDry = /אטריות|פסטה|אורז|קמח|סוכר|שוקולד|קפה|תה|במבה|ביסלי|חטיף|עוגיות|עוגה|לחם|פיתה|גרנולה|קורנפלקס/.test(n);
+      let isDrink = /מים|חלב|מיץ|קולה|משקה|סודה|יין|בירה/.test(n);
+      if(isEgg && num >= 4 && num <= 30){
+        units = num + " יחידות";
+        n = n.replace(mBare[0], " ");
+      } else if(isDry && num >= 50 && num <= 5000){
+        weight = num + " גרם";
+        n = n.replace(mBare[0], " ");
+      } else if(isDrink && num >= 200 && num <= 3000){
+        weight = num + ' מ"ל';
+        n = n.replace(mBare[0], " ");
+      } else if(num >= 50 && num <= 5000 && !isEgg){
+        // ברירת מחדל למוצר מזון - גרם
+        weight = num + " גרם";
+        n = n.replace(mBare[0], " ");
+      }
+    }
+  }
+  // כמות כמו 1X500
   let mMult = n.match(/(\d+)\s*[xX\*]\s*(\d+)/);
   if(mMult && !weight){ weight = mMult[2] + " גרם"; n = n.replace(mMult[0], " "); }
+
+  // --- שלב 4: ניקוי השם שנשאר ---
   n = n.replace(/[\(\)\[\]]/g, " ").replace(/\s+-\s+/g, " ").replace(/\s+/g, " ").trim();
+  // מחיקת כפילויות
   let words = n.split(" ").filter(w => w.length > 0);
   let seen = new Set(); let cleaned = [];
   words.forEach(w => { let lw = w.toLowerCase(); if(seen.has(lw) && lw.length > 2) return; seen.add(lw); cleaned.push(w); });
   n = cleaned.join(" ");
+  // מחיקת אות בודדת בסוף - זבל
   let parts = n.split(" ");
-  if(parts.length > 2){ let last = parts[parts.length-1]; if(last.length === 1 && !["מ","ל","ג","ק"].includes(last)) parts.pop(); }
+  if(parts.length > 2){
+    let last = parts[parts.length-1];
+    if(last.length === 1 && !["מ","ל","ג","ק","S","M","L"].includes(last)) parts.pop();
+  }
+  // מחיקת מילים בודדות שנשארו כזבל: "מ", "לס" לבד
+  parts = parts.filter(w => !["מ.לס","לס","מ.","מ"].includes(w));
   n = parts.join(" ").replace(/[\.\,]+$/, "").replace(/\s+/g, " ").trim();
+  n = n.replace(/^[\-\:\,]+/, "").trim();
+  if(n.length < 2) return null;
+
+  // --- שלב 5: בנייה מחדש - תמיד אותו סדר ---
+  // שם - תכונה - אחוז - גודל - כמות / משקל
   let out = n;
+  if(features.length > 0) out += " - " + features.join(" ");
   if(percent) out += " - " + percent;
+  if(size) out += " - גודל " + size;
   if(units) out += " - " + units;
   if(weight) out += " - " + weight;
   out = out.replace(/ - - /g, " - ").replace(/\s+/g, " ").trim();
+  out = out.replace(/\s+-\s+$/, "").trim();
+
+  // --- שלב 6: בדיקת קריאות ---
   let score = 100;
   if(out.length < 4) score -= 50;
   if(out.length > 80) score -= 20;
   if(/[^א-תa-zA-Z0-9\s\%\-\.\,\(\)\"\'\/\:]/.test(out)) score -= 30;
   if(/\d{5,}/.test(out)) score -= 30;
   if(out.split(" ").length < 2) score -= 40;
-  if(/ולסמון|שקיל|###|\*\*\*/.test(out)) score -= 40;
-  let onlyNoise = out.split(" ").every(w => NOISE_ONLY.includes(w.toLowerCase()));
-  if(onlyNoise) score = 0;
+  if(/ולסמון|שקיל|###|\*\*\*|מ\.לס/.test(out)) score -= 40;
+  if(out.split(" ").every(w => NOISE_ONLY.includes(w.toLowerCase()))) score = 0;
   if(score < 60) return null;
-  return { name: out, barcode, price, chain, score, source: "auto-clean" };
+  return { name: out, barcode, price, chain, score, source: "auto-clean-v4" };
 }
 function normalizeAllProducts(list){
   const seen = new Set(); const out = [];
@@ -172,6 +293,7 @@ function pickBestName(allRawNames, barcode){
     if(nm.includes("%")) s += 5;
     if(nm.includes(" - ")) s += 3;
     if(nm.includes("יחידות")) s += 5;
+    if(nm.includes("גודל")) s += 5;
     if(nm.includes("  ")) s -= 10;
     if(/[0-9]ג\b/.test(nm)) s -= 10;
     if(nm.includes("ולסמון") || nm.includes("שקיל")) s -= 20;
@@ -181,12 +303,6 @@ function pickBestName(allRawNames, barcode){
   }
   fixed.sort((a,b) => score(b) - score(a));
   return fixed[0];
-}
-function getCleanName(barcode, rawName){
-  const b = String(barcode||"").trim();
-  if(BARCODE_NAMES[b]) return BARCODE_NAMES[b];
-  let c = normalizeProduct({name:rawName, barcode:b, price:10, chain:"שופרסל"});
-  return c ? c.name : (rawName || "");
 }
 const CHAIN_META = {
   "שופרסל": { color:"#e31e24", bg:"#e31e24", letter:"ש", slogan:"הסופר של כולנו" },
@@ -201,9 +317,12 @@ const CHAIN_META = {
 };
 function meta(chain){ return CHAIN_META[chain] || {color:"#333", bg:"#333", letter:chain[0], slogan:chain}; }
 const CHAINS=["שופרסל","רמי לוי","ויקטורי","יוחננוף","אושר עד","מחסני השוק","קרפור","טיב טעם"];
-const CATEGORIES = ["הכל","בשר","חלב וגבינות","בירה","יין","לחם ומאפים","ירקות ופירות","משקאות","חטיפים","קפה ותה","קפואים","שימורים","דגים","ביצים","ניקיון","טיפוח","תינוקות","בית ומטבח"];
+const CATEGORIES = ["הכל","בשר","חלב וגבינות","בירה","יין","לחם ומאפים","ירקות ופירות","משקאות","חטיפים","קפה ותה","קפואים","שימורים","דגים","ביצים","פסטה ואטריות","ניקיון","טיפוח","תינוקות","בית ומטבח"];
+// ★ קטגוריה עם סדר עדיפויות - אטריות גובר על ביצים
 function getCategory(name){
   const n = (name||"").toLowerCase();
+  // קודם כל - מה שגובר על הכל
+  if(n.includes("אטריות")||n.includes("פסטה")||n.includes("פטוצ")||n.includes("ספגטי")||n.includes("מקרוני")||n.includes("נודל")) return "פסטה ואטריות";
   if(n.includes("בשר")||n.includes("עוף")||n.includes("הודו")||n.includes("בקר")||n.includes("כבש")||n.includes("נקניק")||n.includes("קבב")||n.includes("המבורגר")||n.includes("שניצל")||n.includes("סטייק")||n.includes("חזה")) return "בשר";
   if(n.includes("חלב")||n.includes("גבינה")||n.includes("בולגרית")||n.includes("קוטג")||n.includes("יוגורט")||n.includes("שמנת")||n.includes("חמאה")||n.includes("מעדן")||n.includes("לבן")||n.includes("אשל")||n.includes("גיל")) return "חלב וגבינות";
   if(n.includes("בירה")) return "בירה";
@@ -216,6 +335,7 @@ function getCategory(name){
   if(n.includes("קפוא")||n.includes("גלידה")||n.includes("ארטיק")||n.includes("שלגון")) return "קפואים";
   if(n.includes("שימור")||n.includes("טונה")||n.includes("תירס")||n.includes("זיתים")||n.includes("מלפפון חמוץ")) return "שימורים";
   if(n.includes("דג")||n.includes("סלמון")||n.includes("סמון")||n.includes("אמנון")||n.includes("איקרה")) return "דגים";
+  // ביצים - רק אם זה באמת ביצים, לא אטריות ביצים (כבר טופל למעלה)
   if(n.includes("ביצה")||n.includes("ביצים")) return "ביצים";
   if(n.includes("אקונומיקה")||n.includes("סבון כביסה")||n.includes("ניקוי")||n.includes("אבקת כביסה")||n.includes("מרכך")||n.includes("חיטוי")||n.includes("תרסיס")) return "ניקיון";
   if(n.includes("שמפו")||n.includes("סבון")||n.includes("קרם גוף")||n.includes("קרם")||n.includes("משחת שיניים")||n.includes("דאודורנט")) return "טיפוח";
@@ -254,11 +374,13 @@ function isServiceOrBulk(name){
   return false;
 }
 function catEmoji(cat){
-  const map = {"בשר":"🥩","חלב וגבינות":"🥛","בירה":"🍺","יין":"🍷","לחם ומאפים":"🍞","ירקות ופירות":"🥦","משקאות":"🥤","חטיפים":"🍫","קפה ותה":"☕","קפואים":"🍦","שימורים":"🥫","דגים":"🐟","ביצים":"🥚","ניקיון":"🧹","טיפוח":"🧴","תינוקות":"🍼","בית ומטבח":"🏠","הכל":"🛒"};
+  const map = {"בשר":"🥩","חלב וגבינות":"🥛","בירה":"🍺","יין":"🍷","לחם ומאפים":"🍞","ירקות ופירות":"🥦","משקאות":"🥤","חטיפים":"🍫","קפה ותה":"☕","קפואים":"🍦","שימורים":"🥫","דגים":"🐟","ביצים":"🥚","פסטה ואטריות":"🍝","ניקיון":"🧹","טיפוח":"🧴","תינוקות":"🍼","בית ומטבח":"🏠","הכל":"🛒"};
   return map[cat] || "🛒";
 }
 function smartEmoji(name){
   const n = (name||"").toLowerCase();
+  if(n.includes("אטריות")||n.includes("פסטה")||n.includes("פטוצ")) return "🍝";
+  if(n.includes("ביצים")||n.includes("ביצה")) return "🥚";
   if(n.includes("נר")) return "🕯️";
   if(n.includes("כוס")) return "🥂";
   if(n.includes("צלחת")||n.includes("סט")) return "🍽️";
@@ -325,7 +447,7 @@ function suggestThumbHtml(p){
 const state = { view:"home", chain:"הכל", search:"", sort:"name", page:1, category:"הכל" };
 const PAGE_SIZE = 100;
 let cacheProducts=[];
-let allGroupedCache = []; // לכל ההצעות - לפי מוצר ייחודי
+let allGroupedCache = [];
 function renderCatBar(){
   const el = document.getElementById("catBar");
   if(!el) return;
@@ -364,7 +486,6 @@ function matchesSearch(p, q){
     if(w==="שקילה" && nameLow.includes("שקיל")) return true;
     if(w==="מ\"ל" && (nameLow.includes("מל")||nameLow.includes("מ\"ל"))) return true;
     if(w==="סלמון" && nameLow.includes("סלמון")) return true;
-    // חיפוש לפי מוצר חלקי: "קוט" -> "קוטג'"
     if(nameLow.includes(w.slice(0,3))) return true;
     return false;
   });
@@ -458,28 +579,21 @@ function clearAll(){ state.search=""; state.chain="הכל"; state.page=1; state.
 function setNav(){ ["home","products","promos"].forEach(v=>{ document.getElementById("btn-"+v).className = state.view===v||(v==="home"&&state.view==="search")?"active":""; }); }
 function goHome(){ state.view="home"; state.search=""; state.page=1; state.category="הכל"; document.getElementById("q").value=""; state.chain="הכל"; hideSuggest(); setNav(); renderCatBar(); renderChainTabs(); renderAllBanner(); render(); }
 function switchTab(t){ state.view=t; state.page=1; setNav(); renderCatBar(); renderChainTabs(); renderAllBanner(); render(); }
-// ============================================================
-// ★★★ רשימה עוזרת לכותב - הצעות בלבד, לא מחפשת לבד ★★★
-// הקלדה -> רק מציגה הצעות. חיפוש קורה רק בלחיצה על 🔍 חפש / Enter / לחיצה על הצעה
-// ============================================================
 function getSuggestions(text){
   if(!text || text.trim().length < 2) return [];
   const q = text.trim().toLowerCase();
   const isBarcode = /^[0-9]+$/.test(q);
   let pool = [];
-  // חיפוש לפי מוצרים ייחודיים (לפי ברקוד) - לא לפי כל שורה
   if(allGroupedCache.length === 0) buildGroupedCache();
   if(isBarcode){
     pool = allGroupedCache.filter(g => g.barcode.includes(q));
   } else {
-    // חיפוש חכם: כל המילים, או חלק מהמילה, או שם קטגוריה
     const words = q.split(/\s+/).filter(w=>w.length>0);
     pool = allGroupedCache.filter(g => {
       const nameLow = g.name.toLowerCase();
       const catLow = getCategory(g.name).toLowerCase();
       return words.every(w => nameLow.includes(w) || catLow.includes(w) || nameLow.includes(w.slice(0,3)));
     });
-    // מיון: מי שמתחיל במילה שחיפשת קודם
     pool.sort((a,b)=>{
       const aStart = a.name.toLowerCase().startsWith(q) ? 0 : 1;
       const bStart = b.name.toLowerCase().startsWith(q) ? 0 : 1;
@@ -515,7 +629,6 @@ function showSuggest(){
 }
 function hideSuggest(){ document.getElementById("suggest").style.display="none"; }
 function pickSuggest(name, barcode){
-  // לחיצה על הצעה = ממלא את התיבה + מחפש
   document.getElementById("q").value = name;
   hideSuggest();
   state.search = name; state.view="search"; state.page=1;
@@ -523,13 +636,11 @@ function pickSuggest(name, barcode){
   document.getElementById("content").scrollIntoView({behavior:"smooth"});
 }
 function doSearchBtn(){
-  // ★ חיפוש קורה רק כאן - בלחיצה על כפתור או Enter
   const v = document.getElementById("q").value.trim();
   state.search = v; state.view = v ? "search" : "home"; state.page=1; hideSuggest();
   setNav(); renderCatBar(); renderChainTabs(); renderAllBanner(); render();
   document.getElementById("content").scrollIntoView({behavior:"smooth"});
 }
-// ★ הקלדה: רק הצעות, לא חיפוש!
 document.getElementById("q").addEventListener("input", ()=>{ showSuggest(); });
 document.getElementById("q").addEventListener("keydown", e=>{
   if(e.key==="Enter"){ e.preventDefault(); doSearchBtn(); }
@@ -630,7 +741,7 @@ function render(){
     else countEl.textContent=`🏆 ${filtered.length} מוצרים קריאים = ${groups.length} מוצרים ייחודיים ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} ${state.category!=="הכל"?`• ${state.category}`:""} - מציג ${start+1}-${Math.min(start+PAGE_SIZE, groups.length)} מתוך ${groups.length} • דף ${state.page} מתוך ${totalPages}`;
     if(groups.length===0){ content.innerHTML=`<div class="empty">לא נמצא כלום עבור "${state.search}" ${state.category!=="הכל"?`בקטגוריית ${state.category}`:""}<br><button onclick="clearAll()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">נקה חיפוש וסניף - חזרה להכל</button></div>`; renderPagination(1,0); return; }
     let html="";
-    if(state.view==="home") html+=`<div style="max-width:1100px;margin:0 auto;padding:0 12px"><h2 style="font-size:22px">🏆 הכי זול לפי ברקוד - כל הסניפים, כל המוצרים ${state.category!=="הכל"?`- ${state.category}`:""}</h2><p style="color:#666">רק מוצרים קריאים מוצגים - פעולת ניקוי גורפת על כל מוצר מהשרת - 100 בכל דף</p></div>`;
+    if(state.view==="home") html+=`<div style="max-width:1100px;margin:0 auto;padding:0 12px"><h2 style="font-size:22px">🏆 הכי זול לפי ברקוד - כל הסניפים, כל המוצרים ${state.category!=="הכל"?`- ${state.category}`:""}</h2><p style="color:#666">מנוע v4 - פתרון כולל - רק מוצרים קריאים - 100 בכל דף</p></div>`;
     else html+=`<div style="max-width:1100px;margin:0 auto;padding:0 12px"><h2 style="font-size:22px">🔍 "${state.search}" - ${groups.length} מוצרים קריאים בכל הסניפים ${state.category!=="הכל"?`• ${state.category}`:""}</h2></div>`;
     html+=`<div class="section"><div class="grid">${pageItems.map(g=>renderCard(g,false)).join("")}</div></div>`;
     content.innerHTML=html;
