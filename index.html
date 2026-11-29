@@ -1,122 +1,133 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SUPER PRICE - השוואת מחירים</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUPER PRICE - לפי ברקוד</title>
 <style>
-*{box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:#f6f6f6;margin:0;padding-bottom:40px}
-header{background:#000;color:#fff;text-align:center;padding:22px 12px}
-header h1{margin:0;font-size:34px;letter-spacing:1px}
-header h1 span{background:#fff;color:#000;padding:2px 12px;border-radius:8px}
-header p{margin:8px 0 0;color:#ccc;font-size:14px}
-.search{max-width:900px;margin:20px auto 10px;padding:0 12px}
-.search input{width:100%;padding:15px;font-size:18px;border-radius:12px;border:1px solid #ddd;outline:none}
-.search input:focus{border-color:#000}
-.filters{max-width:1100px;margin:0 auto;padding:0 12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.filters button{padding:8px 16px;border-radius:20px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:14px}
-.filters button.active{background:#000;color:#fff;border-color:#000}
-#count{text-align:center;color:#666;margin:14px 0;font-size:15px}
-.grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;padding:0 12px}
-.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.07);display:flex;flex-direction:column}
-.card .icon{font-size:38px;text-align:center}
+*{box-sizing:border-box} body{font-family:Arial;background:#f6f6f6;margin:0;padding-bottom:40px}
+header{background:#000;color:#fff;text-align:center;padding:22px 12px} header h1{margin:0;font-size:34px} header h1 span{background:#fff;color:#000;padding:2px 12px;border-radius:8px} header p{margin:8px 0 0;color:#ccc}
+.tabs{max-width:900px;margin:20px auto 0;padding:0 12px;display:flex;gap:10px} .tabs button{flex:1;padding:14px;font-size:18px;border:none;border-radius:12px 12px 0 0;cursor:pointer;background:#ddd} .tabs button.active{background:#fff;font-weight:bold;border-bottom:3px solid #e74c3c}
+.search{max-width:900px;margin:0 auto;padding:14px 12px;background:#fff} .search input{width:100%;padding:14px;font-size:18px;border-radius:12px;border:1px solid #ddd} .search small{display:block;text-align:center;color:#888;margin-top:6px} .search button{margin-top:8px;width:100%;background:#000;color:#fff;border:none;padding:12px;border-radius:8px;font-size:16px;cursor:pointer}
+.filters{max-width:1100px;margin:14px auto 0;padding:0 12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center} .filters button{padding:8px 16px;border-radius:20px;border:1px solid #ddd;background:#fff;cursor:pointer} .filters button.active{background:#000;color:#fff}
+#count{text-align:center;color:#666;margin:14px 0} #status{text-align:center;color:#e74c3c;font-weight:bold}
+.grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:0 12px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.07);position:relative} .card.promo{border:2px solid #e74c3c} .promo-badge{position:absolute;top:-10px;left:12px;background:#e74c3c;color:#fff;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
 .card h3{font-size:16px;margin:10px 0 6px;line-height:1.4;min-height:44px}
-.barcode-box{background:#f0f0f0;border:1px dashed #bbb;border-radius:8px;padding:8px 10px;text-align:center;margin:6px 0 10px;direction:ltr}
-.barcode-box .label{font-size:11px;color:#888;display:block;direction:rtl}
-.barcode-box .code{font-family:monospace;font-size:16px;font-weight:bold;letter-spacing:1px;direction:ltr;user-select:all}
-.barcode-box .copy{font-size:11px;color:#007bff;cursor:pointer;display:block;margin-top:2px}
-.price-row{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:8px;margin:3px 0;background:#f9f9f9;font-size:14px}
-.price-row.best{background:#e6f9e6;border:1px solid #2ecc71;font-weight:bold}
-.best-badge{background:#2ecc71;color:#fff;font-size:11px;padding:2px 7px;border-radius:10px;margin-right:6px}
-</style>
-</head>
+.barcode-box{background:#000;color:#fff;border-radius:8px;padding:10px;text-align:center;margin:8px 0;cursor:pointer} .barcode-box .label{font-size:11px;color:#aaa;display:block} .barcode-box .code{font-family:monospace;font-size:19px;font-weight:bold;letter-spacing:1px;direction:ltr} .barcode-box .hint{font-size:11px;color:#2ecc71;display:block;margin-top:2px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px} th{background:#f0f0f0;padding:8px;text-align:right} td{padding:8px;border-bottom:1px solid #eee} tr.best td{background:#e6f9e6;font-weight:bold} .best-badge{background:#2ecc71;color:#fff;font-size:11px;padding:2px 7px;border-radius:10px}
+.promo-desc{background:#fff3cd;border-radius:8px;padding:8px;font-size:14px;margin:8px 0} .loading{text-align:center;padding:40px;font-size:18px;color:#666}
+</style></head>
 <body>
+<header><h1><span>SUPER</span> PRICE</h1><p>השוואת מחירים לפי ברקוד - כל הסופרים במקום אחד</p></header>
 
-<header>
-<h1><span>SUPER</span> PRICE</h1>
-<p>השוואת מחירים - כל הסופרים במקום אחד • 61,456 מוצרים</p>
-</header>
+<div class="tabs">
+<button id="tab-products" class="active" onclick="switchTab('products')">🛒 מוצרים לפי ברקוד</button>
+<button id="tab-promos" onclick="switchTab('promos')">🔥 מבצעים לפי ברקוד</button>
+</div>
 
 <div class="search">
-<input id="q" placeholder="חפש מוצר... לדוגמה: חלב, קוטג', לחם, ניילון נצמד">
+<input id="q" placeholder="חפש לפי ברקוד: 7290001234567  או לפי שם: חלב, קוטג'">
+<small>💡 טיפ: סרוק ברקוד בסופר / הקלד ברקוד - ותראה את המחיר בכל הסופרים</small>
+<button onclick="doSearch()">🔍 חפש לפי ברקוד</button>
 </div>
 
 <div class="filters" id="filters"></div>
-<div id="count"></div>
-<div class="grid" id="grid"></div>
+<div id="count"></div><div id="status"></div>
+<div class="grid" id="grid"><div class="loading">טוען...</div></div>
 
 <script>
-let all = [];
-const CHAINS = ["שופרסל","רמי לוי","ויקטורי","יוחננוף","אושר עד","מחסני השוק","קרפור","טיב טעם"];
-let activeChain = "הכל";
+const CHAINS=["שופרסל","רמי לוי","ויקטורי","יוחננוף","אושר עד","מחסני השוק","קרפור","טיב טעם"];
+let activeChain="הכל"; let activeTab="products";
 
-async function load(){
-  try{
-    const r = await fetch("/api/products?limit=100000");
-    const j = await r.json();
-    all = Array.isArray(j) ? j : (j.products || j.data || []);
-  }catch(e){ all = []; }
-  renderFilters();
-  render();
+function switchTab(t){
+  activeTab=t;
+  document.getElementById("tab-products").className = t==="products"?"active":"";
+  document.getElementById("tab-promos").className = t==="promos"?"active":"";
+  document.getElementById("q").placeholder = t==="promos" ? "חפש מבצע לפי ברקוד: 729000..." : "חפש לפי ברקוד: 729000... או שם: חלב";
+  renderFilters(); doSearch();
 }
-
 function renderFilters(){
-  const f = document.getElementById("filters");
-  let html = `<button class="${activeChain==="הכל"?"active":""}" onclick="setChain('הכל')">הכל (${all.length})</button>`;
-  CHAINS.forEach(c=>{
-    const n = all.filter(p => (p.chain || p.store) === c).length;
-    if(n>0) html += `<button class="${activeChain===c?"active":""}" onclick="setChain('${c}')">${c} (${n})</button>`;
-  });
-  f.innerHTML = html;
+  let html=`<button class="${activeChain==="הכל"?"active":""}" onclick="setChain('הכל')">הכל</button>`;
+  CHAINS.forEach(c=> html+=`<button class="${activeChain===c?"active":""}" onclick="setChain('${c}')">${c}</button>`);
+  document.getElementById("filters").innerHTML=html;
 }
-
-function setChain(c){ activeChain = c; renderFilters(); render(); }
-
-function copyBarcode(code, el){
-  if(navigator.clipboard) navigator.clipboard.writeText(code);
-  el.textContent = "הועתק! ✓";
-  setTimeout(()=> el.textContent = "לחץ להעתקה", 1200);
+function setChain(c){activeChain=c; renderFilters(); doSearch();}
+function copyBarcode(code,el){ if(navigator.clipboard) navigator.clipboard.writeText(code); el.textContent="הועתק! ✓"; setTimeout(()=>el.textContent="לחץ לחיפוש לפי ברקוד זה",1200); }
+// לחיצה על ברקוד = חיפוש מיידי לפי הברקוד הזה בכל הסופרים
+function searchByBarcode(code){
+  document.getElementById("q").value = code;
+  doSearch();
+  window.scrollTo({top:0, behavior:"smooth"});
 }
+async function fetchJSON(url){ const r=await fetch(url); if(!r.ok) throw new Error(r.status); const j=await r.json(); return Array.isArray(j)?j:(j.products||j.promotions||j.data||j.results||[]); }
 
-function render(){
-  const q = document.getElementById("q").value.trim();
-  let list = all.filter(p => !q || (p.name && p.name.includes(q)));
+async function doSearch(){
+  const q=document.getElementById("q").value.trim();
+  const grid=document.getElementById("grid");
+  const isBarcode = /^\d{8,14}$/.test(q); // 8-14 ספרות = ברקוד
+  grid.innerHTML=`<div class="loading">${isBarcode ? `מחפש ברקוד ${q} בכל הסופרים...` : `מחפש "${q||"הכל"}"...`}</div>`;
+  document.getElementById("status").textContent="";
 
-  // קיבוץ לפי ברקוד - אם אין ברקוד, לפי שם
-  const groups = {};
-  list.forEach(p=>{
-    const key = p.barcode || ("NAME:"+p.name);
-    if(!groups[key]) groups[key] = { name: p.name, barcode: p.barcode || "", prices: [] };
-    groups[key].prices.push({ chain: p.chain || p.store || "לא ידוע", price: Number(p.price) });
-  });
-
-  let arr = Object.values(groups);
-
-  if(activeChain !== "הכל"){
-    arr = arr.filter(g => g.prices.some(x => x.chain === activeChain));
-    arr.forEach(g => g.prices = g.prices.filter(x => x.chain === activeChain));
+  let list=[];
+  if(activeTab==="promos"){
+    const urls = q ? [`/api/promotions?barcode=${encodeURIComponent(q)}&limit=500`,`/api/promotions?search=${encodeURIComponent(q)}&limit=500`,`/api/promotions?q=${encodeURIComponent(q)}&limit=500`] : [`/api/promotions?limit=500`,`/api/promotions`];
+    for(const u of urls){ try{ list=await fetchJSON(u); if(list.length>0) break; }catch(e){} }
+    if(list.length===0 && q){
+      try{ const all=await fetchJSON(`/api/promotions?limit=100000`); const ql=q.toLowerCase(); list=all.filter(p=>String(p.barcode||"")===q || String(p.barcode||"").includes(q) || ((p.name||"")+" "+(p.description||"")).toLowerCase().includes(ql)); }catch(e){}
+    }
+    if(list.length===0){ grid.innerHTML=`<p style="text-align:center;grid-column:1/-1">לא נמצאו מבצעים ${q?`עבור ברקוד / שם: ${q}`:""}<br><span style="font-size:14px;color:#888">תריץ collector_promo.py כדי למלא מבצעים</span></p>`; return; }
+    if(activeChain!=="הכל") list=list.filter(p=>(p.chain||p.store)===activeChain);
+    // קיבוץ מבצעים לפי ברקוד - אותו מוצר, מבצעים מכל הסופרים
+    const groups={}; list.forEach(p=>{ const key=p.barcode||("NAME:"+(p.name||p.description)); if(!groups[key]) groups[key]={name:p.name||p.description,barcode:p.barcode||"",promos:[]}; groups[key].promos.push(p); });
+    let arr=Object.values(groups);
+    document.getElementById("count").textContent=`נמצאו ${arr.length} מוצרים במבצע ${isBarcode?`עבור ברקוד ${q}`:""} - ${list.length} מבצעים`;
+    grid.innerHTML=arr.slice(0,200).map(g=>`
+      <div class="card promo"><span class="promo-badge">🔥 מבצע</span>
+      <h3>${g.name}</h3>
+      <div class="barcode-box" onclick="searchByBarcode('${g.barcode}')"><span class="label">ברקוד מוצר</span><span class="code">${g.barcode||"אין ברקוד"}</span><span class="hint">לחץ לחיפוש לפי ברקוד זה</span></div>
+      <table><tr><th>סופר</th><th>מבצע</th><th>מחיר מבצע</th></tr>
+      ${g.promos.map(p=>`<tr><td>${p.chain||p.store}</td><td>${p.description||p.discount||"מבצע"}</td><td><b>${p.price? p.price+"₪" : "-"}</b></td></tr>`).join("")}
+      </table>
+      ${(g.promos[0].start_date||g.promos[0].end_date)?`<div style="font-size:12px;color:#888;margin-top:8px">📅 ${g.promos[0].start_date||""} - ${g.promos[0].end_date||""}</div>`:""}
+      </div>`).join("");
+    return;
   }
 
-  arr.forEach(g => g.prices.sort((a,b) => a.price - b.price));
-  arr.sort((a,b) => a.prices[0].price - b.prices[0].price);
+  // === מוצרים לפי ברקוד ===
+  const urls = q ? (isBarcode ? [`/api/products?barcode=${encodeURIComponent(q)}&limit=500`,`/api/products?search=${encodeURIComponent(q)}&limit=500`] : [`/api/products?search=${encodeURIComponent(q)}&limit=500`,`/api/products?q=${encodeURIComponent(q)}&limit=500`]) : [`/api/products?limit=200`];
+  for(const u of urls){ try{ list=await fetchJSON(u); if(list.length>0) break; }catch(e){} }
+  if(list.length===0 && q){
+    try{ const all=await fetchJSON(`/api/products?limit=100000`); const ql=q.toLowerCase(); list=all.filter(p=>String(p.barcode||"")===q || String(p.barcode||"").includes(q) || (p.name||"").toLowerCase().includes(ql)); }catch(e){}
+  }
+  if(list.length===0){ grid.innerHTML=`<p style="text-align:center;grid-column:1/-1">לא נמצאו תוצאות עבור ברקוד / שם: ${q}</p>`; return; }
+  if(activeChain!=="הכל") list=list.filter(p=>(p.chain||p.store)===activeChain);
 
-  document.getElementById("count").textContent = `נמצאו ${arr.length} מוצרים ייחודיים - סה"כ ${all.length} מחירים במערכת`;
+  // ★★★ קיבוץ לפי ברקוד - זה הלב של האתר ★★★
+  const groups={};
+  list.forEach(p=>{
+    const key = p.barcode ? "BC:"+p.barcode : "NAME:"+p.name;
+    if(!groups[key]) groups[key]={name:p.name, barcode:p.barcode||"", prices:[]};
+    groups[key].prices.push({chain:p.chain||p.store||"לא ידוע", price:Number(p.price)});
+  });
+  let arr=Object.values(groups);
+  arr.forEach(g=>g.prices.sort((a,b)=>a.price-b.price));
+  // אם חיפשו ברקוד ספציפי - תראה רק אותו, אם חיפשו שם - מיין לפי הכי זול
+  if(!isBarcode) arr.sort((a,b)=>a.prices[0].price-b.prices[0].price);
 
-  document.getElementById("grid").innerHTML = arr.slice(0,200).map(g=>{
-    const barcodeHtml = g.barcode
-      ? `<div class="barcode-box"><span class="label">ברקוד</span><span class="code">${g.barcode}</span><span class="copy" onclick="copyBarcode('${g.barcode}', this)">לחץ להעתקה</span></div>`
-      : `<div class="barcode-box"><span class="label">ברקוד</span><span class="code" style="color:#999;font-size:13px">אין ברקוד</span></div>`;
-    const pricesHtml = g.prices.map((x,i)=>{
-      const isBest = i===0 && g.prices.length>1;
-      return `<div class="price-row ${isBest?"best":""}"><span>${x.chain} ${isBest?'<span class="best-badge">הכי זול ✓</span>':""}</span><b>${x.price}₪</b></div>`;
-    }).join("");
-    return `<div class="card"><div class="icon">🛒</div><h3>${g.name}</h3>${barcodeHtml}${pricesHtml}</div>`;
-  }).join("") || "<p style='text-align:center;grid-column:1/-1'>לא נמצאו מוצרים</p>";
+  document.getElementById("count").textContent = isBarcode ? `ברקוד ${q} נמצא ב-${arr[0]?.prices.length||0} סופרים` : `נמצאו ${arr.length} מוצרים ייחודיים לפי ברקוד`;
+
+  grid.innerHTML=arr.slice(0,200).map(g=>{
+    const min = g.prices[0].price; const max = g.prices[g.prices.length-1].price;
+    const save = (max-min).toFixed(2);
+    return `<div class="card"><div style="font-size:38px;text-align:center">🛒</div><h3>${g.name}</h3>
+    <div class="barcode-box" onclick="searchByBarcode('${g.barcode}')"><span class="label">ברקוד מוצר</span><span class="code">${g.barcode||"אין ברקוד"}</span><span class="hint">לחץ לחיפוש לפי ברקוד זה</span></div>
+    <table><tr><th>סופר</th><th>מחיר</th><th></th></tr>
+    ${g.prices.map((x,i)=>`<tr class="${i===0&&g.prices.length>1?"best":""}"><td>${x.chain}</td><td><b>${x.price}₪</b></td><td>${i===0&&g.prices.length>1?'<span class="best-badge">הכי זול ✓</span>':""}</td></tr>`).join("")}
+    </table>
+    ${g.prices.length>1 ? `<div style="text-align:center;font-size:13px;color:#666;margin-top:8px">💰 חיסכון אפשרי: <b>${save}₪</b> בין הכי יקר להכי זול</div>` : ""}
+    </div>`;
+  }).join("");
 }
-
-document.getElementById("q").addEventListener("input", render);
-load();
-</script>
-</body>
-</html>
+let timer; document.getElementById("q").addEventListener("keydown",e=>{if(e.key==="Enter") doSearch();}); document.getElementById("q").addEventListener("input",()=>{clearTimeout(timer); timer=setTimeout(doSearch,600);});
+renderFilters(); doSearch();
+</script></body></html>
