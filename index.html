@@ -9,7 +9,7 @@
 body{font-family:Arial,sans-serif;background:#f6f6f6;direction:rtl}
 header{background:#111;color:#fff;padding:18px 12px 20px;text-align:center}
 .logo{font-size:32px;font-weight:900;letter-spacing:3px}
-.logo span{color:#fff;background:#fff;color:#111;padding:0 8px;border-radius:6px;margin-left:4px}
+.logo span{background:#fff;color:#111;padding:0 8px;border-radius:6px;margin-left:4px}
 header p{font-size:13px;opacity:.75;margin-top:4px}
 .wrap{max-width:1200px;margin:0 auto;padding:0 12px}
 .search-box{position:relative;margin:16px 0 10px}
@@ -19,12 +19,11 @@ header p{font-size:13px;opacity:.75;margin-top:4px}
 .ac-item{padding:12px 14px;cursor:pointer;border-bottom:1px solid #eee;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .ac-item:hover{background:#111;color:#fff}
 .ac-item small{white-space:nowrap;font-weight:bold}
-.ac-item img{width:36px;height:36px;object-fit:cover;border-radius:8px;background:#eee}
 .pills{display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px;scrollbar-width:none}
 .pill{white-space:nowrap;padding:9px 16px;border:1px solid #ddd;background:#fff;border-radius:20px;cursor:pointer;font-size:14px}
 .pill.active{background:#111;color:#fff;border-color:#111}
 .pill.deal{background:#fff;border-color:#111;font-weight:bold}
-.pill.deal.active{background:#e60000;border-color:#e60000}
+.pill.deal.active{background:#e60000;border-color:#e60000;color:#fff}
 #count{font-size:14px;color:#555;margin:4px 0 12px}
 #count b{color:#111}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;padding-bottom:30px}
@@ -39,7 +38,7 @@ header p{font-size:13px;opacity:.75;margin-top:4px}
 .card-body h3{font-size:13.5px;line-height:1.35;min-height:38px;font-weight:700}
 .cat{font-size:11px;color:#888;margin:5px 0}
 .store{font-size:11px;color:#777;margin-bottom:6px}
-.price-row{display:flex;align-items:baseline;gap:6px}
+.price-row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .price{font-size:20px;font-weight:900}
 .old{font-size:13px;color:#999;text-decoration:line-through}
 .save{font-size:11px;color:#e60000;font-weight:bold}
@@ -69,52 +68,89 @@ let currentCat = 'הכל';
 let currentTab = 'all';
 let currentQuery = '';
 
+// ===== תיקון מחיר - עובד עם כל שם שדה שהשרת מחזיר =====
+function getPrice(p){
+  if(!p) return '—';
+  let v = p.price ?? p.Price ?? p.price_ils ?? p.current_price ?? p.sale_price ?? p.final_price ?? p.priceILS ?? p.cost ?? p.amount ?? p.PriceILS ?? p.ils_price;
+  if(v && typeof v === 'object') v = v.value ?? v.amount ?? v.price ?? v.current;
+  if(Array.isArray(v)) v = v[0]?.price ?? v[0]?.value ?? v[0];
+  if(v === undefined || v === null || v === '') return '—';
+  return v;
+}
+function getPriceNum(p){
+  let n = parseFloat(getPrice(p));
+  return isNaN(n) ? 999 : n;
+}
+function getOldPrice(p){
+  let v = p.old_price || p.original_price || p.regular_price || p.list_price || p.was_price;
+  if(v) return v;
+  let pr = getPriceNum(p);
+  if(pr !== 999) return Math.round(pr*1.4*10)/10;
+  return null;
+}
+function getName(p){
+  return p.name || p.product_name || p.title || p.ItemName || p.item_name || 'מוצר ללא שם';
+}
+function getCategory(p){
+  return p.category || p.cat || p.Category || p.department || p.Section || 'מוצרי סופר';
+}
+function getStore(p){
+  return p.store || p.chain || p.Store || p.store_name || p.retailer || 'שופרסל דיל';
+}
+function getBranch(p){
+  return p.branch || p.Branch || p.branch_name || '';
+}
+
 function emojiFor(name, cat){
   let n = (name||'') + ' ' + (cat||'');
-  if(n.includes('חלב')||n.includes('גבינה')||n.includes('יוגורט')) return '🥛';
-  if(n.includes('לחם')||n.includes('חלה')||n.includes('פיתה')) return '🍞';
-  if(n.includes('ביצים')) return '🥚';
-  if(n.includes('ירק')||n.includes('עגבניה')||n.includes('מלפפון')) return '🥦';
-  if(n.includes('פרי')||n.includes('תפוח')||n.includes('בננה')) return '🍎';
-  if(n.includes('בשר')||n.includes('עוף')) return '🥩';
-  if(n.includes('דג')) return '🐟';
+  if(n.includes('חלב')||n.includes('גבינה')||n.includes('יוגורט')||n.includes('קוטג')) return '🥛';
+  if(n.includes('לחם')||n.includes('חלה')||n.includes('פיתה')||n.includes('לחמניה')) return '🍞';
+  if(n.includes('ביצים')||n.includes('ביצה')) return '🥚';
+  if(n.includes('ירק')||n.includes('עגבניה')||n.includes('מלפפון')||n.includes('פלפל')) return '🥦';
+  if(n.includes('פרי')||n.includes('תפוח')||n.includes('בננה')||n.includes('תפוז')) return '🍎';
+  if(n.includes('בשר')||n.includes('עוף')||n.includes('שניצל')) return '🥩';
+  if(n.includes('דג')||n.includes('סלמון')||n.includes('טונה')) return '🐟';
   if(n.includes('קפה')) return '☕';
   if(n.includes('תה')) return '🍵';
-  if(n.includes('שוקולד')||n.includes('ממתק')) return '🍫';
-  if(n.includes('חיתול')||n.includes('נייר')||n.includes('ניילון')) return '🧻';
-  if(n.includes('ניקיון')||n.includes('סבון')) return '🧴';
-  if(n.includes('פסטה')||n.includes('אורז')) return '🍝';
+  if(n.includes('שוקולד')||n.includes('ממתק')||n.includes('חטיף')) return '🍫';
+  if(n.includes('חיתול')||n.includes('נייר')||n.includes('ניילון')||n.includes('מגבת')) return '🧻';
+  if(n.includes('ניקיון')||n.includes('סבון')||n.includes('אקונומיקה')) return '🧴';
+  if(n.includes('פסטה')||n.includes('אורז')||n.includes('קמח')) return '🍝';
   if(n.includes('שמן')) return '🫒';
   if(n.includes('בירה')||n.includes('יין')) return '🍷';
-  if(n.includes('קולה')||n.includes('משקה')||n.includes('מים')) return '🥤';
+  if(n.includes('קולה')||n.includes('משקה')||n.includes('מים')||n.includes('סודה')) return '🥤';
   if(n.includes('גלידה')) return '🍦';
+  if(n.includes('שעועית')||n.includes('חומוס')||n.includes('שימורים')) return '🥫';
+  if(n.includes('רוטב')||n.includes('טבסקו')||n.includes('קטשופ')) return '🌶️';
   return '🛒';
 }
 function imgFor(p){
-  // אם השרת מחזיר תמונה אמיתית - משתמשים בה, אחרת אימוג'י
-  if(p.image || p.image_url || p.img) return `<img src="${p.image||p.image_url||p.img}" onerror="this.parentElement.innerHTML='<div class=emoji>${emojiFor(p.name,p.category)}</div>'">`;
-  return `<div class="emoji">${emojiFor(p.name,p.category)}</div>`;
+  if(p.image || p.image_url || p.img || p.ImageUrl) return `<img src="${p.image||p.image_url||p.img||p.ImageUrl}" onerror="this.parentElement.innerHTML='<div class=emoji>${emojiFor(getName(p),getCategory(p))}</div>'">`;
+  return `<div class="emoji">${emojiFor(getName(p),getCategory(p))}</div>`;
 }
 function buildDeals(list){
-  let withPromo = list.filter(p => p.promotion || p.promo || p.discount || p.is_deal || (p.name && (p.name.includes('מבצע')||p.name.includes('1+1')||p.name.includes('2 ב-'))));
+  let withPromo = list.filter(p => p.promotion || p.promo || p.discount || p.is_deal || p.on_sale || (getName(p).includes('מבצע')||getName(p).includes('1+1')||getName(p).includes('2 ב-')));
   let deals = [...withPromo];
   if(deals.length < 50){
-    let sorted = [...list].sort((a,b)=>(a.price||999)-(b.price||999));
+    let sorted = [...list].sort((a,b)=> getPriceNum(a)-getPriceNum(b));
     for(let p of sorted){ if(deals.length>=60) break; if(!deals.includes(p)) deals.push(p); }
   }
   return deals.slice(0,60).map(p=>{
-    let oldPrice = p.old_price || p.original_price || (p.price ? Math.round(p.price*1.4*10)/10 : null);
-    return {...p, oldPrice, save: oldPrice && p.price ? Math.round((1-p.price/oldPrice)*100) : 28};
+    let oldPrice = getOldPrice(p);
+    let pr = getPriceNum(p);
+    let save = (oldPrice && pr!==999) ? Math.round((1-pr/parseFloat(oldPrice))*100) : 28;
+    return {...p, oldPrice, save};
   });
 }
 async function loadAll(){
   try{
     let res = await fetch(API+'?limit=10000');
     let data = await res.json();
-    let list = data.products || data.data || data || [];
+    let list = data.products || data.data || data.items || data || [];
+    if(!Array.isArray(list)) list = [];
     if(list.length < 500){
       for(let page=2; page<=7; page++){
-        try{ let r=await fetch(API+'?limit=1000&page='+page); let d=await r.json(); let l=d.products||d.data||d||[]; if(!l.length) break; list=list.concat(l);}catch(e){}
+        try{ let r=await fetch(API+'?limit=1000&page='+page); let d=await r.json(); let l=d.products||d.data||d.items||d||[]; if(!Array.isArray(l)||!l.length) break; list=list.concat(l);}catch(e){}
       }
     }
     ALL = list; DEALS = buildDeals(ALL);
@@ -125,8 +161,7 @@ async function loadAll(){
 function buildPills(){
   let cats = ['הכל','🔥 מבצעים'];
   let seen = new Set();
-  ALL.forEach(p=>{ let c=p.category||p.cat||''; if(c && !seen.has(c) && cats.length<12){ seen.add(c); cats.push(c);} });
-  // אם אין קטגוריות מהשרת, ברירת מחדל כמו בצילום
+  ALL.forEach(p=>{ let c=getCategory(p); if(c && c!=='מוצרי סופר' && !seen.has(c) && cats.length<12){ seen.add(c); cats.push(c);} });
   if(cats.length<=2) cats = ['הכל','🔥 מבצעים','חלב ותחליפיו','מוצרי חלב','חלב','מוצרי ניקיון','משקאות'];
   document.getElementById('pills').innerHTML = cats.map(c=>{
     let isDeal = c.includes('מבצעים');
@@ -145,28 +180,28 @@ function buildPills(){
 function render(){
   let list = currentTab==='deals' ? DEALS : ALL;
   if(currentCat!=='הכל' && currentTab!=='deals'){
-    list = list.filter(p => (p.category||'').includes(currentCat) || (p.name||'').includes(currentCat));
+    list = list.filter(p => getCategory(p).includes(currentCat) || getName(p).includes(currentCat));
   }
   if(currentQuery){
     let q=currentQuery.toLowerCase();
-    list = list.filter(p => (p.name||'').toLowerCase().includes(q) || (p.brand||'').toLowerCase().includes(q) || (p.category||'').toLowerCase().includes(q));
+    list = list.filter(p => getName(p).toLowerCase().includes(q) || (p.brand||'').toLowerCase().includes(q) || getCategory(p).toLowerCase().includes(q));
   }
   document.getElementById('count').innerHTML = `נמצאו <b>${list.length}</b> מוצרים ${currentTab==='deals'?'במבצע 🔥':''} • סה"כ במערכת: <b>${ALL.length}</b>`;
   document.getElementById('grid').innerHTML = list.slice(0,300).map(p=>{
     let isDeal = currentTab==='deals';
+    let price = getPrice(p);
     return `<div class="card ${isDeal?'hot':''}">
       <div class="img-wrap">${imgFor(p)} ${isDeal?'<div class="badge deal">מבצע 🔥</div>':'<div class="badge">SUPER PRICE</div>'}</div>
       <div class="card-body">
-        <h3>${p.name||'מוצר'}</h3>
-        <div class="cat">${p.category||p.cat||'מוצרי סופר'}</div>
-        <div class="store">🏪 ${p.store||p.chain||'שופרסל דיל'} ${p.branch||''}</div>
-        <div class="price-row">${isDeal && p.oldPrice?`<span class="old">₪${p.oldPrice}</span>`:''}<span class="price">₪${p.price}</span> ${isDeal?`<span class="save">חיסכון ${p.save}%</span>`:''}</div>
+        <h3>${getName(p)}</h3>
+        <div class="cat">${getCategory(p)}</div>
+        <div class="store">🏪 ${getStore(p)} ${getBranch(p)}</div>
+        <div class="price-row">${isDeal && p.oldPrice?`<span class="old">₪${p.oldPrice}</span>`:''}<span class="price">₪${price}</span> ${isDeal?`<span class="save">חיסכון ${p.save}%</span>`:''}</div>
         <button class="add">הוסף לסל +</button>
       </div>
     </div>`;
   }).join('') || '<p style="text-align:center;padding:20px">לא נמצאו מוצרים</p>';
 }
-// חיפוש + השלמה אוטומטית על כל המוצרים שהורדו
 let searchInput=document.getElementById('search');
 let acBox=document.getElementById('autocomplete');
 searchInput.addEventListener('input', e=>{
@@ -174,10 +209,10 @@ searchInput.addEventListener('input', e=>{
   document.querySelectorAll('.pill').forEach(b=>b.classList.toggle('active', b.dataset.cat==='הכל'));
   if(q.length<2){ acBox.style.display='none'; render(); return; }
   let ql=q.toLowerCase();
-  let matches = ALL.filter(p=>(p.name||'').toLowerCase().includes(ql)).slice(0,8);
+  let matches = ALL.filter(p=>getName(p).toLowerCase().includes(ql)).slice(0,8);
   if(!matches.length){ acBox.style.display='none'; }
   else{
-    acBox.innerHTML = matches.map(p=>`<div class="ac-item" data-name="${p.name.replace(/"/g,'')}"><span style="display:flex;gap:8px;align-items:center"><span>${emojiFor(p.name,p.category)}</span><span>${p.name}</span></span><small>₪${p.price}</small></div>`).join('');
+    acBox.innerHTML = matches.map(p=>`<div class="ac-item" data-name="${getName(p).replace(/"/g,'')}"><span style="display:flex;gap:8px;align-items:center"><span>${emojiFor(getName(p),getCategory(p))}</span><span>${getName(p)}</span></span><small>₪${getPrice(p)}</small></div>`).join('');
     acBox.style.display='block';
     acBox.querySelectorAll('.ac-item').forEach(el=>{ el.onclick=()=>{ searchInput.value=el.dataset.name; currentQuery=el.dataset.name; acBox.style.display='none'; render(); }; });
   }
