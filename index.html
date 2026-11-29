@@ -1,111 +1,136 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>סופר פרייס - מחירים אמיתיים</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>סופר פרייס - השוואת מחירים</title>
 <style>
-*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:#f2f2f2}
-header{background:#111;color:#fff;padding:18px;text-align:center;position:sticky;top:0;z-index:10}
-header h1{margin:0;font-size:26px}header p{margin:5px;opacity:.8}
-.wrap{max-width:1100px;margin:0 auto;padding:12px}
-.searchwrap{position:relative;flex:2}
-.topbar{display:flex;gap:8px;flex-wrap:wrap}
-.topbar input,.topbar select{padding:13px;font-size:16px;border-radius:10px;border:1px solid #ddd;width:100%}
-.topbar select{flex:1;min-width:140px}.topbar button{padding:13px 20px;background:#111;color:#fff;border:none;border-radius:10px;font-size:16px;cursor:pointer}
-#suggest{position:absolute;top:52px;right:0;left:0;background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;z-index:20;overflow:hidden}
-#suggest div{padding:11px 14px;cursor:pointer;border-bottom:1px solid #eee;display:flex;justify-content:space-between}
-#suggest div:hover{background:#eef7f0}
-.tabs{display:flex;gap:8px;justify-content:center;margin:14px 0}
-.tabs button{padding:11px 22px;border:none;border-radius:20px;cursor:pointer;background:#ddd;font-size:16px;font-weight:700}
-.tabs button.active{background:#0a7a2e;color:#fff}
-.cats{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0;justify-content:center}
-.cats button{padding:9px 14px;border-radius:20px;border:1px solid #ddd;background:#fff;cursor:pointer}
-.cats button.active{background:#111;color:#fff}
-.stats{text-align:center;color:#555;margin:8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
-.card{background:#fff;border-radius:14px;padding:14px;position:relative}
-.card img{width:100%;height:140px;object-fit:contain;border-radius:10px;background:#fafafa}
-.price{font-size:22px;font-weight:900;margin-top:8px}.best{border:2px solid #0a7a2e;background:#eaffef}
-.deal-badge{position:absolute;top:10px;left:10px;background:#ff3b30;color:#fff;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
-.prices{margin-top:8px;font-size:14px}.prices div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f0f0f0}
-.pages{display:flex;gap:6px;justify-content:center;margin:20px;flex-wrap:wrap}.pages button{padding:10px 14px;border-radius:10px;border:1px solid #ddd;background:#fff}.pages button.active{background:#111;color:#fff}
+*{box-sizing:border-box} body{font-family:Arial,sans-serif;background:#f6f6f6;margin:0;padding:0}
+header{background:#1a7f37;color:#fff;padding:16px;text-align:center;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:22px} header p{margin:4px 0 0;font-size:13px;opacity:.9}
+.search-box{padding:12px;background:#fff;position:sticky;top:73px;z-index:9;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+.search-box input{width:100%;padding:12px;font-size:16px;border:2px solid #1a7f37;border-radius:10px;outline:none}
+.suggest{background:#fff;border:1px solid #ddd;border-radius:0 0 10px 10px;max-height:220px;overflow:auto;display:none}
+.suggest div{padding:10px;border-bottom:1px solid #eee;cursor:pointer}
+.tabs{display:flex;gap:8px;padding:10px;overflow-x:auto;background:#fff}
+.tabs button{padding:10px 16px;border:none;border-radius:20px;background:#eee;font-size:15px;cursor:pointer;white-space:nowrap}
+.tabs button.active{background:#1a7f37;color:#fff}
+.cats{display:flex;gap:8px;flex-wrap:wrap;padding:0 10px 10px;background:#fff}
+.cats button{padding:8px 12px;border:1px solid #ddd;border-radius:20px;background:#fff;cursor:pointer}
+.cats button.active{background:#000;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;padding:12px}
+.card{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.card b{font-size:14px;display:block;min-height:38px}
+.price{font-size:20px;font-weight:900;color:#1a7f37;margin-top:8px}
+.store{font-size:12px;color:#666}
+.badge{background:#ff3b30;color:#fff;padding:3px 8px;border-radius:10px;font-size:12px;display:inline-block;margin-top:6px}
+.loading{text-align:center;padding:30px;color:#666}
 </style>
 </head>
 <body>
-<header><h1>🛒 סופר פרייס - מחירים אמיתיים</h1><p id="subtitle">מתחבר לשרת...</p></header>
-<div class="wrap">
-<div class="topbar">
-<div class="searchwrap"><input id="q" placeholder="חפש... לדוגמה: לחם - יופיעו כל סוגי הלחמים" autocomplete="off"><div id="suggest"></div></div>
-<select id="chain"><option value="">כל הרשתות</option><option>רמי לוי</option><option>שופרסל דיל</option><option>שופרסל</option><option>יוחננוף</option><option>ויקטורי</option><option>אושר עד</option></select>
-<select id="sort"><option value="cheap">הזול ביותר</option><option value="exp">היקר ביותר</option><option value="name">לפי שם</option></select>
-<button onclick="doSearch()">חפש</button>
+<header><h1>🛒 סופר פרייס</h1><p id="stats">טוען...</p></header>
+<div class="search-box">
+<input id="q" placeholder="חפש מוצר... לדוגמה: לחם, חלב, קולה" autocomplete="off">
+<div class="suggest" id="suggest"></div>
 </div>
 <div class="tabs">
-<button id="tab-all" class="active" onclick="setTab('all')">🛒 כל המוצרים</button>
-<button id="tab-deals" onclick="setTab('deals')">🔥 מבצעים</button>
-<button id="tab-cats" onclick="setTab('cats')">📂 קטגוריות</button>
+<button id="tab-all" class="active" onclick="showTab('all')">📦 כל המוצרים</button>
+<button id="tab-deals" onclick="showTab('deals')">🔥 מבצעים</button>
+<button id="tab-cats" onclick="showTab('cats')">📂 קטגוריות</button>
 </div>
 <div class="cats" id="cats"></div>
-<div class="stats" id="status">טוען...</div>
-<div class="grid" id="grid"></div>
-<div class="pages" id="pages"></div>
-</div>
+<div class="grid" id="grid"><div class="loading">טוען מוצרים...</div></div>
+
 <script>
-const API="https://super-price-server.onrender.com";
-let all=[], page=1; const PER=50; let curTab="all", curCat="הכל";
-const CATS=["הכל","לחם ומאפים","חלב וגבינות","בשר ועוף","דגים","ירקות","פירות","שתייה","חטיפים ומתוקים","פסטה ואורז","קפה ותה","ניקיון","טיפוח","אחר"];
-const EMOJI={"לחם ומאפים":"🍞","חלב וגבינות":"🥛","בשר ועוף":"🥩","דגים":"🐟","ירקות":"🥒","פירות":"🍎","שתייה":"🥤","חטיפים ומתוקים":"🍫","פסטה ואורז":"🍝","קפה ותה":"☕","ניקיון":"🧹","טיפוח":"🧴","אחר":"🛒"};
-function minP(p){const v=Object.values(p.prices||{});return v.length?Math.min(...v):0}
-function maxP(p){const v=Object.values(p.prices||{});return v.length?Math.max(...v):0}
-function isDeal(p){const mn=minP(p),mx=maxP(p);return mx>0&&(mx-mn)/mx>0.20||(p.promos||[]).length>0}
-function emojiFor(n){for(let k in EMOJI){if(n.includes(k.split(' ')[0]))return EMOJI[k]} if(n.includes('לחם'))return'🍞';if(n.includes('חלב'))return'🥛';if(n.includes('גבינה'))return'🧀';return'🛒'}
-function imgFor(p){if(p.barcode&&String(p.barcode).length>=10){const b=String(p.barcode);return `https://images.openfoodfacts.org/images/products/${b.slice(0,3)}/${b.slice(3,6)}/${b.slice(6,9)}/${b.slice(9)}/front.jpg`}return''}
-function renderCats(){
-  document.getElementById('cats').innerHTML=CATS.map(c=>`<button onclick="pickCat('${c}')">${EMOJI[c]||''} ${c}</button>`).join('');
-}
-function pickCat(c){curCat=c;curTab='cats';page=1;document.querySelectorAll('.cats button').forEach(b=>b.classList.toggle('active',b.textContent.includes(c)));doSearch();}
-function setTab(t){curTab=t;page=1;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));document.getElementById(t==='all'?'tab-all':t==='deals'?'tab-deals':'tab-cats').classList.add('active');if(t==='all'){curCat='הכל';doSearch();}if(t==='deals'){loadDeals();}if(t==='cats'){renderCats();document.getElementById('status').innerText='בחר קטגוריה למעלה 👆';document.getElementById('grid').innerHTML='';}}
-async function doSearch(){
-  const q=document.getElementById('q').value.trim();const chain=document.getElementById('chain').value;
-  document.getElementById('status').innerText='טוען מהשרת...';document.getElementById('suggest').innerHTML='';
+const API = ""; // אותו דומיין - עובד ב-Render
+let mode = 'all';
+let currentCat = 'הכל';
+
+async function loadStats(){
   try{
-    const url=new URL(API+'/api/products');if(q)url.searchParams.set('q',q);if(chain)url.searchParams.set('chain',chain);if(curTab==='cats'&&curCat!=='הכל')url.searchParams.set('cat',curCat);url.searchParams.set('limit','500');
-    const r=await fetch(url);const text=await r.text();
-    if(text.trim().startsWith('<')){document.getElementById('status').innerText='שגיאת שרת - השרת מחזיר HTML. תוודא שהעלית את server.js החדש ל-GitHub וחכה ל-Deploy';return;}
-    const j=JSON.parse(text);all=j.products||[];
-    document.getElementById('subtitle').innerText=`${(j.meta?.total||all.length).toLocaleString()} מוצרים במאגר • מחירים אמיתיים`;
-    if(!all.length){document.getElementById('status').innerText='לא נמצא - נסה "לחם" או "חלב"';document.getElementById('grid').innerHTML='';return;}
-    const sort=document.getElementById('sort').value;if(sort==='cheap')all.sort((a,b)=>minP(a)-minP(b));if(sort==='exp')all.sort((a,b)=>minP(b)-minP(a));if(sort==='name')all.sort((a,b)=>a.name.localeCompare(b.name,'he'));
-    render();
-  }catch(e){document.getElementById('status').innerText='שגיאה: '+e.message}
+    const r = await fetch(API + '/api/stats');
+    const d = await r.json();
+    document.getElementById('stats').textContent = d.total.toLocaleString() + ' מוצרים במאגר • עודכן: ' + d.lastCollect;
+  }catch(e){ document.getElementById('stats').textContent = 'סופר פרייס'; }
+}
+async function loadCats(){
+  try{
+    const r = await fetch(API + '/api/categories');
+    const d = await r.json();
+    let h = `<button onclick="setCat('הכל')" class="${currentCat==='הכל'?'active':''}">הכל</button>`;
+    for(let k in d){ h += `<button onclick="setCat('${k}')" class="${currentCat===k?'active':''}">${k} (${d[k]})</button>`; }
+    document.getElementById('cats').innerHTML = h;
+  }catch(e){}
+}
+function setCat(c){ currentCat=c; loadCats(); loadProducts(); }
+function showTab(t){
+  mode=t;
+  document.getElementById('tab-all').className = t==='all'?'active':'';
+  document.getElementById('tab-deals').className = t==='deals'?'active':'';
+  document.getElementById('tab-cats').className = t==='cats'?'active':'';
+  if(t==='deals') loadDeals(); else loadProducts();
+}
+async function loadProducts(){
+  const q = document.getElementById('q').value;
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '<div class="loading">טוען...</div>';
+  let url = API + '/api/products?limit=100&offset=0';
+  if(q) url += '&q=' + encodeURIComponent(q);
+  if(currentCat && currentCat!=='הכל') url += '&cat=' + encodeURIComponent(currentCat);
+  try{
+    const r = await fetch(url);
+    const d = await r.json();
+    const list = d.products || d;
+    render(list);
+  }catch(e){ grid.innerHTML = '<div class="loading">שגיאה בטעינה - נסה לרענן</div>'; }
 }
 async function loadDeals(){
-  document.getElementById('status').innerText='טוען מבצעים...';
-  try{const r=await fetch(API+'/api/deals');const deals=await r.json();all=deals;render();}catch(e){document.getElementById('status').innerText='שגיאה במבצעים: '+e.message}
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '<div class="loading">טוען מבצעים...</div>';
+  try{
+    const r = await fetch(API + '/api/deals');
+    const list = await r.json();
+    if(!list.length){ grid.innerHTML = '<div class="loading">אין מבצעים כרגע - נסה מאוחר יותר</div>'; return; }
+    render(list, true);
+  }catch(e){ grid.innerHTML = '<div class="loading">שגיאה בטעינה</div>'; }
 }
-function render(){
-  const totalPages=Math.ceil(all.length/PER)||1;if(page>totalPages)page=totalPages;
-  const slice=all.slice((page-1)*PER,page*PER);
-  document.getElementById('status').innerText=curTab==='deals'?`🔥 ${all.length} מבצעים - חוסכים עד ${all.length?Math.max(...all.map(p=>p.save||0)).toFixed(2):0} ₪`:`מציג ${slice.length} מתוך ${all.length.toLocaleString()} | עמוד ${page}/${totalPages} | ${curTab==='cats'?curCat:'כל המוצרים'}`;
-  document.getElementById('grid').innerHTML=slice.map(p=>{
-    const deal=isDeal(p);const save=(maxP(p)-minP(p)).toFixed(2);
-    const pricesHtml=Object.entries(p.prices||{}).map(([ch,pr])=>`<div><span>${ch}</span><b>₪${Number(pr).toFixed(2)}</b></div>`).join('');
-    const img=imgFor(p);
-    return `<div class="card ${deal?'best':''}">${deal?`<span class="deal-badge">🔥 חוסכים ${save} ₪</span>`:''}
-    ${img?`<img src="${img}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div style="display:none;font-size:60px;text-align:center">${emojiFor(p.name)}</div>`:`<div style="font-size:60px;text-align:center">${emojiFor(p.name)}</div>`}
-    <b>${p.name}</b><br><small>${p.manufacturer||''} • ברקוד: ${p.barcode||''}</small>
-    <div class="price">הכי זול: ₪${minP(p).toFixed(2)}</div><div class="prices">${pricesHtml}</div></div>`;
+function render(list, isDeal=false){
+  const grid = document.getElementById('grid');
+  if(!list.length){ grid.innerHTML = '<div class="loading">לא נמצא - נסה "לחם" או "חלב"</div>'; return; }
+  grid.innerHTML = list.map(p=>{
+    const prices = p.prices || {};
+    const stores = Object.keys(prices);
+    const vals = Object.values(prices);
+    const min = vals.length ? Math.min(...vals) : (p.min || 0);
+    const max = vals.length ? Math.max(...vals) : (p.max || min);
+    const storeName = stores.length ? stores[0] : (p.store || 'שופרסל דיל');
+    const save = p.save ? `<div class="badge">🔥 חוסכים ${p.save.toFixed(2)} ₪</div>` : '';
+    const compare = vals.length>1 ? `<div class="store">הכי יקר: ${max.toFixed(2)} ₪</div>` : '';
+    return `<div class="card"><b>${p.name}</b><div class="store">${p.manufacturer||''}</div><div class="price">${min.toFixed(2)} ₪</div><div class="store">${storeName}</div>${compare}${save}</div>`;
   }).join('');
-  let pg='';const from=Math.max(1,page-2),to=Math.min(totalPages,page+2);if(page>1)pg+=`<button onclick="goto(${page-1})">← הקודם</button>`;for(let i=from;i<=to;i++)pg+=`<button class="${i===page?'active':''}" onclick="goto(${i})">${i}</button>`;if(page<totalPages)pg+=`<button onclick="goto(${page+1})">הבא →</button>`;document.getElementById('pages').innerHTML=pg;
 }
-function goto(p){page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
-const inp=document.getElementById('q');
-inp.addEventListener('input',async e=>{
-  const q=e.target.value.trim();if(q.length<2){document.getElementById('suggest').innerHTML='';return;}
-  try{const r=await fetch(`${API}/api/search?q=${encodeURIComponent(q)}`);const d=await r.json();document.getElementById('suggest').innerHTML=d.slice(0,8).map(p=>`<div onclick="pickSuggest('${p.name.replace(/'/g,'')}')"><span>${emojiFor(p.name)} ${p.name}</span><b>₪${minP(p).toFixed(2)}</b></div>`).join('');}catch(_){}
+// חיפוש חי + השלמה
+let t;
+document.getElementById('q').addEventListener('input', (e)=>{
+  clearTimeout(t);
+  const v = e.target.value;
+  if(mode!=='all') showTab('all');
+  t = setTimeout(async ()=>{
+    if(v.length>=2){
+      try{
+        const r = await fetch(API + '/api/search?q=' + encodeURIComponent(v));
+        const list = await r.json();
+        const s = document.getElementById('suggest');
+        if(list.length){ s.style.display='block'; s.innerHTML = list.map(x=>`<div onclick="pick('${x.name.replace(/'/g,"")}')">${x.name}</div>`).join(''); }
+        else s.style.display='none';
+      }catch(e){}
+    } else document.getElementById('suggest').style.display='none';
+    loadProducts();
+  }, 300);
 });
-function pickSuggest(name){inp.value=name;document.getElementById('suggest').innerHTML='';doSearch();}
-inp.addEventListener('keydown',e=>{if(e.key==='Enter'){document.getElementById('suggest').innerHTML='';doSearch();}});
-document.addEventListener('click',e=>{if(!e.target.closest('.searchwrap'))document.getElementById('suggest').innerHTML='';});
-renderCats();doSearch();
-</script></body></html>
+function pick(name){ document.getElementById('q').value=name; document.getElementById('suggest').style.display='none'; loadProducts(); }
+
+loadStats(); loadCats(); loadProducts();
+</script>
+</body>
+</html>
