@@ -5,34 +5,29 @@ const app = express();
 const PORT = process.env.PORT || 10000;
 
 app.use(express.json({ limit: '50mb' }));
-
-// משרת את index.html כקובץ סטטי
 app.use(express.static(path.join(__dirname)));
 
 let products = [];
-let lastLoad = 0;
 
 function loadProducts() {
   try {
-    const files = ['products.json', 'data.json', 'all_products.json'];
-    for (const f of files) {
-      const p = path.join(__dirname, f);
-      if (fs.existsSync(p)) {
-        const data = JSON.parse(fs.readFileSync(p, 'utf8'));
-        products = Array.isArray(data) ? data : (data.products || data.data || []);
-        console.log(`Loaded ${products.length} products from ${f}`);
-        return;
-      }
+    const p = path.join(__dirname, 'products.json');
+    if (fs.existsSync(p)) {
+      const data = JSON.parse(fs.readFileSync(p, 'utf8'));
+      products = Array.isArray(data) ? data : (data.products || []);
+      console.log(`Loaded ${products.length} products`);
+    } else {
+      products = [];
+      console.log('No products.json - starting empty');
     }
-    console.log('No products file found, starting empty');
-    products = [];
   } catch (e) {
-    console.error('loadProducts error:', e.message);
+    console.log('load error:', e.message);
     products = [];
   }
 }
 loadProducts();
 
+// השרת מושך - זה מה שהאינדקס שואל
 app.get('/api/products', (req, res) => {
   const limit = parseInt(req.query.limit) || 100000;
   const search = (req.query.search || '').trim().toLowerCase();
@@ -44,11 +39,25 @@ app.get('/api/products', (req, res) => {
       const words = search.split(/[\s,\-]+/).filter(w => w.length > 0);
       list = list.filter(p => {
         const name = String(p.name || '').toLowerCase();
-        return words.every(w => name.includes(w) || name.includes(w.slice(0, 3)));
+        return words.every(w => name.includes(w));
       });
     }
   }
   res.json(list.slice(0, limit));
+});
+
+// הקולקטור מעלה לפה
+app.post('/api/upload', (req, res) => {
+  try {
+    const list = req.body.products || req.body;
+    if (!Array.isArray(list)) return res.status(400).json({ ok: false });
+    products = list;
+    fs.writeFileSync(path.join(__dirname, 'products.json'), JSON.stringify(products));
+    console.log(`Upload: ${products.length} products`);
+    res.json({ ok: true, count: products.length });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
 });
 
 app.get('/api/health', (req, res) => {
@@ -59,6 +68,4 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}, products: ${products.length}`);
-});
+app.listen(PORT, () => console.log(`Running on ${PORT}, products: ${products.length}`));
