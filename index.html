@@ -2,15 +2,14 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SUPER PRICE - הכי זול לפי ברקוד</title>
+<title>SUPER PRICE</title>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box} body{font-family:'Heebo',Arial,sans-serif;background:#f6f6f6;margin:0;padding-bottom:40px}
-header{background:#000;color:#fff;text-align:center;padding:16px 12px;cursor:pointer} header h1{margin:0;font-size:28px;font-weight:900} header h1 span{background:#fff;color:#000;padding:2px 12px;border-radius:10px} header p{margin:6px 0 0;color:#ccc;font-size:12px}
+header{background:#000;color:#fff;text-align:center;padding:16px 12px;cursor:pointer} header h1{margin:0;font-size:28px;font-weight:900} header h1 span{background:#fff;color:#000;padding:2px 12px;border-radius:10px}
 .search-wrap{max-width:900px;margin:14px auto 8px;padding:0 12px;position:relative} .search{display:flex;gap:8px} .search input{flex:1;padding:13px;font-size:16px;border-radius:12px;border:2px solid #000;outline:none;font-family:'Heebo',Arial} .search button{background:#e74c3c;color:#fff;border:none;padding:0 22px;border-radius:12px;font-size:16px;font-weight:900;cursor:pointer;white-space:nowrap}
 #suggest{position:absolute;top:52px;right:12px;left:12px;background:#fff;border:2px solid #000;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.2);z-index:99;display:none;max-height:420px;overflow-y:auto} #suggest div{padding:9px 13px;cursor:pointer;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;gap:8px} #suggest div:hover{background:#f0f0f0} #suggest b{color:#e74c3c}
 #suggest .sug-title{font-size:12px;color:#888;background:#f8f8f8;font-weight:700;cursor:default}
-#suggest .sug-chain{font-size:11px;color:#666;background:#f0f0f0;padding:2px 6px;border-radius:8px;white-space:nowrap}
 .nav{max-width:1200px;margin:10px auto 0;padding:0 12px;display:flex;gap:6px;flex-wrap:wrap} .nav button{flex:1;min-width:140px;padding:10px;font-size:13px;border:none;border-radius:10px;cursor:pointer;background:#ddd;font-family:'Heebo',Arial;font-weight:700} .nav button.active{background:#000;color:#fff;font-weight:900}
 .tabs{max-width:1200px;margin:10px auto 0;padding:0 12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center} .tabs button{padding:7px 11px;border-radius:16px;border:2px solid #ddd;background:#fff;cursor:pointer;font-size:12px;font-family:'Heebo',Arial;font-weight:700;display:flex;align-items:center;gap:5px} .tabs button.active{border-color:#000;background:#000;color:#fff}
 .chain-logo{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0}
@@ -19,59 +18,53 @@ header{background:#000;color:#fff;text-align:center;padding:16px 12px;cursor:poi
 .sortbar button:disabled{opacity:.35;cursor:not-allowed}
 .pagination{max-width:1200px;margin:14px auto;padding:0 12px;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;align-items:center} .pagination button{padding:8px 11px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:12px} .pagination button.active{background:#000;color:#fff;font-weight:bold} .pagination button:disabled{opacity:.4} .pagination span{font-size:12px;color:#666}
 .section{max-width:1200px;margin:14px auto 0;padding:0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
 .card{background:#fff;border-radius:10px;padding:0;box-shadow:0 1px 5px rgba(0,0,0,.07);overflow:hidden;border-top:4px solid #000} .card:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.1)}
-.card-inner{padding:10px} .card h3{font-size:14px;font-weight:700;margin:7px 0;line-height:1.3;min-height:38px;color:#111;word-break:break-word;overflow-wrap:break-word}
-.price{font-size:22px;font-weight:900;margin:5px 0;color:#111} .price small{font-size:12px;font-weight:700}
-.barcode{font-size:11px;color:#888;direction:ltr;text-align:center;background:#f0f0f0;padding:5px;border-radius:6px;margin-top:7px} .barcode b{font-family:monospace;font-size:12px;color:#000}
+.card-inner{padding:12px} .card h3{font-size:15px;font-weight:700;margin:7px 0;line-height:1.35;min-height:42px;color:#111;word-break:break-word;overflow-wrap:break-word}
+.price{font-size:24px;font-weight:900;margin:6px 0;color:#111} .price small{font-size:12px;font-weight:700}
+.barcode{font-size:11px;color:#888;direction:ltr;text-align:center;background:#f0f0f0;padding:5px;border-radius:6px;margin-top:8px} .barcode b{font-family:monospace;font-size:12px;color:#000}
 .cheapest-badge{background:#2ecc71;color:#fff;padding:3px 7px;border-radius:12px;font-size:11px;font-weight:900;display:inline-block}
 .promo-badge{background:#e74c3c;color:#fff;padding:3px 7px;border-radius:12px;font-size:11px;font-weight:900;display:inline-block}
 .hot-badge{background:#ff6b00;color:#fff;padding:3px 7px;border-radius:12px;font-size:11px;font-weight:900;display:inline-block}
-.compare-box{margin-top:8px;background:#f8f9fa;border:1px solid #eee;border-radius:8px;padding:7px} .compare-title{font-size:11px;font-weight:900;color:#333;margin-bottom:5px} .compare-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:11px;border-bottom:1px dashed #e5e5e5} .compare-row:last-child{border-bottom:none}
+.compare-line{margin-top:8px;font-size:12px;color:#333;line-height:1.5;border-top:1px solid #eee;padding-top:7px}
+.compare-line b{color:#000}
 .loading{text-align:center;padding:40px;font-size:18px;color:#666} .empty{text-align:center;padding:40px;font-size:18px;color:#888}
-.search-info{background:#fff3cd;border:1px solid #ffe08a;padding:9px 13px;border-radius:10px;max-width:1200px;margin:10px auto;padding:0 12px;text-align:center;font-weight:700;font-size:13px}
-.all-banner{background:#000;color:#fff;padding:9px 13px;border-radius:10px;max-width:1200px;margin:10px auto;padding:0 12px;text-align:center;font-weight:700;font-size:12px}
 .cat-count{font-size:11px;color:#888;font-weight:400}
 .skeleton{height:180px;background:linear-gradient(90deg,#eee 25%,#f5f5f5 50%,#eee 75%);background-size:200% 100%;animation:shimmer 1.2s infinite;border-radius:10px}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .load-more-btn{display:block;margin:20px auto;padding:12px 30px;background:#000;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:900;cursor:pointer}
-.filter-hint{text-align:center;font-size:12px;color:#666;margin:4px 0}
 </style>
 </head>
 <body>
-<header onclick="goHome()"><h1><span>SUPER</span> PRICE</h1><p>השוואת מחירים בכל הסניפים - לפי ברקוד בלבד - רק מוצרים אותנטיים</p></header>
+<header onclick="goHome()"><h1><span>SUPER</span> PRICE</h1></header>
 <div class="search-wrap">
 <div class="search">
-<input id="q" placeholder="הקלד שם מוצר או ברקוד... לדוגמה: חלב 3%, בירה, 729000..." autocomplete="off" inputmode="search">
+<input id="q" placeholder="חפש מוצר או ברקוד..." autocomplete="off" inputmode="search">
 <button onclick="doSearchBtn()">🔍 חפש</button>
 </div>
 <div id="suggest"></div>
-<div style="text-align:center;color:#888;font-size:11px;margin-top:6px">הקלדה = הצעות מכל הסופרים • חיפוש = Enter או 🔍 חפש • חיפוש מנקה קטגוריה וסניף כדי לראות הכל</div>
 </div>
 <div class="nav">
-<button id="btn-home" class="active" onclick="goHome()">🏠 דף פתיחה - כל הסניפים</button>
+<button id="btn-home" class="active" onclick="goHome()">🏠 דף פתיחה</button>
 <button id="btn-products" onclick="switchTab('products')">🛒 מחירים לפי סניף</button>
 <button id="btn-promos" onclick="switchTab('promos')">🔥 מבצעים חמים</button>
 </div>
 <div class="tabs" id="chainTabs"></div>
-<div class="filter-hint" id="filterHint"></div>
 <div class="sortbar" id="catBar"></div>
-<div id="allBanner"></div>
 <div id="count"></div>
-<div id="searchInfo"></div>
-<div id="content"><div class="section"><div class="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div><p style="text-align:center;color:#888">טוען מוצרים ראשונים...</p></div></div>
+<div id="content"><div class="section"><div class="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></div></div>
 <div class="pagination" id="paginationTop"></div>
 <div class="pagination" id="paginationBottom"></div>
 <div id="loadMoreWrap" style="text-align:center"></div>
 <script>
 // ============================================================
-// ★★★ מנוע v6.3 - 3 תיקונים ★★★
-// 1. חיפוש מכל הסופרים - הצעות מכל המוצרים, לא רק 2000 ראשונים
-// 2. לשוניות + קטגוריות + חיפוש עובדים יחד - חיפוש מנקה פילטרים, קטגוריה מסננת בתוך החיפוש
-// 3. רק מוצרים אותנטיים - בירה ב-6₪ בלי פרטים נפסלת, שם גנרי נפסל
-// השוואה: רק אותו ברקוד בדיוק, בלי שם דומה
+// ★★★ v6.4 - נקי ★★★
+// 1. חיפוש "חלב" = כל החלב מכל הסניפים, שואל שרת, לא רק 12
+// 2. אין חלון כחול, אין שם דומה בשום מקום - רק שורה אחת נקייה של השוואה באותו ברקוד
+// 3. פיענוח: בלי כפילויות - "חלב חלב", "5% - 5%", "גבינה - גבינה" נמחק
+// 4. בלי הוראות באותיות קטנות - רק 4 חלונות נקיים: סניף, שם, מחיר, ברקוד
 // ============================================================
-const BARCODE_NAMES = { "7290001001234": "איקרה עם פול וסלמון - 180 גרם", "7290001000001": "גבינה בולגרית - 5% - 250 גרם", "7290001000002": "גבינה צהובה פרוסה - 28% - 400 גרם", "7290001000003": "קוטג' - 5% - 250 גרם", "7290001000004": "חלב - 3% - 1 ליטר" };
+const BARCODE_NAMES = {};
 const TRUNCATED = { "אורגנ": "אורגניות", "אורגני": "אורגניות", "אומגנ": "אומגה 3", "אומגה": "אומגה 3", "חופש": "חופש", "פטוצ": "פטוצ'יני", "פטוציני": "פטוצ'יני", "מגולגול": "מגולגל", "ביצי": "ביצים", "אטרי": "אטריות" };
 const GARBAGE = ["מ.לס", "מ.ל", "לס", "מ.", ".לס", "א.", "ב.", "ג.", "ד.", "ש.", "ח.", "ק.", "נ.", "ז."];
 const CHAIN_WORDS = ["שופרסל", "רמי לוי", "רמי", "יוחננוף", "ויקטורי", "אושר עד", "מחסני השוק", "קרפור", "טיב טעם", "שופרסל דיל", "שופרסל שלי", "יש", "מגה", "חצי חינם", "קו אופ", "ברקת"];
@@ -96,29 +89,20 @@ const CATEGORY_RULES = [
   { cat: "תינוקות", keywords: ["חיתול","מטרנה","סימילאק","תינוק","דייסה"] },
   { cat: "בית ומטבח", keywords: ["נר","כוס","צלחת","סיר","מחבת","מגבת","נרות","שבת","סט"] },
 ];
-// ★★★ 3. מוצרים אותנטיים בלבד - מחיר מינימום הגיוני לפי קטגוריה ★★★
-// בירה ב-6₪ בלי פרטים = לא אותנטי. חלב ב-2₪ = לא אותנטי. קפה ב-3₪ = לא אותנטי
 const MIN_PRICE = { "בירה": 7, "יין": 15, "חלב וגבינות": 3.5, "בשר": 8, "קפה ותה": 5, "חטיפים": 2, "משקאות": 2, "לחם ומאפים": 2.5, "דגים": 8, "ביצים": 5, "פסטה ואטריות": 2.5, "קפואים": 4, "שימורים": 2.5, "ירקות ופירות": 1, "ניקיון": 3, "טיפוח": 3, "תינוקות": 8, "בית ומטבח": 2, "הכל": 1.5 };
 const GENERIC_NAMES = ["בירה","יין","חלב","קפה","תה","לחם","מים","מיץ","שוקולד","גבינה","בשר","עוף","ביצים","סבון","שמפו","חיתול","קולה","סודה","גלידה","טונה","פסטה","אטריות","אורז","קמח","סוכר","שמן","חמאה","יוגורט","קוטג","עוגה","עוגיות","חטיף","במבה","ביסלי"];
 function isAuthenticProduct(name, price, barcode){
   if(!name || !barcode) return false;
   let n = String(name).trim();
-  // שם גנרי בלבד - "בירה" בלי שום פרט - נפסל
   if(GENERIC_NAMES.includes(n)) return false;
-  // פחות מ-2 מילים בעברית - "בירה 6" - לא ברור
   let hebrewWords = n.split(" ").filter(w => /[א-ת]/.test(w) && w.length >= 2);
   if(hebrewWords.length < 2) return false;
-  // שם קצר מדי - פחות מ-6 תווים - לא ברור
   if(n.length < 6) return false;
-  // שם עם רק מספרים / קוד - לא מוצר
   if(/^[\d\s\-\.\%]+$/.test(n)) return false;
-  // מחיר נמוך מדי לקטגוריה - בירה 6₪, יין 8₪ - לא אותנטי
   let cat = getCategory(n);
   let min = MIN_PRICE[cat] || 1.5;
   if(price < min) return false;
-  // מחיר גבוה מדי - 500₪+ - לא מוצר סופר רגיל
   if(price > 300) return false;
-  // ברקוד חשוד - מתחיל ב-2 (משקל) או 29 (פנימי)
   if(/^2\d{12}$/.test(barcode)) return false;
   if(/^29\d{11}$/.test(barcode)) return false;
   return true;
@@ -148,13 +132,68 @@ function getCategory(name){
 function validateCard(g){
   if(!g || !g.name || !g.barcode) return false;
   if(g.name.length < 6) return false;
-  // ★ רק אותנטי - כל המחירים של הברקוד חייבים להיות אותנטיים
   if(!isAuthenticProduct(g.name, g.cheapest.price, g.barcode)) return false;
-  // אם כל המחירים נמוכים מדי - נפסל
   if(g.prices.every(p => !isAuthenticProduct(g.name, p.price, g.barcode))) return false;
   if(!g.prices || g.prices.length === 0) return false;
   if(!g.cheapest || !g.cheapest.price || g.cheapest.price <= 0 || g.cheapest.price > 300) return false;
   return true;
+}
+// ★★★ תיקון תחביר - בלי כפילויות ★★★
+// "חלב 1 ליטר - 3% - חלב הר הנגב" -> "חלב הר הנגב - 3% - 1 ליטר"
+// "גבינה 5% - חלב - גבינה 5%" -> "גבינה - 5%"
+// "1.5% חלב 2 ליטר - 3%" -> "חלב - 1.5% - 2 ליטר" (אחוז אחד בלבד)
+function cleanDuplicates(text){
+  let n = String(text||"").trim();
+  // 1. מוריד כל מה שאחרי " - " שחוזר על עצמו
+  let segments = n.split(" - ").map(s=>s.trim()).filter(s=>s.length>0);
+  let seenSeg = new Set();
+  let uniqSeg = [];
+  segments.forEach(s=>{
+    let key = s.toLowerCase().replace(/\s+/g," ");
+    if(!seenSeg.has(key)){ seenSeg.add(key); uniqSeg.push(s); }
+  });
+  n = uniqSeg.join(" - ");
+  // 2. מוריד מילים כפולות בתוך השם: "חלב חלב", "גבינה גבינה", "חלב הר חלב"
+  let words = n.split(/\s+/);
+  let seenWord = new Set();
+  let outWords = [];
+  // מילים שמותר שיחזרו: "עם", "של", "ו", "ל"
+  const ALLOW_DUP = new Set(["עם","של","ו","ל","את","על"]);
+  words.forEach(w=>{
+    let lw = w.toLowerCase();
+    // סימן " - " נשאר
+    if(w === "-"){ outWords.push(w); return; }
+    if(seenWord.has(lw) && !ALLOW_DUP.has(lw) && lw.length > 2){
+      return; // מדלג על כפילות
+    }
+    seenWord.add(lw);
+    outWords.push(w);
+  });
+  n = outWords.join(" ");
+  // 3. אחוז אחד בלבד - אם יש "1.5%" וגם "3%" - משאיר את הראשון
+  let percents = n.match(/\d+(?:\.\d+)?%/g);
+  if(percents && percents.length > 1){
+    // משאיר את הראשון, מוחק את השאר
+    let first = percents[0];
+    let count = 0;
+    n = n.replace(/\d+(?:\.\d+)?%/g, (m)=>{
+      count++;
+      if(count === 1) return m;
+      return "";
+    });
+    n = n.replace(/\s+/g," ").replace(/\s-\s*$/,"").replace(/-\s*-/g," - ").trim();
+  }
+  // 4. "חלב" שמופיע גם כקטגוריה וגם בשם - משאיר פעם אחת
+  // לדוגמה: "גבינה לבנה חלב 5%" -> "גבינה לבנה 5%" - אם המילה "חלב" מופיעה באמצע והיא לא המוצר עצמו
+  if(/^גבינה/.test(n) && n.includes(" חלב ")){
+    n = n.replace(/ חלב /g, " ");
+  }
+  if(/^יוגורט/.test(n) && n.includes(" חלב ")){
+    n = n.replace(/ חלב /g, " ");
+  }
+  n = n.replace(/\s+/g," ").replace(/\s-\s-/g," - ").replace(/ - $/,"").trim();
+  // 5. "הר הנגב" וכו' - לא מוחק, זה שם מותג
+  return n;
 }
 function normalizeProduct(p){
   if(!p) return null;
@@ -253,7 +292,8 @@ function normalizeProduct(p){
   if(weight) out += " - " + weight;
   out = out.replace(/ - - /g, " - ").replace(/\s+/g, " ").trim();
   out = out.replace(/\s+-\s+$/, "").trim();
-  // ★ בדיקה סופית - רק אותנטי עובר
+  // ★ ניקוי כפילויות סופי - זה מה שמתקן "חלב חלב" ו"5% - 5%"
+  out = cleanDuplicates(out);
   if(!isAuthenticProduct(out, price, barcode)) return null;
   let score = 100;
   if(out.length < 6) score -= 50;
@@ -264,7 +304,7 @@ function normalizeProduct(p){
   if(/ולסמון|שקיל|###|\*\*\*|מ\.לס/.test(out)) score -= 40;
   if(out.split(" ").every(w => NOISE_ONLY.includes(w.toLowerCase()))) score = 0;
   if(score < 60) return null;
-  return { name: out, barcode, price, chain, score, source: "auto-clean-v6.3-auth" };
+  return { name: out, barcode, price, chain, score, source: "auto-clean-v6.4" };
 }
 function normalizeAllProducts(list){
   const seen = new Set(); const out = [];
@@ -339,7 +379,6 @@ const FIRST_LOAD = 2000;
 let cacheProducts=[];
 let allGroupedCache = [];
 let isLoadingMore = false;
-// ★★★ 2. לשוניות + קטגוריות - ספירה לפי מה שמסונן עכשיו ★★★
 function getFilteredForCounts(){
   let list = cacheProducts;
   if(state.search){ list = list.filter(p => matchesSearch(p, state.search)); }
@@ -348,69 +387,42 @@ function getFilteredForCounts(){
 }
 function renderCatBar(){
   const el = document.getElementById("catBar");
-  const hint = document.getElementById("filterHint");
   if(!el) return;
-  // סופר לפי החיפוש הנוכחי - לא לפי כל האתר
   let baseList = getFilteredForCounts();
-  let html = `<button onclick="clearAll()" style="background:#fff">✖ נקה הכל</button>`;
+  let html = `<button onclick="clearAll()" style="background:#fff">✖ נקה</button>`;
   CATEGORIES.forEach(c=>{
     let count = 0;
-    if(c === "הכל") {
-      // מספר ברקודים ייחודיים בתוך הסינון הנוכחי
-      count = new Set(baseList.map(p=>p.barcode)).size;
-    } else {
-      count = new Set(baseList.filter(p => getCategory(p.name) === c).map(p=>p.barcode)).size;
-    }
+    if(c === "הכל") count = new Set(baseList.map(p=>p.barcode)).size;
+    else count = new Set(baseList.filter(p => getCategory(p.name) === c).map(p=>p.barcode)).size;
     const active = state.category===c ? "active" : "";
     const disabled = count===0 ? "disabled" : "";
     const countHtml = ` <span class="cat-count">(${count})</span>`;
     html += `<button onclick="setCategory('${c}')" class="${active}" ${disabled}>${c}${countHtml}</button>`;
   });
   el.innerHTML = html;
-  if(hint){
-    if(state.search){
-      hint.textContent = `🔍 מחפש "${state.search}" בכל הסופרים • לחץ על קטגוריה כדי לסנן בתוך החיפוש • לחץ על סניף כדי לראות רק אותו`;
-    } else if(state.category !== "הכל" || state.chain !== "הכל"){
-      hint.textContent = `מסונן: ${state.chain!=="הכל" ? state.chain+" • " : ""}${state.category!=="הכל" ? "קטגוריית "+state.category : "כל הקטגוריות"} • לחץ ✖ נקה הכל לחזרה`;
-    } else {
-      hint.textContent = `כל הסופרים • כל הקטגוריות • לחץ על סניף או קטגוריה לסינון`;
-    }
-  }
 }
-function renderAllBanner(){
-  const el = document.getElementById("allBanner");
-  if(!el) return;
-  const chainsInData = [...new Set(cacheProducts.map(p=>p.chain))];
-  const totalChains = chainsInData.length;
-  const totalProducts = cacheProducts.length;
-  if(state.chain==="הכל" && state.category==="הכל" && !state.search){
-    el.innerHTML = `<div class="all-banner">🏪 כל הסניפים (${totalChains}) • ${totalProducts} מוצרים אותנטיים בלבד • כל הקטגוריות • השוואה לפי ברקוד בלבד</div>`;
-  } else {
-    el.innerHTML = `<div class="all-banner" style="background:#333">🔎 ${state.chain==="הכל" ? "כל הסניפים" : state.chain} • ${state.category==="הכל" ? "כל הקטגוריות" : "קטגוריית " + state.category} ${state.search ? `• "${state.search}"` : ""} — <span onclick="clearAll()" style="text-decoration:underline;cursor:pointer">✖ נקה הכל - חזרה להכל</span></div>`;
-  }
-}
-function setCategory(c){
-  // ★ קטגוריה מסננת בתוך החיפוש / סניף הנוכחי - לא מאפסת אותם
-  state.category=c; state.page=1; state.visibleCount=50;
-  renderCatBar(); renderChainTabs(); renderAllBanner(); render();
-}
+function setCategory(c){ state.category=c; state.page=1; state.visibleCount=50; renderCatBar(); renderChainTabs(); render(); }
+// ★★★ 1. חיפוש - כל המוצרים שקשורים לשם, בכל הסניפים ★★★
+// "חלב" = כל מוצר שהשם שלו מכיל "חלב" - לא רק 12, לא רק קטגוריה
 function matchesSearch(p, q){
   if(!q) return true;
   const query = q.trim().toLowerCase();
   if(!query) return true;
   if(/^[0-9]+$/.test(query)){ if(p.barcode.includes(query)) return true; return false; }
-  // ★ חיפוש חכם: "חלב 3%" = חלב + 3% - גם "חלב - 3% - 1 ליטר" מתאים
+  // חיפוש לפי שם בלבד - מיקוד על המוצר הנרשם
+  // "חלב" -> כל מה שמכיל חלב
+  // "חלב 3%" -> חלב + 3%
+  // "קפה עוצמה 10" -> חייב להכיל את כל המילים
   const words = query.split(/[\s,\-]+/).filter(w=>w.length>0);
   const nameLow = p.name.toLowerCase();
   return words.every(w => {
-    if(w === "3%" || w === "3" || w === "%") return nameLow.includes("3%") || nameLow.includes("3 %");
+    if(w === "3%" || w === "%") return nameLow.includes("3%") || nameLow.includes("3 %");
     if(nameLow.includes(w)) return true;
     if(w==="מ\"ל" && (nameLow.includes("מל")||nameLow.includes("מ\"ל"))) return true;
-    if(w==="סלמון" && nameLow.includes("סלמון")) return true;
-    if(nameLow.includes(w.slice(0,3))) return true;
-    // מספרים: "1" מתאים ל-"1 ליטר"
-    if(/^\d+$/.test(w) && nameLow.includes(w + " ")) return true;
     if(/^\d+$/.test(w) && nameLow.includes(" " + w)) return true;
+    if(/^\d+$/.test(w) && nameLow.includes(w + " ")) return true;
+    // מילה חלקית: "חל" -> "חלב"
+    if(w.length >= 3 && nameLow.includes(w.slice(0,3))) return true;
     return false;
   });
 }
@@ -482,7 +494,7 @@ function loadMoreVisible(){ state.visibleCount += 50; renderGridOnly(); }
 function renderPagination(totalPages, totalItems){
   if(totalPages<=1){ document.getElementById("paginationTop").innerHTML=""; document.getElementById("paginationBottom").innerHTML=""; return; }
   let html = `<button onclick="goPage(${state.page-1})" ${state.page===1?"disabled":""}>‹ הקודם</button>`;
-  html += `<span>דף ${state.page} מתוך ${totalPages} • ${totalItems} מוצרים • 300 בכל דף</span>`;
+  html += `<span>דף ${state.page} מתוך ${totalPages} • ${totalItems} מוצרים</span>`;
   const pages = new Set([1,2,totalPages,totalPages-1,state.page-1,state.page,state.page+1]);
   const sorted = [...pages].filter(p=>p>=1&&p<=totalPages).sort((a,b)=>a-b);
   let prev=0;
@@ -492,7 +504,6 @@ function renderPagination(totalPages, totalItems){
   document.getElementById("paginationBottom").innerHTML=html;
 }
 function renderChainTabs(){
-  // ספירה לפי חיפוש + קטגוריה הנוכחיים - לא לפי כל האתר
   let baseList = cacheProducts;
   if(state.search) baseList = baseList.filter(p => matchesSearch(p, state.search));
   if(state.category !== "הכל") baseList = baseList.filter(p => getCategory(p.name) === state.category);
@@ -507,25 +518,18 @@ function renderChainTabs(){
   });
   document.getElementById("chainTabs").innerHTML=html;
 }
-function setChain(c){
-  // ★ סניף מסנן בתוך החיפוש / קטגוריה - לא מאפס
-  state.chain=c; state.page=1; state.visibleCount=50;
-  renderChainTabs(); renderCatBar(); renderAllBanner(); render();
-}
-function clearAll(){ state.search=""; state.chain="הכל"; state.page=1; state.category="הכל"; state.view="home"; state.visibleCount=50; document.getElementById("q").value=""; hideSuggest(); renderCatBar(); renderChainTabs(); renderAllBanner(); render(); }
+function setChain(c){ state.chain=c; state.page=1; state.visibleCount=50; renderChainTabs(); renderCatBar(); render(); }
+function clearAll(){ state.search=""; state.chain="הכל"; state.page=1; state.category="הכל"; state.view="home"; state.visibleCount=50; document.getElementById("q").value=""; hideSuggest(); renderCatBar(); renderChainTabs(); render(); }
 function setNav(){ ["home","products","promos"].forEach(v=>{ document.getElementById("btn-"+v).className = state.view===v||(v==="home"&&state.view==="search")?"active":""; }); }
-function goHome(){ state.view="home"; state.search=""; state.page=1; state.category="הכל"; state.visibleCount=50; document.getElementById("q").value=""; state.chain="הכל"; hideSuggest(); setNav(); renderCatBar(); renderChainTabs(); renderAllBanner(); render(); }
-function switchTab(t){ state.view=t; state.page=1; state.visibleCount=50; setNav(); renderCatBar(); renderChainTabs(); renderAllBanner(); render(); }
-// ★★★ 1. הצעות מכל הסופרים - לא רק 2000 ראשונים ★★★
+function goHome(){ state.view="home"; state.search=""; state.page=1; state.category="הכל"; state.visibleCount=50; document.getElementById("q").value=""; state.chain="הכל"; hideSuggest(); setNav(); renderCatBar(); renderChainTabs(); render(); }
+function switchTab(t){ state.view=t; state.page=1; state.visibleCount=50; setNav(); renderCatBar(); renderChainTabs(); render(); }
 async function getSuggestions(text){
   if(!text || text.trim().length < 2) return [];
   const q = text.trim().toLowerCase();
   const isBarcode = /^[0-9]+$/.test(q);
-  // קודם - חיפוש מקומי בכל מה שכבר טעון
   let pool = [];
-  if(isBarcode){
-    pool = allGroupedCache.filter(g => g.barcode.includes(q));
-  } else {
+  if(isBarcode){ pool = allGroupedCache.filter(g => g.barcode.includes(q)); }
+  else {
     const words = q.split(/[\s,\-]+/).filter(w=>w.length>0);
     pool = allGroupedCache.filter(g => {
       const nameLow = g.name.toLowerCase();
@@ -538,12 +542,10 @@ async function getSuggestions(text){
       return a.name.localeCompare(b.name, "he");
     });
   }
-  // ★ אם מצאנו מעט - שואל את השרת - הוא מחזיר מכל הסופרים
   if(pool.length < 12){
     try{
       let serverList = await fetchJSON(`/api/products?limit=100&search=${encodeURIComponent(text.trim())}`);
       let normalized = normalizeAllProducts(serverList);
-      // מקבץ לפי ברקוד כדי לא להציג כפילויות
       let byBarcode = {};
       normalized.forEach(p => {
         if(!byBarcode[p.barcode]) byBarcode[p.barcode] = { barcode: p.barcode, name: p.name, prices: [], cheapest: p };
@@ -551,37 +553,31 @@ async function getSuggestions(text){
         if(p.price < byBarcode[p.barcode].cheapest.price) byBarcode[p.barcode].cheapest = p;
       });
       let serverGroups = Object.values(byBarcode).filter(g => validateCard({ name: g.name, barcode: g.barcode, prices: g.prices, cheapest: g.cheapest }));
-      // מוסיף רק מה שעוד לא קיים
-      serverGroups.forEach(sg => {
-        if(!pool.find(p => p.barcode === sg.barcode)) pool.push(sg);
-      });
+      serverGroups.forEach(sg => { if(!pool.find(p => p.barcode === sg.barcode)) pool.push(sg); });
     }catch(e){}
   }
-  return pool.slice(0, 20);
+  return pool.slice(0, 12);
 }
 async function showSuggest(){
   const el = document.getElementById("suggest");
   const text = document.getElementById("q").value.trim();
   if(!text || text.length < 2){ el.style.display="none"; return; }
-  el.innerHTML = `<div class="sug-title">🔍 מחפש בכל הסופרים...</div>`;
+  el.innerHTML = `<div class="sug-title">מחפש...</div>`;
   el.style.display="block";
   const sug = await getSuggestions(text);
-  // אם המשתמש כבר שינה את הטקסט - לא מציג הצעות ישנות
   if(document.getElementById("q").value.trim() !== text) return;
-  if(sug.length===0){ el.innerHTML = `<div class="sug-title">אין הצעות עבור "${text}" - לחץ 🔍 חפש כדי לחפש בכל זאת</div>`; el.style.display="block"; return; }
+  if(sug.length===0){ el.innerHTML = `<div class="sug-title">אין הצעות - לחץ חפש</div>`; el.style.display="block"; return; }
   const isBarcode = /^[0-9]+$/.test(text);
-  let html = `<div class="sug-title">💡 ${sug.length} הצעות מכל הסופרים - לחץ על מוצר לבחירה, או על 🔍 חפש לחיפוש מלא</div>`;
+  let html = `<div class="sug-title">${sug.length} הצעות</div>`;
   html += sug.map(g=>{
     let label = g.name;
     if(!isBarcode){
       const idx = g.name.toLowerCase().indexOf(text.toLowerCase());
       if(idx>=0) label = g.name.slice(0,idx)+"<b>"+g.name.slice(idx, idx+text.length)+"</b>"+g.name.slice(idx+text.length);
     }
-    // ★ מציג מאיזה סניף + כמה סניפים מוכרים את הברקוד הזה
-    let chainsCount = g.prices ? new Set(g.prices.map(p=>p.chain)).size : 1;
-    return `<div onclick="pickSuggest('${g.name.replace(/'/g,"\\'")}', '${g.barcode}')"><span style="display:flex;align-items:center;gap:8px;flex:1">${label} <span style="font-size:11px;color:#888">• ${getCategory(g.name)}</span></span><span style="display:flex;align-items:center;gap:6px"><span class="sug-chain">${g.cheapest.chain} • ${g.cheapest.price.toFixed(2)}₪</span>${chainsCount>1 ? `<span style="font-size:11px;color:#2ecc71;font-weight:700">+${chainsCount-1} סניפים</span>` : ""}</span></div>`;
+    return `<div onclick="pickSuggest('${g.name.replace(/'/g,"\\'")}', '${g.barcode}')"><span style="flex:1">${label}</span><span style="color:#888;font-size:12px;white-space:nowrap">${g.cheapest.chain} • ${g.cheapest.price.toFixed(2)}₪</span></div>`;
   }).join("");
-  html += `<div onclick="doSearchBtn()" style="background:#000;color:#fff;justify-content:center;font-weight:bold">🔍 חפש "${text}" בכל המוצרים - כל הסופרים</div>`;
+  html += `<div onclick="doSearchBtn()" style="background:#000;color:#fff;justify-content:center;font-weight:bold">🔍 חפש "${text}" - כל המוצרים</div>`;
   el.innerHTML = html;
   el.style.display="block";
 }
@@ -589,25 +585,35 @@ function hideSuggest(){ document.getElementById("suggest").style.display="none";
 function pickSuggest(name, barcode){
   document.getElementById("q").value = name;
   hideSuggest();
-  // ★ בחירה מההצעות - חיפוש בכל הסופרים, מנקה קטגוריה וסניף כדי לראות הכל
   state.search = name; state.view="search"; state.page=1; state.visibleCount=50;
   state.category = "הכל"; state.chain = "הכל";
-  setNav(); renderCatBar(); renderChainTabs(); renderAllBanner(); render();
+  setNav(); renderCatBar(); renderChainTabs(); render();
   document.getElementById("content").scrollIntoView({behavior:"smooth"});
 }
-// ★★★ 2. חיפוש מנקה פילטרים - כדי לראות הכל מכל הסופרים ★★★
-function doSearchBtn(){
+// ★★★ 1. חיפוש = שואל שרת + מציג הכל ★★★
+async function doSearchBtn(){
   const v = document.getElementById("q").value.trim();
+  hideSuggest();
   if(v){
-    // ★ חיפוש חדש = מתחיל נקי - כל הסופרים, כל הקטגוריות
-    // אחר כך אפשר לסנן עם הלשוניות בתוך החיפוש
     state.search = v; state.view = "search"; state.page=1; state.visibleCount=50;
     state.category = "הכל"; state.chain = "הכל";
+    // ★ שואל את השרת לכל המוצרים שקשורים לשם - לא רק מה שב-Cache
+    document.getElementById("content").innerHTML = `<div class="loading">מחפש "${v}" בכל הסניפים...</div>`;
+    try{
+      let serverList = await fetchJSON(`/api/products?limit=100000&search=${encodeURIComponent(v)}`);
+      let normalized = normalizeAllProducts(serverList);
+      // מוסיף ל-Cache רק מה שעוד לא קיים - בלי כפילויות
+      let existingKeys = new Set(cacheProducts.map(p => p.barcode + "|" + p.chain + "|" + p.name));
+      normalized.forEach(p=>{
+        let k = p.barcode + "|" + p.chain + "|" + p.name;
+        if(!existingKeys.has(k)){ cacheProducts.push(p); existingKeys.add(k); }
+      });
+      buildGroupedCache();
+    }catch(e){}
   } else {
     state.search = ""; state.view = "home"; state.page=1;
   }
-  hideSuggest();
-  setNav(); renderCatBar(); renderChainTabs(); renderAllBanner(); render();
+  setNav(); renderCatBar(); renderChainTabs(); render();
   document.getElementById("content").scrollIntoView({behavior:"smooth"});
 }
 let suggestDebounce = null;
@@ -620,18 +626,17 @@ document.addEventListener("click", e=>{ if(!e.target.closest(".search-wrap")) hi
 async function fetchJSON(url){ const r=await fetch(url); const j=await r.json(); return Array.isArray(j)?j:(j.products||j.data||[]); }
 async function loadAll(){
   try{
-    // ★ Cache ישן (v6) - לא תקף יותר כי שינינו את כללי האותנטיות - מוחק
-    let oldCache = localStorage.getItem("superprice_cache_v6");
-    if(oldCache){ localStorage.removeItem("superprice_cache_v6"); localStorage.removeItem("superprice_cache_time_v6"); }
-    let cached = localStorage.getItem("superprice_cache_v63");
-    let cachedTime = localStorage.getItem("superprice_cache_time_v63");
+    let old = localStorage.getItem("superprice_cache_v63");
+    if(old){ localStorage.removeItem("superprice_cache_v63"); localStorage.removeItem("superprice_cache_time_v63"); }
+    let cached = localStorage.getItem("superprice_cache_v64");
+    let cachedTime = localStorage.getItem("superprice_cache_time_v64");
     if(cached && cachedTime && (Date.now() - parseInt(cachedTime) < 1000*60*30)){
       let parsed = JSON.parse(cached);
       if(parsed && parsed.length > 0){
         cacheProducts = parsed;
         buildGroupedCache();
         state.chain="הכל"; state.category="הכל"; state.search=""; state.view="home"; state.page=1; state.visibleCount=50;
-        renderCatBar(); renderChainTabs(); renderAllBanner(); render();
+        renderCatBar(); renderChainTabs(); render();
         loadRestInBackground();
         return;
       }
@@ -642,11 +647,11 @@ async function loadAll(){
     cacheProducts = normalizeAllProducts(rawList);
     buildGroupedCache();
     state.chain="הכל"; state.category="הכל"; state.search=""; state.view="home"; state.page=1; state.visibleCount=50;
-    renderCatBar(); renderChainTabs(); renderAllBanner(); render();
-    try{ localStorage.setItem("superprice_cache_v63", JSON.stringify(cacheProducts.slice(0,5000))); localStorage.setItem("superprice_cache_time_v63", String(Date.now())); }catch(e){}
+    renderCatBar(); renderChainTabs(); render();
+    try{ localStorage.setItem("superprice_cache_v64", JSON.stringify(cacheProducts.slice(0,5000))); localStorage.setItem("superprice_cache_time_v64", String(Date.now())); }catch(e){}
     loadRestInBackground();
   }catch(e){
-    document.getElementById("content").innerHTML = `<div class="empty">לא הצלחנו לטעון - השרת מתעורר, נסה לרענן בעוד 10 שניות<br><button onclick="location.reload()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">🔄 רענן</button></div>`;
+    document.getElementById("content").innerHTML = `<div class="empty">לא הצלחנו לטעון<br><button onclick="location.reload()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">🔄 רענן</button></div>`;
   }
 }
 async function loadRestInBackground(){
@@ -658,35 +663,20 @@ async function loadRestInBackground(){
     if(all.length > cacheProducts.length){
       cacheProducts = all;
       buildGroupedCache();
-      if(!state.search){ renderCatBar(); renderChainTabs(); renderAllBanner(); render(); }
-      try{ localStorage.setItem("superprice_cache_v63", JSON.stringify(cacheProducts.slice(0,5000))); localStorage.setItem("superprice_cache_time_v63", String(Date.now())); }catch(e){}
+      if(!state.search){ renderCatBar(); renderChainTabs(); render(); }
+      try{ localStorage.setItem("superprice_cache_v64", JSON.stringify(cacheProducts.slice(0,5000))); localStorage.setItem("superprice_cache_time_v64", String(Date.now())); }catch(e){}
     }
   }catch(e){}
   isLoadingMore = false;
 }
-function buildCompareHtml(g){
-  let common = getCommonPrice(g.prices);
-  let diffByBarcode = g.prices.filter(pr => Math.abs(pr.price - common) >= 0.5);
-  if(diffByBarcode.length === 0){
-    return `<div style="font-size:12px;color:#888;background:#f8f9fa;padding:7px;border-radius:6px;margin-top:8px">✓ מחיר אחיד בכל הסניפים: <b>${common.toFixed(2)}₪</b> - אין הבדל להשוות</div>`;
-  }
-  let html = `<div class="compare-box"><div class="compare-title">📊 השוואה - אותו ברקוד בדיוק (${g.barcode}) - רק שונה מהמחיר הנפוץ (${common.toFixed(2)}₪)</div>`;
-  let byPrice = {};
-  diffByBarcode.forEach(pr => {
-    let k = pr.price.toFixed(2);
-    if(!byPrice[k]) byPrice[k] = [];
-    byPrice[k].push(pr.chain);
-  });
-  Object.keys(byPrice).sort((a,b)=>parseFloat(a)-parseFloat(b)).forEach(priceStr => {
-    let price = parseFloat(priceStr);
-    let chains = byPrice[priceStr];
-    let diff = price - common;
-    let diffText = diff > 0 ? `+${diff.toFixed(2)}₪ יקר יותר מהנפוץ` : `${Math.abs(diff).toFixed(2)}₪ זול יותר מהנפוץ`;
-    let pm = meta(chains[0]);
-    html += `<div class="compare-row"><span style="display:flex;align-items:center;gap:5px"><span class="chain-logo" style="background:${pm.bg};width:20px;height:20px;font-size:10px">${pm.letter}</span>${chains.join(", ")} - אותו ברקוד</span><span><b>${price.toFixed(2)}₪</b> <span style="color:#888;font-size:11px">${diffText}</span></span></div>`;
-  });
-  html += `</div>`;
-  return html;
+// ★★★ 2. אין חלון כחול, אין שם דומה - רק שורה אחת נקייה ★★★
+// כל כרטיס: סניף, שם, מחיר, שורת השוואה (אותו ברקוד בלבד), ברקוד
+// 4 חלונות נקיים בלבד
+function buildCompareLine(g){
+  if(!g.prices || g.prices.length <= 1) return "";
+  // רק אותו ברקוד - כל סניף בנפרד, בלי שם דומה
+  let parts = g.prices.map(pr => `${pr.chain} <b>${pr.price.toFixed(2)}₪</b>`);
+  return `<div class="compare-line">השוואה - אותו ברקוד:<br>${parts.join(" • ")}</div>`;
 }
 function renderCard(g, isPromo=false, promoType="save"){
   const m = meta(g.cheapest.chain);
@@ -694,21 +684,21 @@ function renderCard(g, isPromo=false, promoType="save"){
   const common = getCommonPrice(g.prices);
   let saveLine = "";
   if(g.isSuspicious){ saveLine = `<div style="font-size:12px;color:#f39c12;font-weight:700">⚠️ מחירים לא להשוואה</div>`; }
-  else if(g.save >= 0.5){ saveLine = `<div style="font-size:12px;color:#27ae60;font-weight:700">חוסך ${g.save.toFixed(2)}₪ (${g.savePercent}%) לעומת הכי יקר</div>`; }
-  else { saveLine = `<div style="font-size:12px;color:#888">מחיר אחיד: ${common.toFixed(2)}₪ בכל הסניפים</div>`; }
+  else if(g.save >= 0.5){ saveLine = `<div style="font-size:12px;color:#27ae60;font-weight:700">חוסך ${g.save.toFixed(2)}₪ (${g.savePercent}%)</div>`; }
+  else { saveLine = `<div style="font-size:12px;color:#888">${common.toFixed(2)}₪ בכל הסניפים</div>`; }
   let badge = "";
   if(isPromo && promoType==="save" && g.save >= 0.5) badge = `<span class="promo-badge">🔥 חוסך ${g.save.toFixed(2)}₪ (${g.savePercent}%)</span>`;
   else if(isPromo && promoType==="cheap") badge = `<span class="hot-badge">🔥 ${g.cheapest.price.toFixed(2)}₪ בלבד</span>`;
   else if(g.save >= 0.5) badge = `<span class="cheapest-badge">🥇 הכי זול: ${g.cheapest.chain}</span>`;
   return `<div class="card" style="border-top-color:${m.bg}">
     <div class="card-inner">
-    <div style="font-size:12px;color:#666;font-weight:700">${g.cheapest.chain} • 📂 ${cat}</div>
+    <div style="font-size:12px;color:#666;font-weight:700">${g.cheapest.chain} • ${cat}</div>
     ${badge ? badge + "<br>" : ""}
     <h3>${g.name}</h3>
     <div class="price">${g.cheapest.price.toFixed(2)}<small> ₪</small> <span style="font-size:12px;color:#666;font-weight:400">ב-${g.cheapest.chain}</span></div>
     ${saveLine}
-    ${buildCompareHtml(g)}
-    <div class="barcode">ברקוד: <b>${g.barcode}</b> • קטגוריה: ${cat}</div>
+    ${buildCompareLine(g)}
+    <div class="barcode">ברקוד: <b>${g.barcode}</b></div>
     </div>
   </div>`;
 }
@@ -718,23 +708,13 @@ function renderChainCard(g){
   const pr = state.chain!=="הכל" ? g.prices.find(p=>p.chain===state.chain) : g.cheapest;
   const price = pr ? pr.price : g.cheapest.price;
   const cat = getCategory(g.name);
-  const common = getCommonPrice(g.prices);
-  let compare = "";
-  if(state.chain!=="הכל"){
-    let diff = price - common;
-    if(Math.abs(diff) >= 0.5){
-      if(diff < 0) compare = `<div style="background:#e8f5e9;color:#27ae60;padding:6px;border-radius:6px;font-size:12px;font-weight:900;margin-top:6px">🏆 זול ב-${Math.abs(diff).toFixed(2)}₪ מהמחיר הנפוץ (${common.toFixed(2)}₪)</div>`;
-      else compare = `<div style="background:#fff3cd;color:#856404;padding:6px;border-radius:6px;font-size:12px;font-weight:700;margin-top:6px">💡 יקר ב-${diff.toFixed(2)}₪ מהמחיר הנפוץ (${common.toFixed(2)}₪)</div>`;
-    }
-  }
   return `<div class="card" style="border-top-color:${m.bg}">
     <div class="card-inner">
-      <div style="font-size:12px;color:#666;font-weight:700">${chainToShow} • 📂 ${cat}</div>
+      <div style="font-size:12px;color:#666;font-weight:700">${chainToShow} • ${cat}</div>
       <h3>${g.name}</h3>
       <div class="price">${price.toFixed(2)}<small> ₪</small></div>
-      ${compare}
-      ${buildCompareHtml(g)}
-      <div class="barcode">ברקוד: <b>${g.barcode}</b> • קטגוריה: ${cat}</div>
+      ${buildCompareLine(g)}
+      <div class="barcode">ברקוד: <b>${g.barcode}</b></div>
     </div>
   </div>`;
 }
@@ -748,7 +728,7 @@ function renderGridOnly(){
   gridEl.innerHTML = html;
   const wrap = document.getElementById("loadMoreWrap");
   if(currentGridItems.length > state.visibleCount){
-    wrap.innerHTML = `<button class="load-more-btn" onclick="loadMoreVisible()">⬇ טען עוד 50 מוצרים (${currentGridItems.length - state.visibleCount} נשארו)</button>`;
+    wrap.innerHTML = `<button class="load-more-btn" onclick="loadMoreVisible()">⬇ טען עוד 50 (${currentGridItems.length - state.visibleCount} נשארו)</button>`;
   } else {
     wrap.innerHTML = "";
   }
@@ -756,24 +736,17 @@ function renderGridOnly(){
 function render(){
   const content=document.getElementById("content");
   const countEl=document.getElementById("count");
-  const infoEl=document.getElementById("searchInfo");
-  renderAllBanner();
   renderCatBar();
   renderChainTabs();
-  if(state.search){
-    const isBarcode = /^[0-9]+$/.test(state.search.trim());
-    if(isBarcode) infoEl.innerHTML=`<div class="search-info">🔢 ברקוד: <b>${state.search}</b> • בכל הסופרים • <span onclick="clearAll()" style="text-decoration:underline;cursor:pointer">נקה</span></div>`;
-    else infoEl.innerHTML=`<div class="search-info">🔍 מחפש: "<b>${state.search}</b>" בכל הסופרים ${state.category!=="הכל" ? `• מסונן לקטגוריית ${state.category}` : "• כל הקטגוריות"} ${state.chain!=="הכל" ? `• רק ${state.chain}` : ""} • <span onclick="clearAll()" style="text-decoration:underline;cursor:pointer">נקה הכל</span></div>`;
-  } else infoEl.innerHTML="";
   if(state.view==="home"||state.view==="search"){
     const {filtered, groups} = filterAndGroup();
     const {pageItems, totalPages, start} = getPage(groups);
-    if(state.view==="search") countEl.textContent=`🔍 "${state.search}" ${state.category!=="הכל" ? `• קטגוריית ${state.category}` : "• כל הקטגוריות"} ${state.chain!=="הכל" ? `• ${state.chain}` : "• כל הסופרים"} - ${groups.length} מוצרים • מציג ${start+1}-${Math.min(start+PAGE_SIZE, groups.length)} מתוך ${groups.length} • דף ${state.page}/${totalPages} • 300 בדף`;
-    else countEl.textContent=`🏆 ${groups.length} מוצרים ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} ${state.category!=="הכל"?`• קטגוריית ${state.category}`:"• כל הקטגוריות"} - מציג ${start+1}-${Math.min(start+PAGE_SIZE, groups.length)} מתוך ${groups.length} • דף ${state.page}/${totalPages} • 300 בדף`;
-    if(groups.length===0){ content.innerHTML=`<div class="empty">לא נמצא כלום עבור "${state.search}" ${state.category!=="הכל" ? `בקטגוריית ${state.category}` : ""} ${state.chain!=="הכל" ? `ב-${state.chain}` : ""}<br><span style="font-size:14px;color:#888">נסה לחפש בלי קטגוריה או בלי סניף - לחץ ✖ נקה הכל</span><br><button onclick="clearAll()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">✖ נקה הכל - חזרה להכל</button></div>`; document.getElementById("loadMoreWrap").innerHTML=""; renderPagination(1,0); return; }
+    if(state.view==="search") countEl.textContent=`"${state.search}" - ${groups.length} מוצרים - כל הסניפים`;
+    else countEl.textContent=`${groups.length} מוצרים - ${state.chain!=="הכל"?state.chain:"כל הסניפים"} - ${state.category!=="הכל"?state.category:"כל הקטגוריות"}`;
+    if(groups.length===0){ content.innerHTML=`<div class="empty">לא נמצא כלום עבור "${state.search}"<br><button onclick="clearAll()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">✖ נקה</button></div>`; document.getElementById("loadMoreWrap").innerHTML=""; renderPagination(1,0); return; }
     let html="";
-    if(state.view==="home") html+=`<div style="max-width:1200px;margin:0 auto;padding:0 12px"><h2 style="font-size:20px">🏆 הכי זול לפי ברקוד ${state.category!=="הכל"?`- קטגוריית ${state.category}`:"- כל הקטגוריות"}</h2><p style="color:#666;font-size:13px">רק מוצרים אותנטיים • השוואה לפי ברקוד בלבד • כל ברקוד כרטיס נפרד</p></div>`;
-    else html+=`<div style="max-width:1200px;margin:0 auto;padding:0 12px"><h2 style="font-size:20px">🔍 "${state.search}" - ${groups.length} מוצרים ${state.category!=="הכל" ? `• ${state.category}` : "• כל הקטגוריות"} ${state.chain!=="הכל" ? `• ${state.chain}` : "• כל הסופרים"}</h2></div>`;
+    if(state.view==="home") html+=`<div style="max-width:1200px;margin:0 auto;padding:0 12px"><h2 style="font-size:20px">🏆 הכי זול לפי ברקוד</h2></div>`;
+    else html+=`<div style="max-width:1200px;margin:0 auto;padding:0 12px"><h2 style="font-size:20px">🔍 "${state.search}" - ${groups.length} מוצרים</h2></div>`;
     html+=`<div class="section"><div class="grid" id="gridEl"></div></div>`;
     content.innerHTML=html;
     currentGridItems = pageItems;
@@ -786,11 +759,11 @@ function render(){
     const {groups} = filterAndGroup();
     const {pageItems, totalPages, start} = getPage(groups);
     const m = meta(state.chain);
-    countEl.textContent=`🛒 ${groups.length} מוצרים ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} ${state.category!=="הכל"?`• קטגוריית ${state.category}`:"• כל הקטגוריות"} - מציג ${start+1}-${Math.min(start+PAGE_SIZE, groups.length)} מתוך ${groups.length} • דף ${state.page}/${totalPages} • 300 בדף`;
+    countEl.textContent=`${groups.length} מוצרים - ${state.chain!=="הכל"?state.chain:"כל הסניפים"}`;
     if(groups.length===0){ content.innerHTML=`<div class="empty">אין מוצרים</div>`; document.getElementById("loadMoreWrap").innerHTML=""; renderPagination(1,0); return; }
     let headerHtml = "";
     if(state.chain!=="הכל"){
-      headerHtml = `<div style="max-width:1200px;margin:0 auto;padding:0 12px"><div style="background:${m.bg};color:#fff;padding:14px 16px;border-radius:12px;display:flex;align-items:center;gap:12px"><span style="width:42px;height:42px;background:#fff;color:${m.bg};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900">${m.letter}</span><div><div style="font-size:20px;font-weight:900">${state.chain}</div><div style="opacity:.9;font-size:13px">${m.slogan} • ${groups.length} מוצרים ${state.category!=="הכל" ? `• ${state.category}` : ""}</div></div><span style="margin-right:auto;font-size:28px">🛒</span></div></div>`;
+      headerHtml = `<div style="max-width:1200px;margin:0 auto;padding:0 12px"><div style="background:${m.bg};color:#fff;padding:14px 16px;border-radius:12px;display:flex;align-items:center;gap:12px"><span style="width:42px;height:42px;background:#fff;color:${m.bg};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900">${m.letter}</span><div><div style="font-size:20px;font-weight:900">${state.chain}</div></div><span style="margin-right:auto;font-size:28px">🛒</span></div></div>`;
     }
     content.innerHTML = headerHtml + `<div class="section"><div class="grid" id="gridEl"></div></div>`;
     currentGridItems = pageItems;
@@ -802,8 +775,8 @@ function render(){
   if(state.view==="promos"){
     const {list:promos, type} = getPromos();
     const {pageItems, totalPages, start} = getPage(promos);
-    countEl.textContent=`🔥 ${promos.length} מבצעים ${state.category!=="הכל" ? `• ${state.category}` : ""} - מציג ${start+1}-${Math.min(start+PAGE_SIZE, promos.length)} מתוך ${promos.length} • דף ${state.page}/${totalPages} • 300 בדף`;
-    if(promos.length===0){ content.innerHTML=`<div class="empty">אין מוצרים - הרץ collector</div>`; document.getElementById("loadMoreWrap").innerHTML=""; renderPagination(1,0); return; }
+    countEl.textContent=`${promos.length} מבצעים`;
+    if(promos.length===0){ content.innerHTML=`<div class="empty">אין מוצרים</div>`; document.getElementById("loadMoreWrap").innerHTML=""; renderPagination(1,0); return; }
     content.innerHTML = `<div class="section"><div class="grid" id="gridEl"></div></div>`;
     currentGridItems = pageItems;
     currentGridType = "promo";
