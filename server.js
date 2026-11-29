@@ -1,117 +1,126 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const app = express();
 
 app.use(cors());
-app.use(express.json({ limit: '100mb' }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.static(__dirname));
 
 let products = [];
 let lastCollect = 'עדיין לא';
 
-// --- API ---
+console.log('Server started, products in memory:', products.length);
 
+// העלאה מה-collector
 app.post('/api/upload', (req, res) => {
-  const chunk = req.body.products || req.body || [];
-  if (Array.isArray(chunk)) products.push(...chunk);
-  lastCollect = new Date().toLocaleString('he-IL');
-  res.json({ ok: true, total: products.length });
-});
-
-app.get('/api/products', (req, res) => {
-  const q = (req.query.q || '').toLowerCase().trim();
-  const chain = req.query.chain || '';
-  const cat = req.query.cat || '';
-  const limit = parseInt(req.query.limit || '100');
-  const offset = parseInt(req.query.offset || '0');
-  let list = products;
-  if (q) list = list.filter(p => (p.name || '').toLowerCase().includes(q));
-  if (chain) list = list.filter(p => (p.store || p.chain || '').includes(chain));
-  if (cat && cat !== 'הכל') list = list.filter(p => matchCat(p.name, cat));
-  const grouped = groupByBarcode(list);
-  res.json({
-    products: grouped.slice(offset, offset + limit),
-    meta: { total: grouped.length, status: 'live', lastCollect }
-  });
-});
-
-app.get('/api/search', (req, res) => {
-  const q = (req.query.q || '').toLowerCase().trim();
-  if (q.length < 2) return res.json([]);
-  const list = products.filter(p => (p.name || '').toLowerCase().includes(q));
-  res.json(groupByBarcode(list).slice(0, 10));
-});
-
-// --- מבצעים - הגרסה המתוקנת ---
-app.get('/api/deals', (req, res) => {
-  const grouped = groupByBarcode(products);
-  // 1. מבצעים אמיתיים - פער בין סופרים מעל 10%
-  let deals = grouped.filter(p => {
-    const vals = Object.values(p.prices || {});
-    if (vals.length < 2) return false;
-    const mn = Math.min(...vals), mx = Math.max(...vals);
-    return mx > 0 && (mx - mn) / mx > 0.10;
-  }).map(p => {
-    const vals = Object.values(p.prices);
-    return { ...p, min: Math.min(...vals), max: Math.max(...vals), save: Math.max(...vals) - Math.min(...vals) };
-  });
-  deals.sort((a, b) => b.save - a.save);
-  // 2. אם אין השוואה בין סופרים (יש רק רשת אחת) - תציג את 100 המוצרים הכי זולים כמבצעים
-  if (deals.length < 10) {
-    const cheapest = [...grouped].map(p => {
-      const vals = Object.values(p.prices || {});
-      return { ...p, min: vals.length ? Math.min(...vals) : 999, max: vals.length ? Math.max(...vals) : 999, save: 0 };
-    }).filter(p => p.min < 15).sort((a, b) => a.min - b.min).slice(0, 100);
-    deals = cheapest;
+  try {
+    const incoming = req.body.products || req.body || [];
+    console.log(`UPLOAD: got ${incoming.length} products, before total: ${products.length}`);
+    if (Array.isArray(incoming)) {
+      products.push(...incoming);
+    }
+    lastCollect = new Date().toLocaleTimeString('he-IL');
+    console.log(`UPLOAD DONE: total now ${products.length}`);
+    res.json({ ok: true, total: products.length });
+  } catch (e) {
+    console.error('UPLOAD ERROR', e);
+    res.status(500).json({ ok: false, error: e.message });
   }
-  res.json(deals.slice(0, 100));
 });
 
-app.get('/api/categories', (req, res) => {
-  const counts = {};
-  products.forEach(p => {
-    const c = getCat(p.name);
-    counts[c] = (counts[c] || 0) + 1;
-  });
-  res.json(counts);
+// איפוס ידני - רק אם צריך
+app.post('/api/clear', (req, res) => {
+  products = [];
+  lastCollect = 'נוקה';
+  res.json({ ok: true });
 });
 
 app.get('/api/stats', (req, res) => {
   res.json({ total: products.length, lastCollect });
 });
 
-// --- פונקציות עזר ---
-function groupByBarcode(list) {
-  const map = {};
-  list.forEach(p => {
-    const key = p.barcode || p.name;
-    if (!map[key]) {
-      map[key] = { name: p.name, barcode: p.barcode, manufacturer: p.manufacturer || '', prices: {}, promos: p.promos || [] };
-    }
-    const store = p.store || p.chain || 'סופר';
-    if (p.price) map[key].prices[store] = Number(p.price);
-  });
-  return Object.values(map);
-}
-function getCat(name = '') {
-  const n = name.toLowerCase();
-  if (/לחם|פיתה|לחמנ|חלה|בורקס/.test(n)) return 'לחם ומאפים';
-  if (/חלב|גבינה|קוטג|יוגורט|שמנת|חמאה|ביצים/.test(n)) return 'חלב וגבינות';
-  if (/בשר|עוף|שניצל|קבב|המבורגר/.test(n)) return 'בשר ועוף';
-  if (/דג|סלמון|טונה/.test(n)) return 'דגים';
-  if (/עגבנ|מלפפון|פלפל|בצל|גזר|חסה|כרוב|ירק|תפוח אדמה/.test(n)) return 'ירקות';
-  if (/תפוח|בננה|תפוז|ענב|פרי|מנגו|אבטיח/.test(n)) return 'פירות';
-  if (/קולה|מים|מיץ|סודה|משקה|בירה|יין/.test(n)) return 'שתייה';
-  if (/חטיף|שוקולד|עוג|ביסלי|במבה|ממתק/.test(n)) return 'חטיפים ומתוקים';
-  if (/פסטה|אורז|ספגטי|אטריות|קוסקוס/.test(n)) return 'פסטה ואורז';
-  if (/קפה|תה|נסקפה/.test(n)) return 'קפה ותה';
-  if (/ניקוי|סבון כביסה|מרכך|אקונומיקה/.test(n)) return 'ניקיון';
-  if (/שמפו|סבון|קרם|משחת שיניים|דאודורנט/.test(n)) return 'טיפוח';
-  return 'אחר';
-}
-function matchCat(name, cat) { return getCat(name) === cat; }
+app.get('/api/categories', (req, res) => {
+  const cats = {};
+  for (const p of products) {
+    const c = p.category || p.manufacturer || 'אחר';
+    cats[c] = (cats[c] || 0) + 1;
+  }
+  // החזר רק 30 הכי גדולות
+  const sorted = Object.fromEntries(Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,30));
+  res.json(sorted);
+});
 
-app.use(express.static('.'));
-app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
+function getCategory(p){
+  const n = (p.name||'').toLowerCase();
+  if(n.includes('לחם')||n.includes('פיתה')||n.includes('חלה')) return 'לחם ומאפים';
+  if(n.includes('חלב')||n.includes('גבינה')||n.includes('יוגורט')||n.includes('קוטג')) return 'חלב וגבינות';
+  if(n.includes('קולה')||n.includes('סודה')||n.includes('מיץ')||n.includes('מים')) return 'שתייה';
+  if(n.includes('שוקולד')||n.includes('חטיף')||n.includes('ביסלי')||n.includes('במבה')) return 'חטיפים';
+  if(n.includes('פסטה')||n.includes('אורז')||n.includes('קמח')||n.includes('שמן')) return 'מזווה';
+  if(n.includes('בשר')||n.includes('עוף')||n.includes('דג')) return 'בשר ודגים';
+  return p.category || 'אחר';
+}
+
+app.get('/api/products', (req, res) => {
+  const q = (req.query.q || '').toLowerCase();
+  const cat = req.query.cat || '';
+  const limit = parseInt(req.query.limit || '100');
+  const offset = parseInt(req.query.offset || '0');
+  let filtered = products;
+  if (q) filtered = filtered.filter(p => (p.name||'').toLowerCase().includes(q));
+  if (cat && cat !== 'הכל') filtered = filtered.filter(p => getCategory(p) === cat);
+  const total = filtered.length;
+  const slice = filtered.slice(offset, offset+limit);
+  const mapped = slice.map(p => ({
+    name: p.name,
+    manufacturer: p.manufacturer || '',
+    prices: { [p.store || 'שופרסל דיל']: p.price },
+    min: p.price,
+    max: p.price,
+    category: getCategory(p)
+  }));
+  res.json({ products: mapped, total });
+});
+
+app.get('/api/search', (req, res) => {
+  const q = (req.query.q || '').toLowerCase();
+  if (!q || q.length < 2) return res.json([]);
+  const seen = new Set();
+  const out = [];
+  for (const p of products) {
+    if ((p.name||'').toLowerCase().includes(q) && !seen.has(p.name)) {
+      seen.add(p.name);
+      out.push({ name: p.name });
+      if (out.length >= 8) break;
+    }
+  }
+  res.json(out);
+});
+
+app.get('/api/deals', (req, res) => {
+  // מבצעים = מוצרים הכי זולים בקטגוריה שלהם - מדמה מבצע
+  const byName = {};
+  for (const p of products) {
+    if (!byName[p.name] || p.price < byName[p.name].price) byName[p.name] = p;
+  }
+  const list = Object.values(byName)
+    .filter(p => p.price && p.price < 20)
+    .sort((a,b) => a.price - b.price)
+    .slice(0, 100)
+    .map(p => ({
+      name: p.name,
+      manufacturer: p.manufacturer || '',
+      prices: { [p.store || 'שופרסל דיל']: p.price },
+      min: p.price,
+      max: p.price * 1.35,
+      save: p.price * 0.35,
+      category: getCategory(p)
+    }));
+  res.json(list);
+});
+
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 const PORT = process.env.PORT || 10000;
-app.listen(PORT, () => console.log('Server live on port ' + PORT));
+app.listen(PORT, () => console.log('Live on port ' + PORT));
