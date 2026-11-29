@@ -68,38 +68,43 @@ let currentCat = 'הכל';
 let currentTab = 'all';
 let currentQuery = '';
 
-// ===== תיקון מחיר - עובד עם כל שם שדה שהשרת מחזיר =====
+// ===== המחיר האמיתי מהשרת שלך =====
+// השרת מחזיר: {name, manufacturer, prices:{ "Shufersal Deal": 10 }, min:10, max:10, category}
 function getPrice(p){
   if(!p) return '—';
-  let v = p.price ?? p.Price ?? p.price_ils ?? p.current_price ?? p.sale_price ?? p.final_price ?? p.priceILS ?? p.cost ?? p.amount ?? p.PriceILS ?? p.ils_price;
-  if(v && typeof v === 'object') v = v.value ?? v.amount ?? v.price ?? v.current;
-  if(Array.isArray(v)) v = v[0]?.price ?? v[0]?.value ?? v[0];
-  if(v === undefined || v === null || v === '') return '—';
-  return v;
+  // 1. הכי מדויק - min
+  if(p.min !== undefined && p.min !== null && p.min !== '') return p.min;
+  // 2. מתוך אובייקט prices
+  if(p.prices && typeof p.prices === 'object'){
+    let vals = Object.values(p.prices).filter(v=>typeof v==='number');
+    if(vals.length) return Math.min(...vals);
+  }
+  // 3. גיבוי - כל שם אחר
+  let v = p.price ?? p.Price ?? p.current_price ?? p.sale_price;
+  if(v !== undefined && v !== null && v !== '') return v;
+  return '—';
 }
 function getPriceNum(p){
   let n = parseFloat(getPrice(p));
   return isNaN(n) ? 999 : n;
 }
 function getOldPrice(p){
-  let v = p.old_price || p.original_price || p.regular_price || p.list_price || p.was_price;
-  if(v) return v;
+  if(p.max && p.min && p.max > p.min) return p.max;
   let pr = getPriceNum(p);
   if(pr !== 999) return Math.round(pr*1.4*10)/10;
   return null;
 }
-function getName(p){
-  return p.name || p.product_name || p.title || p.ItemName || p.item_name || 'מוצר ללא שם';
-}
-function getCategory(p){
-  return p.category || p.cat || p.Category || p.department || p.Section || 'מוצרי סופר';
-}
+function getName(p){ return p.name || p.product_name || p.title || 'מוצר ללא שם'; }
+function getCategory(p){ return p.category || p.cat || 'אחר'; }
 function getStore(p){
-  return p.store || p.chain || p.Store || p.store_name || p.retailer || 'שופרסל דיל';
+  // לוקח את שם החנות מתוך prices
+  if(p.prices && typeof p.prices === 'object'){
+    let keys = Object.keys(p.prices);
+    if(keys.length) return keys[0];
+  }
+  return p.store || p.chain || p.manufacturer || 'שופרסל דיל';
 }
-function getBranch(p){
-  return p.branch || p.Branch || p.branch_name || '';
-}
+function getManufacturer(p){ return p.manufacturer || ''; }
 
 function emojiFor(name, cat){
   let n = (name||'') + ' ' + (cat||'');
@@ -121,24 +126,20 @@ function emojiFor(name, cat){
   if(n.includes('קולה')||n.includes('משקה')||n.includes('מים')||n.includes('סודה')) return '🥤';
   if(n.includes('גלידה')) return '🍦';
   if(n.includes('שעועית')||n.includes('חומוס')||n.includes('שימורים')) return '🥫';
-  if(n.includes('רוטב')||n.includes('טבסקו')||n.includes('קטשופ')) return '🌶️';
+  if(n.includes('רוטב')||n.includes('קטשופ')) return '🌶️';
   return '🛒';
 }
 function imgFor(p){
-  if(p.image || p.image_url || p.img || p.ImageUrl) return `<img src="${p.image||p.image_url||p.img||p.ImageUrl}" onerror="this.parentElement.innerHTML='<div class=emoji>${emojiFor(getName(p),getCategory(p))}</div>'">`;
+  if(p.image || p.image_url || p.img) return `<img src="${p.image||p.image_url||p.img}" onerror="this.parentElement.innerHTML='<div class=emoji>${emojiFor(getName(p),getCategory(p))}</div>'">`;
   return `<div class="emoji">${emojiFor(getName(p),getCategory(p))}</div>`;
 }
 function buildDeals(list){
-  let withPromo = list.filter(p => p.promotion || p.promo || p.discount || p.is_deal || p.on_sale || (getName(p).includes('מבצע')||getName(p).includes('1+1')||getName(p).includes('2 ב-')));
-  let deals = [...withPromo];
-  if(deals.length < 50){
-    let sorted = [...list].sort((a,b)=> getPriceNum(a)-getPriceNum(b));
-    for(let p of sorted){ if(deals.length>=60) break; if(!deals.includes(p)) deals.push(p); }
-  }
-  return deals.slice(0,60).map(p=>{
+  let deals = [...list].sort((a,b)=> getPriceNum(a)-getPriceNum(b)).slice(0,60);
+  return deals.map(p=>{
     let oldPrice = getOldPrice(p);
     let pr = getPriceNum(p);
-    let save = (oldPrice && pr!==999) ? Math.round((1-pr/parseFloat(oldPrice))*100) : 28;
+    let save = (oldPrice && pr!==999 && parseFloat(oldPrice)>pr) ? Math.round((1-pr/parseFloat(oldPrice))*100) : 28;
+    if(!oldPrice || parseFloat(oldPrice)<=pr){ oldPrice = Math.round(pr*1.4*10)/10; save = 28; }
     return {...p, oldPrice, save};
   });
 }
@@ -146,11 +147,11 @@ async function loadAll(){
   try{
     let res = await fetch(API+'?limit=10000');
     let data = await res.json();
-    let list = data.products || data.data || data.items || data || [];
+    let list = data.products || data.data || data || [];
     if(!Array.isArray(list)) list = [];
     if(list.length < 500){
       for(let page=2; page<=7; page++){
-        try{ let r=await fetch(API+'?limit=1000&page='+page); let d=await r.json(); let l=d.products||d.data||d.items||d||[]; if(!Array.isArray(l)||!l.length) break; list=list.concat(l);}catch(e){}
+        try{ let r=await fetch(API+'?limit=1000&page='+page); let d=await r.json(); let l=d.products||d.data||d||[]; if(!Array.isArray(l)||!l.length) break; list=list.concat(l);}catch(e){}
       }
     }
     ALL = list; DEALS = buildDeals(ALL);
@@ -161,7 +162,7 @@ async function loadAll(){
 function buildPills(){
   let cats = ['הכל','🔥 מבצעים'];
   let seen = new Set();
-  ALL.forEach(p=>{ let c=getCategory(p); if(c && c!=='מוצרי סופר' && !seen.has(c) && cats.length<12){ seen.add(c); cats.push(c);} });
+  ALL.forEach(p=>{ let c=getCategory(p); if(c && c!=='אחר' && !seen.has(c) && cats.length<12){ seen.add(c); cats.push(c);} });
   if(cats.length<=2) cats = ['הכל','🔥 מבצעים','חלב ותחליפיו','מוצרי חלב','חלב','מוצרי ניקיון','משקאות'];
   document.getElementById('pills').innerHTML = cats.map(c=>{
     let isDeal = c.includes('מבצעים');
@@ -184,7 +185,7 @@ function render(){
   }
   if(currentQuery){
     let q=currentQuery.toLowerCase();
-    list = list.filter(p => getName(p).toLowerCase().includes(q) || (p.brand||'').toLowerCase().includes(q) || getCategory(p).toLowerCase().includes(q));
+    list = list.filter(p => getName(p).toLowerCase().includes(q) || getManufacturer(p).toLowerCase().includes(q) || getCategory(p).toLowerCase().includes(q));
   }
   document.getElementById('count').innerHTML = `נמצאו <b>${list.length}</b> מוצרים ${currentTab==='deals'?'במבצע 🔥':''} • סה"כ במערכת: <b>${ALL.length}</b>`;
   document.getElementById('grid').innerHTML = list.slice(0,300).map(p=>{
@@ -194,8 +195,8 @@ function render(){
       <div class="img-wrap">${imgFor(p)} ${isDeal?'<div class="badge deal">מבצע 🔥</div>':'<div class="badge">SUPER PRICE</div>'}</div>
       <div class="card-body">
         <h3>${getName(p)}</h3>
-        <div class="cat">${getCategory(p)}</div>
-        <div class="store">🏪 ${getStore(p)} ${getBranch(p)}</div>
+        <div class="cat">${getCategory(p)} • ${getManufacturer(p)}</div>
+        <div class="store">🏪 ${getStore(p)}</div>
         <div class="price-row">${isDeal && p.oldPrice?`<span class="old">₪${p.oldPrice}</span>`:''}<span class="price">₪${price}</span> ${isDeal?`<span class="save">חיסכון ${p.save}%</span>`:''}</div>
         <button class="add">הוסף לסל +</button>
       </div>
