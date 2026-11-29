@@ -6,11 +6,13 @@
 <style>
 *{box-sizing:border-box} body{font-family:Arial;background:#f6f6f6;margin:0;padding-bottom:40px}
 header{background:#000;color:#fff;text-align:center;padding:22px 12px;cursor:pointer} header h1{margin:0;font-size:34px} header h1 span{background:#fff;color:#000;padding:2px 12px;border-radius:8px} header p{margin:8px 0 0;color:#ccc}
-.search{max-width:900px;margin:20px auto 10px;padding:0 12px;display:flex;gap:8px} .search input{flex:1;padding:16px;font-size:19px;border-radius:12px;border:2px solid #000;outline:none} .search button{background:#e74c3c;color:#fff;border:none;padding:0 28px;border-radius:12px;font-size:19px;font-weight:bold;cursor:pointer}
+.search-wrap{max-width:900px;margin:20px auto 10px;padding:0 12px;position:relative} .search{display:flex;gap:8px} .search input{flex:1;padding:16px;font-size:19px;border-radius:12px;border:2px solid #000;outline:none} .search button{background:#e74c3c;color:#fff;border:none;padding:0 28px;border-radius:12px;font-size:19px;font-weight:bold;cursor:pointer}
+#suggest{position:absolute;top:58px;right:12px;left:12px;background:#fff;border:2px solid #000;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.2);z-index:99;display:none;max-height:320px;overflow-y:auto} #suggest div{padding:12px 16px;cursor:pointer;border-bottom:1px solid #eee;display:flex;justify-content:space-between} #suggest div:hover{background:#f0f0f0} #suggest b{color:#e74c3c}
 .nav{max-width:1100px;margin:14px auto 0;padding:0 12px;display:flex;gap:8px;flex-wrap:wrap} .nav button{flex:1;min-width:160px;padding:13px;font-size:16px;border:none;border-radius:10px;cursor:pointer;background:#ddd} .nav button.active{background:#000;color:#fff;font-weight:bold}
 .tabs{max-width:1100px;margin:14px auto 0;padding:0 12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center} .tabs button{padding:10px 16px;border-radius:20px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:14px} .tabs button.active{background:#000;color:#fff;font-weight:bold}
 #count{text-align:center;color:#666;margin:14px 0;font-size:16px;padding:0 12px}
 .sortbar{max-width:1100px;margin:10px auto 0;padding:0 12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap} .sortbar select{padding:10px;border-radius:10px;border:1px solid #ccc;font-size:15px}
+.pagination{max-width:1100px;margin:20px auto;padding:0 12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center} .pagination button{padding:10px 14px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:14px} .pagination button.active{background:#000;color:#fff;font-weight:bold} .pagination button:disabled{opacity:.4;cursor:default} .pagination span{font-size:14px;color:#666}
 .section{max-width:1100px;margin:20px auto 0;padding:0 12px} .section h2{background:#000;color:#fff;padding:12px 16px;border-radius:10px;margin:0;font-size:19px;display:flex;justify-content:space-between}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:12px}
 .card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.07)} .card h3{font-size:15px;margin:6px 0;line-height:1.4;min-height:42px}
@@ -25,11 +27,14 @@ header{background:#000;color:#fff;text-align:center;padding:22px 12px;cursor:poi
 <body>
 <header onclick="goHome()"><h1><span>SUPER</span> PRICE</h1><p>רק מוצרים עם ברקוד + מחיר - מסודר לפי מוצר | מחיר | ברקוד</p></header>
 
+<div class="search-wrap">
 <div class="search">
-<input id="q" placeholder="חפש מוצר... בירה, חלב, קוטג'">
+<input id="q" placeholder="חפש מוצר... בירה, חלב, קוטג'" autocomplete="off">
 <button onclick="doSearchBtn()">🔍 חפש</button>
 </div>
-<div style="text-align:center;color:#888;font-size:13px">חיפוש + סניף + מיון - הכל מסונכרן על אותם מוצרים</div>
+<div id="suggest"></div>
+<div style="text-align:center;color:#888;font-size:13px;margin-top:8px">חיפוש עם השלמה אוטומטית - לפי המוצרים בסניף שבחרת • 100 מוצרים בכל דף</div>
+</div>
 
 <div class="nav">
 <button id="btn-home" class="active" onclick="goHome()">🏠 דף פתיחה - הכי זול לפי ברקוד</button>
@@ -51,13 +56,15 @@ header{background:#000;color:#fff;text-align:center;padding:22px 12px;cursor:poi
 </div>
 <div id="count"></div>
 <div id="content"><div class="loading">טוען מוצרים עם ברקוד + מחיר...</div></div>
+<div class="pagination" id="paginationTop"></div>
+<div class="pagination" id="paginationBottom"></div>
 
 <script>
 const CHAINS=["שופרסל","רמי לוי","ויקטורי","יוחננוף","אושר עד","מחסני השוק","קרפור","טיב טעם"];
-const state = { view:"home", chain:"הכל", search:"", sort:"name" };
+const state = { view:"home", chain:"הכל", search:"", sort:"name", page:1 };
+const PAGE_SIZE = 100; // ★ 100 מוצרים בכל דף
 let cacheProducts=[];
 
-// ===== שלב 1 - החוק היחיד באתר: רק מוצר עם ברקוד + מחיר =====
 function isValidProduct(p){
   if(!p) return false;
   const name = (p.name||"").trim();
@@ -86,7 +93,6 @@ function cleanProducts(list){
   return out;
 }
 
-// ===== פונקציה מרכזית אחת - כולם משתמשים בה =====
 function filterAndGroup(){
   let list = cacheProducts;
   if(state.search){
@@ -119,10 +125,40 @@ function filterAndGroup(){
   return {filtered:list, groups};
 }
 
-// מבצעים = רק מוצרי ברקוד בודדים עם מחיר שיש בהם חיסכון מול סניף אחר
 function getPromos(){
   const {groups} = filterAndGroup();
   return groups.filter(g => g.prices.length>=2 && (g.save>=0.5 || g.savePercent>=10)).sort((a,b)=>b.save-a.save);
+}
+
+// ===== ★ דפדוף - 100 בכל דף, כמה דפים שצריך =====
+function getPage(groups){
+  const totalPages = Math.max(1, Math.ceil(groups.length / PAGE_SIZE));
+  if(state.page > totalPages) state.page = totalPages;
+  if(state.page < 1) state.page = 1;
+  const start = (state.page-1)*PAGE_SIZE;
+  return { pageItems: groups.slice(start, start+PAGE_SIZE), totalPages, start };
+}
+function goPage(p){
+  state.page = p;
+  render();
+  document.getElementById("content").scrollIntoView({behavior:"smooth"});
+}
+function renderPagination(totalPages, totalItems){
+  if(totalPages<=1){ document.getElementById("paginationTop").innerHTML=""; document.getElementById("paginationBottom").innerHTML=""; return; }
+  let html = `<button onclick="goPage(${state.page-1})" ${state.page===1?"disabled":""}>‹ הקודם</button>`;
+  html += `<span>דף ${state.page} מתוך ${totalPages} • ${totalItems} מוצרים • 100 בכל דף</span>`;
+  // מספרי דפים - מראה 1, ..., סביב הנוכחי, ..., אחרון
+  const pages = new Set([1,2,totalPages,totalPages-1,state.page-1,state.page,state.page+1]);
+  const sorted = [...pages].filter(p=>p>=1&&p<=totalPages).sort((a,b)=>a-b);
+  let prev=0;
+  sorted.forEach(p=>{
+    if(p-prev>1) html+=`<span>...</span>`;
+    html+=`<button class="${p===state.page?"active":""}" onclick="goPage(${p})">${p}</button>`;
+    prev=p;
+  });
+  html += `<button onclick="goPage(${state.page+1})" ${state.page===totalPages?"disabled":""}>הבא ›</button>`;
+  document.getElementById("paginationTop").innerHTML=html;
+  document.getElementById("paginationBottom").innerHTML=html;
 }
 
 function renderChainTabs(){
@@ -133,32 +169,85 @@ function renderChainTabs(){
   });
   document.getElementById("chainTabs").innerHTML=html;
 }
-function setChain(c){ state.chain=c; renderChainTabs(); render(); }
-function setSort(v){ state.sort=v; render(); }
-function clearAll(){ state.search=""; state.chain="הכל"; document.getElementById("q").value=""; renderChainTabs(); render(); }
+function setChain(c){ state.chain=c; state.page=1; renderChainTabs(); render(); }
+function setSort(v){ state.sort=v; state.page=1; render(); }
+function clearAll(){ state.search=""; state.chain="הכל"; state.page=1; document.getElementById("q").value=""; hideSuggest(); renderChainTabs(); render(); }
 function setNav(){
   ["home","products","promos"].forEach(v=>{
     document.getElementById("btn-"+v).className = state.view===v||(v==="home"&&state.view==="search")?"active":"";
   });
 }
-function goHome(){ state.view="home"; state.search=""; document.getElementById("q").value=""; state.chain="הכל"; setNav(); renderChainTabs(); render(); }
-function switchTab(t){ state.view=t; setNav(); renderChainTabs(); render(); }
+function goHome(){ state.view="home"; state.search=""; state.page=1; document.getElementById("q").value=""; state.chain="הכל"; hideSuggest(); setNav(); renderChainTabs(); render(); }
+function switchTab(t){ state.view=t; state.page=1; setNav(); renderChainTabs(); render(); }
+
+// ===== ★ חיפוש עם השלמה אוטומטית - לפי המוצרים המוצגים =====
+function getSuggestions(text){
+  if(!text || text.length<2) return [];
+  const q = text.toLowerCase();
+  let pool = cacheProducts;
+  // אם בחרת סניף - ההשלמה רק מהסניף הזה!
+  if(state.chain!=="הכל") pool = pool.filter(p=>p.chain===state.chain);
+  // מחפש מוצרים שמתחילים באותיות שהקלדת, או מכילים
+  const starts = pool.filter(p=>p.name.toLowerCase().startsWith(q));
+  const contains = pool.filter(p=>!p.name.toLowerCase().startsWith(q) && p.name.toLowerCase().includes(q));
+  // מוצרים ייחודיים לפי שם - לא כפילויות
+  const seen = new Set();
+  const out = [];
+  [...starts, ...contains].forEach(p=>{
+    if(seen.has(p.name)) return;
+    seen.add(p.name);
+    out.push(p);
+  });
+  return out.slice(0,10);
+}
+function showSuggest(){
+  const el = document.getElementById("suggest");
+  const text = document.getElementById("q").value.trim();
+  const sug = getSuggestions(text);
+  if(sug.length===0){ el.style.display="none"; return; }
+  el.innerHTML = sug.map(p=>{
+    const idx = p.name.toLowerCase().indexOf(text.toLowerCase());
+    const highlighted = idx>=0 ? p.name.slice(0,idx)+"<b>"+p.name.slice(idx, idx+text.length)+"</b>"+p.name.slice(idx+text.length) : p.name;
+    return `<div onclick="pickSuggest('${p.name.replace(/'/g,"\\'")}')"><span>${highlighted}</span><span style="color:#888;font-size:12px">${p.chain} • ${p.price.toFixed(2)}₪</span></div>`;
+  }).join("") + `<div onclick="doSearchBtn()" style="background:#000;color:#fff;justify-content:center;font-weight:bold">🔍 חפש "${text}" בכל המוצרים</div>`;
+  el.style.display="block";
+}
+function hideSuggest(){ document.getElementById("suggest").style.display="none"; }
+function pickSuggest(name){
+  document.getElementById("q").value=name;
+  hideSuggest();
+  state.search=name;
+  state.view="search";
+  state.page=1;
+  setNav(); renderChainTabs(); render();
+  document.getElementById("content").scrollIntoView({behavior:"smooth"});
+}
 function doSearchBtn(){
   const v=document.getElementById("q").value.trim();
   state.search=v;
   state.view = v ? "search" : "home";
+  state.page=1;
+  hideSuggest();
   setNav(); renderChainTabs(); render();
   document.getElementById("content").scrollIntoView({behavior:"smooth"});
 }
-document.getElementById("q").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); doSearchBtn(); } });
+document.getElementById("q").addEventListener("keydown", e=>{
+  if(e.key==="Enter"){ e.preventDefault(); doSearchBtn(); }
+  if(e.key==="Escape"){ hideSuggest(); }
+});
 let timer;
 document.getElementById("q").addEventListener("input", ()=>{
   clearTimeout(timer);
+  showSuggest(); // מראה השלמה מיד
   timer=setTimeout(()=>{
     state.search=document.getElementById("q").value.trim();
     state.view = state.search ? "search" : "home";
+    state.page=1;
     setNav(); renderChainTabs(); render();
-  }, 400);
+  }, 500);
+});
+document.addEventListener("click", e=>{
+  if(!e.target.closest(".search-wrap")) hideSuggest();
 });
 
 async function fetchJSON(url){ const r=await fetch(url); const j=await r.json(); return Array.isArray(j)?j:(j.products||j.data||[]); }
@@ -187,24 +276,26 @@ function render(){
 
   if(state.view==="home"||state.view==="search"){
     const {filtered, groups} = filterAndGroup();
-    if(state.view==="search") countEl.textContent=`🔍 "${state.search}" ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} - ${filtered.length} מוצרים = ${groups.length} מוצרים ייחודיים לפי ברקוד`;
-    else countEl.textContent=`🏆 ${filtered.length} מוצרים = ${groups.length} מוצרים ייחודיים לפי ברקוד ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} - רק עם ברקוד + מחיר`;
-    if(groups.length===0){ content.innerHTML=`<div class="empty">לא נמצא כלום<br><button onclick="clearAll()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">נקה חיפוש וסניף</button><br><br>אם הכל 0 - השרת ריק, הרץ collector_all.py</div>`; return; }
-    const show = groups.slice(0, state.view==="search"?100:60);
+    const {pageItems, totalPages, start} = getPage(groups);
+    if(state.view==="search") countEl.textContent=`🔍 "${state.search}" ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} - ${filtered.length} מוצרים = ${groups.length} מוצרים ייחודיים לפי ברקוד • מציג ${start+1}-${Math.min(start+PAGE_SIZE, groups.length)} מתוך ${groups.length} • דף ${state.page} מתוך ${totalPages}`;
+    else countEl.textContent=`🏆 ${filtered.length} מוצרים = ${groups.length} מוצרים ייחודיים לפי ברקוד ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} - מציג ${start+1}-${Math.min(start+PAGE_SIZE, groups.length)} מתוך ${groups.length} • דף ${state.page} מתוך ${totalPages}`;
+    if(groups.length===0){ content.innerHTML=`<div class="empty">לא נמצא כלום<br><button onclick="clearAll()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">נקה חיפוש וסניף</button></div>`; renderPagination(1,0); return; }
     let html="";
-    if(state.view==="home") html+=`<div style="max-width:1100px;margin:0 auto;padding:0 12px"><h2 style="font-size:22px">🏆 הכי זול לפי ברקוד</h2><p style="color:#666">כל מוצר פעם אחת - מקובץ לפי ברקוד - עם כל המחירים בכל הסניפים</p></div>`;
+    if(state.view==="home") html+=`<div style="max-width:1100px;margin:0 auto;padding:0 12px"><h2 style="font-size:22px">🏆 הכי זול לפי ברקוד</h2><p style="color:#666">כל מוצר פעם אחת - מקובץ לפי ברקוד - עם כל המחירים בכל הסניפים - 100 בכל דף</p></div>`;
     else html+=`<div style="max-width:1100px;margin:0 auto;padding:0 12px"><h2 style="font-size:22px">🔍 "${state.search}" - ${groups.length} מוצרים</h2></div>`;
-    html+=`<div class="section"><div class="grid">${show.map(g=>renderCard(g,false)).join("")}</div></div>`;
+    html+=`<div class="section"><div class="grid">${pageItems.map(g=>renderCard(g,false)).join("")}</div></div>`;
     content.innerHTML=html;
+    renderPagination(totalPages, groups.length);
     return;
   }
 
   if(state.view==="products"){
     const {groups} = filterAndGroup();
-    countEl.textContent=`🛒 ${groups.length} מוצרים ייחודיים לפי ברקוד ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} ${state.search?`עבור "${state.search}"`:""}`;
-    if(groups.length===0){ content.innerHTML=`<div class="empty">אין מוצרים</div>`; return; }
+    const {pageItems, totalPages, start} = getPage(groups);
+    countEl.textContent=`🛒 ${groups.length} מוצרים ייחודיים לפי ברקוד ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} ${state.search?`עבור "${state.search}"`:""} - מציג ${start+1}-${Math.min(start+PAGE_SIZE, groups.length)} מתוך ${groups.length} • דף ${state.page} מתוך ${totalPages}`;
+    if(groups.length===0){ content.innerHTML=`<div class="empty">אין מוצרים</div>`; renderPagination(1,0); return; }
     let html=`<div class="section"><div class="grid">`;
-    html+=groups.slice(0,100).map(g=>{
+    html+=pageItems.map(g=>{
       if(state.chain!=="הכל"){
         const pr=g.prices.find(p=>p.chain===state.chain);
         return `<div class="card"><span class="store-tag">${state.chain}</span><h3>${g.name}</h3><div class="price">${pr?pr.price.toFixed(2):g.cheapest.price.toFixed(2)}₪</div><div class="barcode">ברקוד: <b>${g.barcode}</b></div></div>`;
@@ -213,15 +304,18 @@ function render(){
     }).join("");
     html+=`</div></div>`;
     content.innerHTML=html;
+    renderPagination(totalPages, groups.length);
     return;
   }
 
   if(state.view==="promos"){
     const promos = getPromos();
-    countEl.textContent=`🔥 מבצעים - ${promos.length} מוצרי ברקוד בודדים עם מחיר וחיסכון ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} ${state.search?`עבור "${state.search}"`:""}`;
-    if(promos.length===0){ content.innerHTML=`<div class="empty">אין מבצעים - אין מוצרים עם הפרש מחירים<br>נסה לנקות סניף / חיפוש</div>`; return; }
-    let html=`<div class="section"><div class="grid">${promos.slice(0,80).map(g=>renderCard(g,true)).join("")}</div></div>`;
+    const {pageItems, totalPages, start} = getPage(promos);
+    countEl.textContent=`🔥 מבצעים - ${promos.length} מוצרי ברקוד בודדים עם מחיר וחיסכון ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} ${state.search?`עבור "${state.search}"`:""} - מציג ${start+1}-${Math.min(start+PAGE_SIZE, promos.length)} מתוך ${promos.length} • דף ${state.page} מתוך ${totalPages}`;
+    if(promos.length===0){ content.innerHTML=`<div class="empty">אין מבצעים - אין מוצרים עם הפרש מחירים<br>נסה לנקות סניף / חיפוש</div>`; renderPagination(1,0); return; }
+    let html=`<div class="section"><div class="grid">${pageItems.map(g=>renderCard(g,true)).join("")}</div></div>`;
     content.innerHTML=html;
+    renderPagination(totalPages, promos.length);
     return;
   }
 }
