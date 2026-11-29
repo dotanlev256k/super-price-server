@@ -88,7 +88,7 @@ function getCategory(name){
   if(n.includes("קפה")||n.includes("תה")||n.includes("נסקפה")||n.includes("קפסולה")) return "קפה ותה";
   if(n.includes("קפוא")||n.includes("גלידה")||n.includes("ארטיק")||n.includes("שלגון")) return "קפואים";
   if(n.includes("שימור")||n.includes("טונה")||n.includes("תירס")||n.includes("זיתים")||n.includes("מלפפון חמוץ")) return "שימורים";
-  if(n.includes("דג")||n.includes("סלמון")||n.includes("אמנון")) return "דגים";
+  if(n.includes("דג")||n.includes("סלמון")||n.includes("סמון")||n.includes("אמנון")||n.includes("איקרה")) return "דגים";
   if(n.includes("ביצה")||n.includes("ביצים")) return "ביצים";
   if(n.includes("אקונומיקה")||n.includes("סבון כביסה")||n.includes("ניקוי")||n.includes("אבקת כביסה")||n.includes("מרכך")||n.includes("חיטוי")||n.includes("תרסיס")) return "ניקיון";
   if(n.includes("שמפו")||n.includes("סבון")||n.includes("קרם גוף")||n.includes("קרם")||n.includes("משחת שיניים")||n.includes("דאודורנט")) return "טיפוח";
@@ -97,51 +97,74 @@ function getCategory(name){
   if(n.includes("משלוח")||n.includes("סל ")) return "הכל";
   return "הכל";
 }
-
-// ★★★ תיקון 1: ברקוד מזויף - לא מקבצים לפיו ★★★
 function isFakeBarcode(barcode){
   const b = String(barcode||"").trim();
   if(!b) return true;
-  // ברקודים גנריים שהשרת ממציא למוצרי שקילה / משלוח / ירקות
   if(b==="7290000000000") return true;
-  if(/^7290{4,}/.test(b)) return true; // 72900000...
+  if(/^7290{4,}/.test(b)) return true;
   if(/^7290000000/.test(b)) return true;
   if(/^0+$/.test(b)) return true;
-  if(/0{7,}$/.test(b)) return true; // מסתיים בהרבה אפסים
+  if(/0{7,}$/.test(b)) return true;
   if(b.length<8) return true;
   return false;
 }
-// ★★★ תיקון 2: האם ההשוואה הגיונית? ★★★
 function isSuspiciousComparison(cheapest, expensive){
   if(!cheapest || !expensive) return false;
   if(cheapest<=0 || expensive<=0) return true;
   const ratio = expensive / cheapest;
-  // אם היקר פי 3+ מהזול - זה לא אותו מוצר, זה יחידות שונות / טעות בשרת
-  // לדוגמה: פלפל 10.90 מול 119.90 = פי 11 - לא הגיוני
   if(ratio >= 3) return true;
   const savePercent = ((expensive-cheapest)/expensive)*100;
   if(savePercent >= 60) return true;
   return false;
 }
-
+// ★★★ תיקון שמות - גרסה סופית ★★★
 function fixDisplayName(raw){
   if(!raw) return "";
   let n = String(raw).trim();
-  n = n.replace(/\s+/g," ").replace(/\s+([,.;:%)])/g,"$1").replace(/([(%])\s+/g,"$1").trim();
+  // 0. מילון תיקוני שרת - מילים שהשרת שולח קטועות / עם אות חסרה
+  const FIXES = {
+    "ולסמון": "וסלמון",
+    "סמון": "סלמון",
+    "סלמון": "סלמון",
+    "איקרה": "איקרה",
+    "שקיל": "שקילה",
+    "שקילה": "שקילה"
+  };
+  // 1. רווחים
+  n = n.replace(/\s+/g," ").trim();
+  // 2. ★ תיקון יחידות צמודות למספר - זה הבאג של 180ג
+  // "180ג" -> "180 גרם" , "180ג'" -> "180 גרם" , "500מל" -> "500 מ\"ל" , "750מל" -> "750 מ\"ל"
+  n = n.replace(/(\d+)\s*ג'?\s*$/g, "$1 גרם");
+  n = n.replace(/(\d+)\s*ג'?\b/g, "$1 גרם");
+  n = n.replace(/(\d+)\s*מל\b/g, '$1 מ"ל');
+  n = n.replace(/(\d+)\s*מ"ל\b/g, '$1 מ"ל');
+  n = n.replace(/(\d+)\s*קג\b/g, '$1 ק"ג');
+  n = n.replace(/(\d+)\s*ק"ג\b/g, '$1 ק"ג');
+  n = n.replace(/(\d+)\s*ליטר\b/g, "$1 ליטר");
+  // 3. רווח לפני סוגריים, רווח אחרי סוגריים
   n = n.replace(/\)([א-ת])/g, ") $1");
   n = n.replace(/([א-ת])\(/g, "$1 (");
+  n = n.replace(/\s+([,.;:%)])/g,"$1").replace(/([(%])\s+/g,"$1");
+  // 4. אחוזים שהגיעו כ-ג: "(5 ג)" -> "(5%)"
   n = n.replace(/\(\s*(\d+(?:[.,]\d+)?)\s*ג\s*\)/g, "($1%)");
-  n = n.replace(/(\d+(?:[.,]\d+)?)\s*ג\s+(שומן|אחוז|שקיל)/g, "$1% $2");
-  n = n.replace(/שקיל\b/g, "שקילה");
-  n = n.replace(/\bיח'\b/g, "יח'");
-  n = n.replace(/\bיח\b$/g, "יח'");
+  n = n.replace(/(\d+(?:[.,]\d+)?)\s*ג\s+(שומן|אחוז|שקילה)/g, "$1% $2");
+  // 5. מילון תיקונים - מילה במילה
+  let words = n.split(" ");
+  words = words.map(w=>{
+    if(FIXES[w]) return FIXES[w];
+    return w;
+  });
+  n = words.join(" ");
+  // 6. תיקון ספציפי: "עם פול ולסמון" - כבר תוקן במילון, אבל גם בתוך מילה
+  n = n.replace(/ולסמון/g, "וסלמון");
+  n = n.replace(/\bסמון\b/g, "סלמון");
+  // 7. תיקון יחידות קטועות בסוף: "750 מ" -> "750 מ\"ל" , "400 מ" -> "400 מ\"ל"
   if(/ \d+\s*מ$/.test(n)) n = n.replace(/ מ$/, ' מ"ל');
   if(/ \d+\s*מל$/.test(n)) n = n.replace(/ מל$/, ' מ"ל');
-  if(/ \d+\s*ג$/.test(n)) n = n.replace(/ ג$/, " גרם");
   if(/ \d+\s*קג$/.test(n)) n = n.replace(/ קג$/, ' ק"ג');
   if(/ \d+\s*ל$/.test(n)) n = n.replace(/ ל$/, " ליטר");
   n = n.replace(/(\d+)\s*מ'ל/g, '$1 מ"ל');
-  n = n.replace(/(\d+)\s*מ"ל"/g, '$1 מ"ל');
+  // 8. מחיקת אות בודדת זבל בסוף בלבד
   let parts = n.split(" ");
   if(parts.length>2){
     const last = parts[parts.length-1];
@@ -173,12 +196,13 @@ function smartEmoji(name){
   if(n.includes("פלפל")) return "🫑";
   if(n.includes("מרשמלו")) return "🍡";
   if(n.includes("משלוח")) return "🚚";
+  if(n.includes("סלמון")||n.includes("אמנון")||n.includes("איקרה")||n.includes("דג")) return "🐟";
   const cat = getCategory(name);
   return catEmoji(cat);
 }
 function offImageUrl(barcode){
   const b = String(barcode).trim();
-  if(isFakeBarcode(b)) return ""; // ברקוד מזויף - אין תמונה אמיתית, מראים אייקון
+  if(isFakeBarcode(b)) return "";
   if(b.length < 8) return "";
   if(b.length===13){
     return `https://images.openfoodfacts.org/images/products/${b.slice(0,3)}/${b.slice(3,6)}/${b.slice(6,9)}/${b.slice(9)}/front_en.400.jpg`;
@@ -230,7 +254,6 @@ function isValidProduct(p){
   const low = name.toLowerCase();
   if(low.includes("קופון")||low.includes("שובר")||low.includes("גיפט")||low.includes("תלוש")) return false;
   if(low.includes("1+1")||low.includes("1 + 1")||low.includes("השני")) return false;
-  // ★ לא פוסלים ברקוד מזויף לגמרי - אבל מסמנים אותו, שלא יקובץ עם אחרים
   return true;
 }
 function cleanProducts(list){
@@ -260,6 +283,7 @@ function matchesSearch(p, q){
     if(nameLow.includes(w)) return true;
     if(w==="שקילה" && nameLow.includes("שקיל")) return true;
     if(w==="מ\"ל" && (nameLow.includes("מל")||nameLow.includes("מ\"ל"))) return true;
+    if(w==="סלמון" && nameLow.includes("סלמון")) return true;
     return false;
   });
 }
@@ -270,8 +294,6 @@ function filterAndGroup(){
   if(state.chain!=="הכל"){ list = list.filter(p => p.chain===state.chain); }
   const map={};
   list.forEach(p=>{
-    // ★ ברקוד מזויף - מקבצים לפי ברקוד + שם + רשת, לא רק ברקוד
-    // ככה "פלפל ירוק" לא מתקבץ עם "משלוח סל" גם אם שניהם 7290000000xx
     let groupKey = p.barcode;
     if(p.isFake){
       groupKey = "FAKE_"+p.barcode+"_"+p.name+"_"+p.chain;
@@ -296,9 +318,7 @@ function filterAndGroup(){
     g.expensive=g.prices[g.prices.length-1];
     g.save = g.prices.length>1 ? (g.expensive.price - g.cheapest.price) : 0;
     g.savePercent = g.prices.length>1 ? Math.round((g.save/g.expensive.price)*100) : 0;
-    // ★ האם ההשוואה חשודה?
     g.isSuspicious = g.prices.length>1 && isSuspiciousComparison(g.cheapest.price, g.expensive.price);
-    // אם חשוד - לא מחשבים "חיסכון" אמיתי
     if(g.isSuspicious){ g.save=0; g.savePercent=0; }
   });
   groups.sort((a,b)=>a.name.localeCompare(b.name,"he"));
@@ -306,7 +326,6 @@ function filterAndGroup(){
 }
 function getPromos(){
   const {groups} = filterAndGroup();
-  // ★ מבצעים חמים = רק השוואות הגיוניות! לא פלפל 10 מול 119
   let hot = groups.filter(g => g.prices.length>=2 && !g.isSuspicious && !g.isFake && g.save>=0.5 && g.savePercent>=5 && g.savePercent<=50).sort((a,b)=>b.savePercent-a.savePercent);
   if(hot.length>0) return { list:hot, type:"save" };
   let cheap = groups.filter(g=>!g.isSuspicious).sort((a,b)=>a.cheapest.price-b.cheapest.price).slice(0,200);
