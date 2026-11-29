@@ -58,8 +58,6 @@ header p{font-size:13px;opacity:.75;margin-top:4px}
     <input id="search" placeholder="🔍 חפש מוצר... לדוגמה: חלב, לחם, ניילון נצמד" autocomplete="off">
     <div id="autocomplete"></div>
   </div>
-
-  <!-- פילטרים חדשים - סניף + קטגוריה -->
   <div class="filters">
     <select id="branchSelect"><option>כל הסניפים</option></select>
     <select id="catSelect">
@@ -78,7 +76,6 @@ header p{font-size:13px;opacity:.75;margin-top:4px}
       <option>קפה ותה</option>
     </select>
   </div>
-
   <div class="pills" id="pills"></div>
   <div id="count">טוען...</div>
   <div id="loading">טוען מוצרים מהשרת... ⏳</div>
@@ -93,8 +90,7 @@ let currentTab = 'all';
 let currentQuery = '';
 let currentBranch = 'כל הסניפים';
 
-// ===== מחיר אמיתי מהשרת Python =====
-// השרת מחזיר: {name, manufacturer, prices: {"Shufersal Deal": 10}, min:10, max:10, category, branch}
+// ===== מחיר מהשרת Python: {name, manufacturer, prices:{"Shufersal Deal":10}, min:10, max:10, category} =====
 function getPrice(p){
   if(!p) return '—';
   if(p.min !== undefined && p.min !== null && p.min !== '') return p.min;
@@ -123,12 +119,11 @@ function getBranch(p){
   }
   return p.store || p.chain || 'שופרסל דיל';
 }
-function getStore(p){ return getBranch(p); }
 function getManufacturer(p){ return p.manufacturer || ''; }
 
-// ===== קטגוריה אמיתית - גיבוי אם השרת עדיין מחזיר "אחר" =====
-function getRealCategory(name=''){
-  let n = name.toLowerCase();
+// ===== קטגוריה אמיתית לפי שם המוצר - מתקן את ה"אחר" של השרת =====
+function getRealCategory(name){
+  let n = (name||'').toLowerCase();
   if(/בשר|עוף|שניצל|הודו|בקר|כבש|נקניק|המבורגר|סטייק/.test(n)) return 'בשר ודגים';
   if(/דג|סלמון|טונה|סרדין|נסיכה|מושט/.test(n)) return 'בשר ודגים';
   if(/חלב|גבינה|יוגורט|קוטג|שמנת|חמאה|לבן|אשל|מעדן/.test(n)) return 'חלב וגבינות';
@@ -189,36 +184,30 @@ function buildDeals(list){
   });
 }
 
-// ===== טעינה מהשרת Python - לפי סניף + קטגוריה =====
+// ===== טעינה - מביא הכל מהשרת, בלי פילטרים לשרת =====
 async function loadAll(){
   try{
-    let url = API + '?limit=10000';
-    // שולח לשרת Python את הפילטרים - השרת מסנן, לא האינדקס
-    let catFilter = document.getElementById('catSelect').value;
-    let branchFilter = document.getElementById('branchSelect').value;
-    if(catFilter && catFilter !== 'הכל') url += '&category=' + encodeURIComponent(catFilter);
-    if(branchFilter && branchFilter !== 'כל הסניפים') url += '&branch=' + encodeURIComponent(branchFilter);
-    let res = await fetch(url);
+    let res = await fetch(API + '?limit=10000');
     let data = await res.json();
     let list = data.products || data.data || data || [];
     if(!Array.isArray(list)) list = [];
     ALL = list;
     DEALS = buildDeals(ALL);
     document.getElementById('loading').style.display='none';
-    // טוען רשימת סניפים מהשרת פעם אחת
+    // בונה רשימת סניפים מתוך המוצרים עצמם
     if(!window.branchesLoaded){
-      try{
-        let rb = await fetch('/api/branches');
-        let db = await rb.json();
-        let branches = db.branches || db.data || db || [];
-        if(branches.length){
-          let sel = document.getElementById('branchSelect');
-          let current = sel.value;
-          sel.innerHTML = '<option>כל הסניפים</option>' + branches.map(b=>`<option>${b}</option>`).join('');
-          sel.value = current;
-          window.branchesLoaded = true;
-        }
-      }catch(e){}
+      let branches = new Set();
+      ALL.forEach(p=>{
+        if(p.prices && typeof p.prices === 'object') Object.keys(p.prices).forEach(b=>branches.add(b));
+        if(p.branch) branches.add(p.branch);
+        if(p.store) branches.add(p.store);
+      });
+      let arr = [...branches].sort();
+      if(arr.length){
+        let sel = document.getElementById('branchSelect');
+        sel.innerHTML = '<option>כל הסניפים</option>' + arr.map(b=>`<option>${b}</option>`).join('');
+        window.branchesLoaded = true;
+      }
     }
     buildPills();
     render();
@@ -245,9 +234,11 @@ function buildPills(){
 }
 function render(){
   let list = currentTab==='deals' ? DEALS : ALL;
-  // סינון מקומי נוסף - למקרה שהשרת Python עדיין מחזיר "אחר"
+  if(currentBranch && currentBranch !== 'כל הסניפים'){
+    list = list.filter(p => getBranch(p) === currentBranch || (p.prices && p.prices[currentBranch] !== undefined));
+  }
   if(currentCat!=='הכל' && currentTab!=='deals'){
-    list = list.filter(p => getDisplayCategory(p) === currentCat || getDisplayCategory(p).includes(currentCat));
+    list = list.filter(p => getDisplayCategory(p) === currentCat);
   }
   if(currentQuery){
     let q=currentQuery.toLowerCase();
@@ -264,15 +255,13 @@ function render(){
       <div class="card-body">
         <h3>${getName(p)}</h3>
         <div class="cat">${cat} • ${getManufacturer(p)}</div>
-        <div class="store">🏪 ${getStore(p)}</div>
+        <div class="store">🏪 ${getBranch(p)}</div>
         <div class="price-row">${isDeal && p.oldPrice?`<span class="old">₪${p.oldPrice}</span>`:''}<span class="price">₪${price}</span> ${isDeal?`<span class="save">חיסכון ${p.save}%</span>`:''}</div>
         <button class="add">הוסף לסל +</button>
       </div>
     </div>`;
   }).join('') || '<p style="text-align:center;padding:20px">לא נמצאו מוצרים בסניף / קטגוריה הזאת</p>';
 }
-
-// חיפוש + השלמה אוטומטית על כל המוצרים
 let searchInput=document.getElementById('search');
 let acBox=document.getElementById('autocomplete');
 searchInput.addEventListener('input', e=>{
@@ -290,19 +279,17 @@ searchInput.addEventListener('input', e=>{
   render();
 });
 document.addEventListener('click', e=>{ if(!e.target.closest('.search-box')) acBox.style.display='none'; });
-
-// פילטרים - שולחים לשרת Python
 document.getElementById('branchSelect').addEventListener('change', e=>{
   currentBranch = e.target.value;
   currentCat = 'הכל';
   currentTab = 'all';
-  loadAll();
+  render();
 });
 document.getElementById('catSelect').addEventListener('change', e=>{
   currentCat = e.target.value;
   currentTab = 'all';
   document.querySelectorAll('.pill').forEach(b=>b.classList.toggle('active', b.dataset.cat===currentCat || (currentCat==='הכל' && b.dataset.cat==='הכל')));
-  loadAll();
+  render();
 });
 loadAll();
 </script>
