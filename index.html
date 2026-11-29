@@ -3,134 +3,118 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>סופר פרייס - השוואת מחירים</title>
+<title>Super Price - השוואת מחירים</title>
 <style>
-*{box-sizing:border-box} body{font-family:Arial,sans-serif;background:#f6f6f6;margin:0;padding:0}
-header{background:#1a7f37;color:#fff;padding:16px;text-align:center;position:sticky;top:0;z-index:10}
-header h1{margin:0;font-size:22px} header p{margin:4px 0 0;font-size:13px;opacity:.9}
-.search-box{padding:12px;background:#fff;position:sticky;top:73px;z-index:9;box-shadow:0 2px 5px rgba(0,0,0,.1)}
-.search-box input{width:100%;padding:12px;font-size:16px;border:2px solid #1a7f37;border-radius:10px;outline:none}
-.suggest{background:#fff;border:1px solid #ddd;border-radius:0 0 10px 10px;max-height:220px;overflow:auto;display:none}
-.suggest div{padding:10px;border-bottom:1px solid #eee;cursor:pointer}
-.tabs{display:flex;gap:8px;padding:10px;overflow-x:auto;background:#fff}
-.tabs button{padding:10px 16px;border:none;border-radius:20px;background:#eee;font-size:15px;cursor:pointer;white-space:nowrap}
-.tabs button.active{background:#1a7f37;color:#fff}
-.cats{display:flex;gap:8px;flex-wrap:wrap;padding:0 10px 10px;background:#fff}
-.cats button{padding:8px 12px;border:1px solid #ddd;border-radius:20px;background:#fff;cursor:pointer}
-.cats button.active{background:#000;color:#fff}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;padding:12px}
-.card{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.card b{font-size:14px;display:block;min-height:38px}
-.price{font-size:20px;font-weight:900;color:#1a7f37;margin-top:8px}
-.store{font-size:12px;color:#666}
-.badge{background:#ff3b30;color:#fff;padding:3px 8px;border-radius:10px;font-size:12px;display:inline-block;margin-top:6px}
-.loading{text-align:center;padding:30px;color:#666}
+    * { margin:0; padding:0; box-sizing:border-box; font-family: -apple-system, Arial, sans-serif; }
+  body { background:#fff; color:#000; padding:20px; }
+  .wrap { max-width:900px; margin:0 auto; }
+  h1 { font-size:32px; text-align:center; margin:20px 0 5px; letter-spacing:-1px; }
+  .sub { text-align:center; color:#666; font-size:14px; margin-bottom:25px; }
+  .search-box { display:flex; gap:10px; margin-bottom:10px; }
+  input { flex:1; padding:14px 16px; font-size:17px; border:2px solid #000; border-radius:12px; outline:none; }
+  input:focus { box-shadow:0 0 0 3px #eee; }
+  button { padding:14px 24px; font-size:17px; background:#000; color:#fff; border:none; border-radius:12px; cursor:pointer; font-weight:bold; }
+  button:active { opacity:0.8; }
+  .cats { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin:15px 0 20px; }
+  .cat { padding:8px 14px; border:1.5px solid #ddd; border-radius:20px; font-size:13px; cursor:pointer; background:#fff; }
+  .cat.active { background:#000; color:#fff; border-color:#000; }
+  .status { text-align:center; color:#888; font-size:13px; margin:10px 0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media(max-width:600px){ .grid{grid-template-columns:1fr;} }
+  .card { border:1.5px solid #eee; border-radius:16px; padding:16px; }
+  .card b { font-size:15px; line-height:1.4; display:block; min-height:42px; }
+  .card small { color:#888; font-size:12px; }
+  .price-row { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:1px dashed #eee; }
+  .price { font-size:22px; font-weight:800; }
+  .store { font-size:12px; background:#f2f2f2; padding:5px 9px; border-radius:8px; }
+  .cheap { background:#000; color:#fff; }
+  .empty { text-align:center; padding:50px 20px; color:#999; }
+  .loader { text-align:center; padding:30px; }
 </style>
 </head>
 <body>
-<header><h1>🛒 סופר פרייס</h1><p id="stats">טוען...</p></header>
-<div class="search-box">
-<input id="q" placeholder="חפש מוצר... לדוגמה: לחם, חלב, קולה" autocomplete="off">
-<div class="suggest" id="suggest"></div>
+<div class="wrap">
+  <h1>SUPER PRICE</h1>
+  <div class="sub">השוואת מחירים חכמה • שופרסל דיל</div>
+
+  <div class="search-box">
+    <input id="q" placeholder="חפש מוצר... לדוגמה: חלב, ניילון נצמד, קפה" onkeydown="if(event.key==='Enter') search()">
+    <button onclick="search()">חפש</button>
+  </div>
+
+  <div class="cats">
+    <div class="cat active" onclick="quick('',this)">הכל</div>
+    <div class="cat" onclick="quick('חלב',this)">חלב</div>
+    <div class="cat" onclick="quick('לחם',this)">לחם</div>
+    <div class="cat" onclick="quick('קפה',this)">קפה</div>
+    <div class="cat" onclick="quick('ביצים',this)">ביצים</div>
+    <div class="cat" onclick="quick('ניילון',this)">ניילון</div>
+    <div class="cat" onclick="quick('שמן',this)">שמן</div>
+  </div>
+
+  <div class="status" id="status">טוען מוצרים...</div>
+  <div class="grid" id="grid"></div>
 </div>
-<div class="tabs">
-<button id="tab-all" class="active" onclick="showTab('all')">📦 כל המוצרים</button>
-<button id="tab-deals" onclick="showTab('deals')">🔥 מבצעים</button>
-<button id="tab-cats" onclick="showTab('cats')">📂 קטגוריות</button>
-</div>
-<div class="cats" id="cats"></div>
-<div class="grid" id="grid"><div class="loading">טוען מוצרים...</div></div>
 
 <script>
-const API = ""; // אותו דומיין - עובד ב-Render
-let mode = 'all';
-let currentCat = 'הכל';
+const API = "https://super-price-server.onrender.com/api/products";
 
-async function loadStats(){
-  try{
-    const r = await fetch(API + '/api/stats');
-    const d = await r.json();
-    document.getElementById('stats').textContent = d.total.toLocaleString() + ' מוצרים במאגר • עודכן: ' + d.lastCollect;
-  }catch(e){ document.getElementById('stats').textContent = 'סופר פרייס'; }
-}
-async function loadCats(){
-  try{
-    const r = await fetch(API + '/api/categories');
-    const d = await r.json();
-    let h = `<button onclick="setCat('הכל')" class="${currentCat==='הכל'?'active':''}">הכל</button>`;
-    for(let k in d){ h += `<button onclick="setCat('${k}')" class="${currentCat===k?'active':''}">${k} (${d[k]})</button>`; }
-    document.getElementById('cats').innerHTML = h;
-  }catch(e){}
-}
-function setCat(c){ currentCat=c; loadCats(); loadProducts(); }
-function showTab(t){
-  mode=t;
-  document.getElementById('tab-all').className = t==='all'?'active':'';
-  document.getElementById('tab-deals').className = t==='deals'?'active':'';
-  document.getElementById('tab-cats').className = t==='cats'?'active':'';
-  if(t==='deals') loadDeals(); else loadProducts();
-}
-async function loadProducts(){
-  const q = document.getElementById('q').value;
+async function load(query="") {
   const grid = document.getElementById('grid');
-  grid.innerHTML = '<div class="loading">טוען...</div>';
-  let url = API + '/api/products?limit=100&offset=0';
-  if(q) url += '&q=' + encodeURIComponent(q);
-  if(currentCat && currentCat!=='הכל') url += '&cat=' + encodeURIComponent(currentCat);
-  try{
-    const r = await fetch(url);
-    const d = await r.json();
-    const list = d.products || d;
-    render(list);
-  }catch(e){ grid.innerHTML = '<div class="loading">שגיאה בטעינה - נסה לרענן</div>'; }
+  const status = document.getElementById('status');
+  grid.innerHTML = '<div class="loader">טוען...</div>';
+  try {
+    const url = query ? API + "?search=" + encodeURIComponent(query) : API + "?limit=100";
+    const res = await fetch(url);
+    let data = await res.json();
+    // תומך גם במערך וגם ב-{products:[]}
+    let list = Array.isArray(data) ? data : (data.products || data.items || []);
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty">לא נמצאו מוצרים לחיפוש הזה<br>נסה מילה אחרת</div>';
+      status.textContent = "0 מוצרים";
+      return;
+    }
+    status.textContent = "נמצאו " + list.length + " מוצרים";
+    grid.innerHTML = list.map(p => {
+      const name = p.name || p.Name || "";
+      const barcode = p.barcode || "";
+      // מחיר יכול להיות ב-prices או ישירות ב-price
+      let price = p.price;
+      let store = p.store || "שופרסל דיל";
+      if (p.prices) {
+        const entries = Object.entries(p.prices);
+        if (entries.length) { store = entries[0][0]; price = entries[0][1]; }
+      }
+      if (price === undefined || price === null) price = "-";
+      return `
+        <div class="card">
+          <b>${name}</b>
+          <small>ברקוד: ${barcode} • ${p.manufacturer || ""}</small>
+          <div class="price-row">
+            <span class="price">₪${price}</span>
+            <span class="store">${store}</span>
+          </div>
+        </div>`;
+    }).join('');
+  } catch(e) {
+    grid.innerHTML = '<div class="empty">שגיאה בחיבור לשרת<br>נסה שוב בעוד כמה שניות</div>';
+    status.textContent = "שגיאת חיבור";
+    console.error(e);
+  }
 }
-async function loadDeals(){
-  const grid = document.getElementById('grid');
-  grid.innerHTML = '<div class="loading">טוען מבצעים...</div>';
-  try{
-    const r = await fetch(API + '/api/deals');
-    const list = await r.json();
-    if(!list.length){ grid.innerHTML = '<div class="loading">אין מבצעים כרגע - נסה מאוחר יותר</div>'; return; }
-    render(list, true);
-  }catch(e){ grid.innerHTML = '<div class="loading">שגיאה בטעינה</div>'; }
-}
-function render(list, isDeal=false){
-  const grid = document.getElementById('grid');
-  if(!list.length){ grid.innerHTML = '<div class="loading">לא נמצא - נסה "לחם" או "חלב"</div>'; return; }
-  grid.innerHTML = list.map(p=>{
-    const prices = p.prices || {};
-    const stores = Object.keys(prices);
-    const vals = Object.values(prices);
-    const min = vals.length ? Math.min(...vals) : (p.min || 0);
-    const max = vals.length ? Math.max(...vals) : (p.max || min);
-    const storeName = stores.length ? stores[0] : (p.store || 'שופרסל דיל');
-    const save = p.save ? `<div class="badge">🔥 חוסכים ${p.save.toFixed(2)} ₪</div>` : '';
-    const compare = vals.length>1 ? `<div class="store">הכי יקר: ${max.toFixed(2)} ₪</div>` : '';
-    return `<div class="card"><b>${p.name}</b><div class="store">${p.manufacturer||''}</div><div class="price">${min.toFixed(2)} ₪</div><div class="store">${storeName}</div>${compare}${save}</div>`;
-  }).join('');
-}
-// חיפוש חי + השלמה
-let t;
-document.getElementById('q').addEventListener('input', (e)=>{
-  clearTimeout(t);
-  const v = e.target.value;
-  if(mode!=='all') showTab('all');
-  t = setTimeout(async ()=>{
-    if(v.length>=2){
-      try{
-        const r = await fetch(API + '/api/search?q=' + encodeURIComponent(v));
-        const list = await r.json();
-        const s = document.getElementById('suggest');
-        if(list.length){ s.style.display='block'; s.innerHTML = list.map(x=>`<div onclick="pick('${x.name.replace(/'/g,"")}')">${x.name}</div>`).join(''); }
-        else s.style.display='none';
-      }catch(e){}
-    } else document.getElementById('suggest').style.display='none';
-    loadProducts();
-  }, 300);
-});
-function pick(name){ document.getElementById('q').value=name; document.getElementById('suggest').style.display='none'; loadProducts(); }
 
-loadStats(); loadCats(); loadProducts();
+function search() {
+  load(document.getElementById('q').value.trim());
+}
+function quick(word, el) {
+  document.querySelectorAll('.cat').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('q').value = word;
+  load(word);
+}
+
+// טעינה ראשונית - מציג הכל
+load("");
 </script>
 </body>
 </html>
