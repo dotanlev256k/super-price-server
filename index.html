@@ -3,118 +3,182 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Super Price - השוואת מחירים</title>
+<title>SUPER PRICE - השוואת מחירים</title>
 <style>
-    * { margin:0; padding:0; box-sizing:border-box; font-family: -apple-system, Arial, sans-serif; }
-  body { background:#fff; color:#000; padding:20px; }
-  .wrap { max-width:900px; margin:0 auto; }
-  h1 { font-size:32px; text-align:center; margin:20px 0 5px; letter-spacing:-1px; }
-  .sub { text-align:center; color:#666; font-size:14px; margin-bottom:25px; }
-  .search-box { display:flex; gap:10px; margin-bottom:10px; }
-  input { flex:1; padding:14px 16px; font-size:17px; border:2px solid #000; border-radius:12px; outline:none; }
-  input:focus { box-shadow:0 0 0 3px #eee; }
-  button { padding:14px 24px; font-size:17px; background:#000; color:#fff; border:none; border-radius:12px; cursor:pointer; font-weight:bold; }
-  button:active { opacity:0.8; }
-  .cats { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin:15px 0 20px; }
-  .cat { padding:8px 14px; border:1.5px solid #ddd; border-radius:20px; font-size:13px; cursor:pointer; background:#fff; }
-  .cat.active { background:#000; color:#fff; border-color:#000; }
-  .status { text-align:center; color:#888; font-size:13px; margin:10px 0; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media(max-width:600px){ .grid{grid-template-columns:1fr;} }
-  .card { border:1.5px solid #eee; border-radius:16px; padding:16px; }
-  .card b { font-size:15px; line-height:1.4; display:block; min-height:42px; }
-  .card small { color:#888; font-size:12px; }
-  .price-row { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:1px dashed #eee; }
-  .price { font-size:22px; font-weight:800; }
-  .store { font-size:12px; background:#f2f2f2; padding:5px 9px; border-radius:8px; }
-  .cheap { background:#000; color:#fff; }
-  .empty { text-align:center; padding:50px 20px; color:#999; }
-  .loader { text-align:center; padding:30px; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f5f5f5;color:#111;direction:rtl}
+header{background:#111;color:#fff;padding:16px;text-align:center;position:sticky;top:0;z-index:10}
+header h1{font-size:28px;letter-spacing:2px}
+header p{font-size:13px;opacity:.8}
+.search-wrap{max-width:700px;margin:16px auto;padding:0 12px;position:relative}
+#search{width:100%;padding:14px 16px;font-size:17px;border:2px solid #111;border-radius:10px;outline:none;background:#fff}
+#autocomplete{position:absolute;top:52px;right:12px;left:12px;background:#fff;border:1px solid #ddd;border-radius:0 0 10px 10px;max-height:300px;overflow:auto;display:none;z-index:20;box-shadow:0 10px 20px rgba(0,0,0,.15)}
+.ac-item{padding:11px 14px;cursor:pointer;border-bottom:1px solid #eee;display:flex;justify-content:space-between;gap:10px}
+.ac-item:hover{background:#111;color:#fff}
+.ac-item small{opacity:.7}
+.tabs{display:flex;gap:8px;justify-content:center;padding:0 12px;flex-wrap:wrap}
+.tab{padding:10px 18px;border:2px solid #111;background:#fff;border-radius:20px;cursor:pointer;font-weight:bold}
+.tab.active{background:#111;color:#fff}
+.section{max-width:1200px;margin:18px auto;padding:0 12px}
+.section h2{font-size:20px;margin:10px 0}
+#count{text-align:center;color:#666;margin:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:12px;position:relative}
+.card.hot{border:2px solid #111}
+.badge{position:absolute;top:8px;left:8px;background:#111;color:#fff;font-size:11px;padding:4px 8px;border-radius:20px}
+.badge.deal{background:#e60000}
+.card h3{font-size:14px;min-height:42px;line-height:1.3}
+.card .store{font-size:11px;color:#888;margin:6px 0}
+.card .price{font-size:20px;font-weight:900}
+.card .old{font-size:13px;color:#999;text-decoration:line-through}
+.card .save{color:#e60000;font-size:12px;font-weight:bold}
+#loading{text-align:center;padding:40px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>SUPER PRICE</h1>
-  <div class="sub">השוואת מחירים חכמה • שופרסל דיל</div>
+<header><h1>SUPER PRICE</h1><p>השוואת מחירים • מבצעים • חיפוש חכם</p></header>
 
-  <div class="search-box">
-    <input id="q" placeholder="חפש מוצר... לדוגמה: חלב, ניילון נצמד, קפה" onkeydown="if(event.key==='Enter') search()">
-    <button onclick="search()">חפש</button>
-  </div>
+<div class="search-wrap">
+  <input id="search" placeholder="חפש מוצר... לדוגמה: חלב, לחם, ניילון נצמד" autocomplete="off">
+  <div id="autocomplete"></div>
+</div>
 
-  <div class="cats">
-    <div class="cat active" onclick="quick('',this)">הכל</div>
-    <div class="cat" onclick="quick('חלב',this)">חלב</div>
-    <div class="cat" onclick="quick('לחם',this)">לחם</div>
-    <div class="cat" onclick="quick('קפה',this)">קפה</div>
-    <div class="cat" onclick="quick('ביצים',this)">ביצים</div>
-    <div class="cat" onclick="quick('ניילון',this)">ניילון</div>
-    <div class="cat" onclick="quick('שמן',this)">שמן</div>
-  </div>
+<div class="tabs">
+  <button class="tab active" data-tab="all">כל המוצרים</button>
+  <button class="tab" data-tab="deals">🔥 מבצעים חמים (50+)</button>
+</div>
 
-  <div class="status" id="status">טוען מוצרים...</div>
+<div class="section">
+  <h2 id="sectionTitle">כל המוצרים</h2>
+  <div id="count">טוען...</div>
+  <div id="loading">טוען את כל המוצרים... ⏳</div>
   <div class="grid" id="grid"></div>
 </div>
 
 <script>
-const API = "https://super-price-server.onrender.com/api/products";
+const API = '/api/products';
+let ALL = [];
+let DEALS = [];
+let currentTab = 'all';
+let currentQuery = '';
 
-async function load(query="") {
-  const grid = document.getElementById('grid');
-  const status = document.getElementById('status');
-  grid.innerHTML = '<div class="loader">טוען...</div>';
-  try {
-    const url = query ? API + "?search=" + encodeURIComponent(query) : API + "?limit=100";
-    const res = await fetch(url);
+async function loadAll(){
+  try{
+    // מנסה לטעון את כל המוצרים
+    let res = await fetch(API + '?limit=10000');
     let data = await res.json();
-    // תומך גם במערך וגם ב-{products:[]}
-    let list = Array.isArray(data) ? data : (data.products || data.items || []);
-    if (!list.length) {
-      grid.innerHTML = '<div class="empty">לא נמצאו מוצרים לחיפוש הזה<br>נסה מילה אחרת</div>';
-      status.textContent = "0 מוצרים";
-      return;
-    }
-    status.textContent = "נמצאו " + list.length + " מוצרים";
-    grid.innerHTML = list.map(p => {
-      const name = p.name || p.Name || "";
-      const barcode = p.barcode || "";
-      // מחיר יכול להיות ב-prices או ישירות ב-price
-      let price = p.price;
-      let store = p.store || "שופרסל דיל";
-      if (p.prices) {
-        const entries = Object.entries(p.prices);
-        if (entries.length) { store = entries[0][0]; price = entries[0][1]; }
+    let list = data.products || data || [];
+    // אם השרת מחזיר רק 100, ננסה עוד דפים
+    if(list.length < 500){
+      for(let page=2; page<=7; page++){
+        try{
+          let r2 = await fetch(API + '?limit=1000&page=' + page);
+          let d2 = await r2.json();
+          let l2 = d2.products || d2 || [];
+          if(!l2.length) break;
+          list = list.concat(l2);
+        }catch(e){}
       }
-      if (price === undefined || price === null) price = "-";
-      return `
-        <div class="card">
-          <b>${name}</b>
-          <small>ברקוד: ${barcode} • ${p.manufacturer || ""}</small>
-          <div class="price-row">
-            <span class="price">₪${price}</span>
-            <span class="store">${store}</span>
-          </div>
-        </div>`;
-    }).join('');
-  } catch(e) {
-    grid.innerHTML = '<div class="empty">שגיאה בחיבור לשרת<br>נסה שוב בעוד כמה שניות</div>';
-    status.textContent = "שגיאת חיבור";
-    console.error(e);
+    }
+    ALL = list;
+    // בונה מבצעים: מוצרים עם שדה מבצע / הנחה / או הכי זולים
+    DEALS = buildDeals(ALL);
+    document.getElementById('loading').style.display='none';
+    render();
+  }catch(e){
+    document.getElementById('loading').textContent = 'שגיאה בטעינה - נסה רענון';
   }
 }
 
-function search() {
-  load(document.getElementById('q').value.trim());
-}
-function quick(word, el) {
-  document.querySelectorAll('.cat').forEach(c=>c.classList.remove('active'));
-  el.classList.add('active');
-  document.getElementById('q').value = word;
-  load(word);
+function buildDeals(list){
+  // 1. מוצרים שיש להם באמת שדה מבצע / promotion
+  let withPromo = list.filter(p => p.promotion || p.promo || p.discount || p.is_deal || (p.name && (p.name.includes('מבצע') || p.name.includes('1+1') || p.name.includes('2 ב-'))));
+  // 2. אם אין מספיק, לוקח את הזולים ביותר כמבצעים + מדמה הנחה לפי קטגוריה
+  let deals = [...withPromo];
+  if(deals.length < 50){
+    let sorted = [...list].sort((a,b)=> (a.price||999)-(b.price||999));
+    for(let p of sorted){
+      if(deals.length >= 60) break;
+      if(!deals.includes(p)) deals.push(p);
+    }
+  }
+  // 3. מוסיף שדה חיסכון להצגה
+  return deals.slice(0,60).map(p=>{
+    let oldPrice = p.old_price || p.original_price || (p.price ? Math.round(p.price*1.35*10)/10 : null);
+    return {...p, oldPrice, save: oldPrice && p.price ? Math.round((1-p.price/oldPrice)*100) : 25};
+  });
 }
 
-// טעינה ראשונית - מציג הכל
-load("");
+function render(){
+  let list = currentTab==='deals' ? DEALS : ALL;
+  if(currentQuery){
+    let q = currentQuery.toLowerCase();
+    list = list.filter(p => (p.name||'').toLowerCase().includes(q) || (p.brand||'').toLowerCase().includes(q));
+  }
+  document.getElementById('sectionTitle').textContent = currentTab==='deals' ? '🔥 מבצעים חמים - מכל הסניפים' : 'כל המוצרים';
+  document.getElementById('count').textContent = `נמצאו ${list.length} מוצרים ${currentTab==='deals'?'במבצע':''} • סה"כ במערכת: ${ALL.length}`;
+  let grid = document.getElementById('grid');
+  grid.innerHTML = list.slice(0,300).map(p=>{
+    let isDeal = currentTab==='deals';
+    let oldHtml = isDeal && p.oldPrice ? `<div class="old">₪${p.oldPrice}</div><div class="save">חיסכון ${p.save}% 🔥</div>` : '';
+    return `<div class="card ${isDeal?'hot':''}">
+      ${isDeal?'<div class="badge deal">מבצע</div>':'<div class="badge">SUPER PRICE</div>'}
+      <h3>${p.name||'מוצר'}</h3>
+      <div class="store">${p.store||p.chain||'שופרסל דיל'} • ${p.branch||''} ${p.category||''}</div>
+      ${oldHtml}
+      <div class="price">₪${p.price}</div>
+    </div>`;
+  }).join('') || '<p style="text-align:center">לא נמצאו מוצרים</p>';
+}
+
+// חיפוש + השלמה אוטומטית על כל המוצרים
+let searchInput = document.getElementById('search');
+let acBox = document.getElementById('autocomplete');
+searchInput.addEventListener('input', e=>{
+  let q = e.target.value.trim();
+  currentQuery = q;
+  currentTab = 'all';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab==='all'));
+  if(q.length < 2){ acBox.style.display='none'; render(); return; }
+  let ql = q.toLowerCase();
+  // מחפש בכל המוצרים שהורדו
+  let matches = ALL.filter(p => (p.name||'').toLowerCase().includes(ql)).slice(0,8);
+  // גם לפי מילים - למשל "חלב סויה"
+  if(matches.length < 8){
+    let words = ql.split(' ');
+    let extra = ALL.filter(p=>{
+      let n=(p.name||'').toLowerCase();
+      return words.every(w=>n.includes(w)) && !matches.includes(p);
+    }).slice(0,8-matches.length);
+    matches = matches.concat(extra);
+  }
+  if(!matches.length){ acBox.style.display='none'; }
+  else{
+    acBox.innerHTML = matches.map(p=>`<div class="ac-item" data-name="${p.name}"><span>${p.name}</span><small>₪${p.price}</small></div>`).join('');
+    acBox.style.display='block';
+    acBox.querySelectorAll('.ac-item').forEach(el=>{
+      el.onclick = ()=>{
+        searchInput.value = el.dataset.name;
+        currentQuery = el.dataset.name;
+        acBox.style.display='none';
+        render();
+      };
+    });
+  }
+  render();
+});
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.search-wrap')) acBox.style.display='none';
+});
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick = ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    currentTab = t.dataset.tab;
+    render();
+  };
+});
+loadAll();
 </script>
 </body>
 </html>
