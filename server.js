@@ -10,7 +10,7 @@ app.use(express.static(__dirname));
 let products = [];
 let lastCollect = 'עדיין לא';
 
-console.log('Server started, products in memory:', products.length);
+console.log('Server started');
 
 // העלאה מה-collector
 app.post('/api/upload', (req, res) => {
@@ -29,7 +29,6 @@ app.post('/api/upload', (req, res) => {
   }
 });
 
-// איפוס ידני - רק אם צריך
 app.post('/api/clear', (req, res) => {
   products = [];
   lastCollect = 'נוקה';
@@ -38,17 +37,6 @@ app.post('/api/clear', (req, res) => {
 
 app.get('/api/stats', (req, res) => {
   res.json({ total: products.length, lastCollect });
-});
-
-app.get('/api/categories', (req, res) => {
-  const cats = {};
-  for (const p of products) {
-    const c = p.category || p.manufacturer || 'אחר';
-    cats[c] = (cats[c] || 0) + 1;
-  }
-  // החזר רק 30 הכי גדולות
-  const sorted = Object.fromEntries(Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,30));
-  res.json(sorted);
 });
 
 function getCategory(p){
@@ -99,7 +87,6 @@ app.get('/api/search', (req, res) => {
 });
 
 app.get('/api/deals', (req, res) => {
-  // מבצעים = מוצרים הכי זולים בקטגוריה שלהם - מדמה מבצע
   const byName = {};
   for (const p of products) {
     if (!byName[p.name] || p.price < byName[p.name].price) byName[p.name] = p;
