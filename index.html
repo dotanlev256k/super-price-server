@@ -31,6 +31,7 @@ header{background:#000;color:#fff;text-align:center;padding:16px 12px;cursor:poi
 .search-info{background:#fff3cd;border:1px solid #ffe08a;padding:9px 13px;border-radius:10px;max-width:1200px;margin:10px auto;padding:0 12px;text-align:center;font-weight:700;font-size:13px}
 .all-banner{background:#000;color:#fff;padding:9px 13px;border-radius:10px;max-width:1200px;margin:10px auto;padding:0 12px;text-align:center;font-weight:700;font-size:12px}
 .cat-count{font-size:11px;color:#888;font-weight:400}
+.sim-badge{font-size:10px;background:#e8f0ff;color:#2b5cff;padding:1px 6px;border-radius:8px;font-weight:700}
 </style>
 </head>
 <body>
@@ -58,10 +59,10 @@ header{background:#000;color:#fff;text-align:center;padding:16px 12px;cursor:poi
 <div class="pagination" id="paginationBottom"></div>
 <script>
 // ============================================================
-// ★★★ מנוע v5.3 - בלי כפל מידע - רק השוואה שונה ★★★
-// חוק: מציגים השוואה רק אם המחיר שונה מהמחיר הנפוץ ב-0.50₪ ומעלה
-// חוק: אותו מוצר = אותו שם ליבה בדיוק, לא "מתחיל באותן מילים"
-// חוק: כל מחיר מוצג פעם אחת בלבד - בלי חזרה על אותו מחיר 3 פעמים
+// ★★★ מנוע v5.5 - השוואה גם אם השם רק דומה ★★★
+// לא רק זהה בדיוק - גם דומה: סדר שונה, מילה חסרה, 100% בהתחלה/סוף
+// חוק: לכל סניף - שורה אחת בלבד, הכי זולה שלו
+// חוק: רק השוואה שונה מהמחיר הנפוץ ב-0.50₪ ומעלה
 // ============================================================
 const BARCODE_NAMES = {
   "7290001001234": "איקרה עם פול וסלמון - 180 גרם",
@@ -146,7 +147,6 @@ function validateCard(g){
   if(/(\S+)\s+\1/.test(g.name)) return { ok:false, reason:"כפילות בשם" };
   return { ok:true };
 }
-// ★ שם ליבה - מדויק בלבד, בלי "מתחיל באותן מילים"
 function getCoreName(name){
   let n = String(name || "").toLowerCase().trim();
   let parts = n.split(" - ");
@@ -155,32 +155,113 @@ function getCoreName(name){
   core = core.replace(/\s+/g, " ").trim();
   return core;
 }
-// ★ השוואה - רק אם השם הליבה זהה בדיוק, וגם המשקל / כמות זהים
-function getSimilarGroups(g){
+function getWeightKey(fullName){
+  let m = String(fullName||"").match(/(\d+(?:\.\d+)?)\s*(גרם|ק"ג|מ"ל|ליטר|יחידות)/);
+  return m ? m[0] : "";
+}
+// ★★★ דמיון בין שמות - גם אם לא זהה בדיוק ★★★
+function normalizeForCompare(name){
+  let n = String(name || "").toLowerCase().trim();
+  // מסיר סיומת של משקל / כמות - " - 1 ליטר", " - 200 גרם"
+  n = n.split(" - ")[0].trim();
+  // מסיר 100%, 100, אחוזים, מילים גנריות
+  n = n.replace(/\b(100\s*%|100|%|סחוט|טרי|טבעי|מקורי|קלאסי|רגיל)\b/g, " ");
+  n = n.replace(/[^א-תa-z0-9\s]/g, " ");
+  n = n.replace(/\s+/g, " ").trim();
+  return n;
+}
+function getNameTokens(name){
+  let norm = normalizeForCompare(name);
+  let stop = new Set(["של","עם","את","על","מן","מן","ה","ו","של","או","אל","ב","ל","מ","כ"]);
+  let tokens = norm.split(" ").filter(w => w.length > 1 && !stop.has(w));
+  // נרמול שורשים נפוצים - תפוזים=תפוז, קפסולות=קפסולה
+  tokens = tokens.map(w => {
+    if(w.endsWith("ים") && w.length > 4) return w.slice(0, -2);
+    if(w.endsWith("ות") && w.length > 4) return w.slice(0, -2);
+    if(w.endsWith("ות") && w.length > 4) return w.slice(0, -2);
+    if(w.endsWith("ה") && w.length > 3) return w.slice(0, -1);
+    return w;
+  });
+  return [...new Set(tokens)];
+}
+function nameSimilarity(aName, bName){
+  let a = getNameTokens(aName);
+  let b = getNameTokens(bName);
+  if(a.length === 0 || b.length === 0) return 0;
+  // אם המילה הראשית זהה - חיזוק
+  let common = a.filter(t => b.includes(t) || b.some(bt => bt.startsWith(t.slice(0,3)) && t.length >= 3 && bt.length >= 3 && Math.abs(bt.length - t.length) <= 2));
+  // חישוב Jaccard + כיסוי
+  let union = new Set([...a, ...b]).size;
+  let jaccard = common.length / union;
+  let coverageA = common.length / a.length;
+  let coverageB = common.length / b.length;
+  let coverage = Math.min(coverageA, coverageB);
+  // ציון משוקלל: כיסוי חשוב יותר מ-Jaccard
+  let score = (coverage * 0.7) + (jaccard * 0.3);
+  // בונוס אם 2 המילים הראשונות זהות - "מיץ תפוזים" = "מיץ תפוזים"
+  if(a.length >= 2 && b.length >= 2 && a[0] === b[0] && a[1] === b[1]) score += 0.15;
+  // בונוס אם המילה החשובה ביותר זהה
+  if(a[0] && b[0] && a[0] === b[0]) score += 0.1;
+  return Math.min(1, score);
+}
+function isSameOrSimilarProduct(aName, bName){
+  let coreA = getCoreName(aName);
+  let coreB = getCoreName(bName);
+  if(coreA === coreB) return { match:true, type:"exact", score:1 };
+  let sim = nameSimilarity(aName, bName);
+  // סף: 0.65 = דומה מספיק - "מיץ תפוזים סחוט" vs "מיץ תפוזים"
+  if(sim >= 0.65) return { match:true, type:"similar", score:sim };
+  // גם אם אחת מכילה את השנייה כמעט לגמרי
+  let normA = normalizeForCompare(aName);
+  let normB = normalizeForCompare(bName);
+  if(normA.length > 5 && normB.length > 5 && (normA.includes(normB) || normB.includes(normA))) return { match:true, type:"contains", score:0.85 };
+  return { match:false, type:"none", score:sim };
+}
+// ★ מקבץ ברקודים שונים לפי סניף - גם אם השם רק דומה
+function getSimilarByChain(g){
   if(!allGroupedCache || allGroupedCache.length === 0) return [];
   let core = getCoreName(g.name);
   if(core.length < 3) return [];
-  // מחלץ משקל / כמות מהשם המלא כדי לא להשוות 100 גרם ל-200 גרם
-  function getWeightKey(fullName){
-    let m = fullName.match(/(\d+(?:\.\d+)?)\s*(גרם|ק"ג|מ"ל|ליטר|יחידות)/);
-    return m ? m[0] : "";
-  }
   let myWeight = getWeightKey(g.name);
-  let sims = allGroupedCache.filter(other => {
+  let myCat = getCategory(g.name);
+  let candidates = allGroupedCache.filter(other => {
     if(other.barcode === g.barcode) return false;
-    // ★ חוק מחמיר: שם ליבה חייב להיות זהה בדיוק - לא "מכיל", לא "מתחיל ב"
-    // "קפסולות קפה עלית" != "קפסולות קפה BRAZIL" - לא אותו מוצר
-    let otherCore = getCoreName(other.name);
-    if(otherCore !== core) return false;
-    // ★ חוק מחמיר 2: משקל חייב להיות זהה - לא משווים 100 גרם ל-200 גרם
+    // ★ לא רק זהה - גם דומה
+    let res = isSameOrSimilarProduct(g.name, other.name);
+    if(!res.match) return false;
+    // קטגוריה חייבת להיות זהה - לא משווים מיץ תפוזים לשוקולד
+    if(getCategory(other.name) !== myCat) return false;
+    // משקל - אם לשניהם יש משקל והוא שונה לגמרי - לא אותו מוצר
+    // אבל אם המשקל דומה (1 ליטר vs 1000 מ"ל) - כן
     let otherWeight = getWeightKey(other.name);
-    if(myWeight && otherWeight && myWeight !== otherWeight) return false;
-    // ★ חוק מחמיר 3: קטגוריה חייבת להיות זהה
-    if(getCategory(other.name) !== getCategory(g.name)) return false;
+    if(myWeight && otherWeight){
+      // נרמול: 1 ליטר = 1000 מ"ל, 1 ק"ג = 1000 גרם
+      let normW = (w) => {
+        let m = w.match(/(\d+(?:\.\d+)?)\s*(.+)/);
+        if(!m) return w;
+        let v = parseFloat(m[1]); let u = m[2];
+        if(u === "ליטר") return (v*1000) + " מל";
+        if(u === 'ק"ג') return (v*1000) + " גרם";
+        if(u === 'מ"ל') return v + " מל";
+        return w;
+      };
+      if(normW(myWeight) !== normW(otherWeight)) return false;
+    }
+    // שומר את רמת הדמיון לשימוש בתצוגה
+    other._simType = res.type;
+    other._simScore = res.score;
     return true;
   });
-  sims.sort((a,b)=>a.cheapest.price - b.cheapest.price);
-  return sims.slice(0, 4);
+  let byChain = {};
+  candidates.forEach(other => {
+    let chain = other.cheapest.chain;
+    if(!byChain[chain] || other.cheapest.price < byChain[chain].price){
+      byChain[chain] = { chain: chain, price: other.cheapest.price, name: other.name, barcode: other.barcode, simType: other._simType, simScore: other._simScore };
+    }
+  });
+  let result = Object.values(byChain);
+  result.sort((a,b)=>a.price - b.price);
+  return result;
 }
 function normalizeProduct(p){
   if(!p) return null;
@@ -301,7 +382,7 @@ function normalizeProduct(p){
   if(/ולסמון|שקיל|###|\*\*\*|מ\.לס/.test(out)) score -= 40;
   if(out.split(" ").every(w => NOISE_ONLY.includes(w.toLowerCase()))) score = 0;
   if(score < 60) return null;
-  return { name: out, barcode, price, chain, score, source: "auto-clean-v5.3" };
+  return { name: out, barcode, price, chain, score, source: "auto-clean-v5.5" };
 }
 function normalizeAllProducts(list){
   const seen = new Set(); const out = [];
@@ -376,7 +457,6 @@ function isSuspiciousComparison(cheapest, expensive){
   if(savePercent >= 60) return true;
   return false;
 }
-// ★ מחיר נפוץ - המחיר שהכי הרבה סניפים גובים - זה הבסיס להשוואה
 function getCommonPrice(prices){
   if(!prices || prices.length === 0) return 0;
   let counts = {};
@@ -410,7 +490,7 @@ function renderAllBanner(){
   const totalChains = chainsInData.length;
   const totalProducts = cacheProducts.length;
   if(state.chain==="הכל" && state.category==="הכל" && !state.search){
-    el.innerHTML = `<div class="all-banner">🏪 כל הסניפים (${totalChains}) • כל המוצרים (${totalProducts} קריאים בלבד) • כל הקטגוריות • 300 מוצרים בדף • רק השוואות שונות מוצגות</div>`;
+    el.innerHTML = `<div class="all-banner">🏪 כל הסניפים (${totalChains}) • כל המוצרים (${totalProducts} קריאים בלבד) • כל הקטגוריות • 300 מוצרים בדף • השוואה גם אם השם רק דומה</div>`;
   } else {
     el.innerHTML = `<div class="all-banner" style="background:#333">🔎 ${state.chain==="הכל" ? "כל הסניפים" : state.chain} • ${state.category==="הכל" ? "כל הקטגוריות" : "קטגוריית " + state.category} ${state.search ? `• "${state.search}"` : ""} — <span onclick="clearAll()" style="text-decoration:underline;cursor:pointer">חזרה להכל</span></div>`;
   }
@@ -604,20 +684,23 @@ async function loadAll(){
   state.chain="הכל"; state.category="הכל"; state.search=""; state.view="home"; state.page=1;
   renderCatBar(); renderChainTabs(); renderAllBanner(); render();
 }
-// ★★★ בניית השוואה - רק שונה מהמחיר הנפוץ ★★★
 function buildCompareHtml(g){
   let common = getCommonPrice(g.prices);
-  // 1. אותו ברקוד - רק מחירים שונים מהנפוץ ב-0.50₪ ומעלה
   let diffByBarcode = g.prices.filter(pr => Math.abs(pr.price - common) >= 0.5);
-  // 2. אותו מוצר, ברקוד שונה - רק אם שם ליבה זהה בדיוק + משקל זהה + מחיר שונה ב-0.50₪ ומעלה מהנפוץ
-  let sims = getSimilarGroups(g).filter(s => Math.abs(s.cheapest.price - common) >= 0.5);
-  // אם אין שום הבדל אמיתי - לא מציגים תיבת השוואה בכלל, רק שורה אחת
-  if(diffByBarcode.length === 0 && sims.length === 0){
+  let simsByChain = getSimilarByChain(g).filter(s => Math.abs(s.price - common) >= 0.5);
+  let chainsInBarcode = new Set(diffByBarcode.map(p => p.chain));
+  let simsFiltered = simsByChain.filter(s => {
+    if(chainsInBarcode.has(s.chain)){
+      let barcodePrice = g.prices.find(p => p.chain === s.chain).price;
+      return s.price < barcodePrice - 0.5;
+    }
+    return true;
+  });
+  if(diffByBarcode.length === 0 && simsFiltered.length === 0){
     return `<div style="font-size:12px;color:#888;background:#f8f9fa;padding:7px;border-radius:6px;margin-top:8px">✓ מחיר אחיד בכל הסניפים: <b>${common.toFixed(2)}₪</b> - אין הבדל להשוות</div>`;
   }
   let html = `<div class="compare-box"><div class="compare-title">📊 רק השוואות שונות מהמחיר הנפוץ (${common.toFixed(2)}₪)</div>`;
   if(diffByBarcode.length > 0){
-    // קבץ לפי מחיר - אם 3 סניפים עם אותו מחיר שונה, מציג פעם אחת
     let byPrice = {};
     diffByBarcode.forEach(pr => {
       let k = pr.price.toFixed(2);
@@ -627,23 +710,25 @@ function buildCompareHtml(g){
     Object.keys(byPrice).sort((a,b)=>parseFloat(a)-parseFloat(b)).forEach(priceStr => {
       let price = parseFloat(priceStr);
       let chains = byPrice[priceStr];
+      let skip = false;
+      chains.forEach(ch => {
+        let sim = simsFiltered.find(s => s.chain === ch);
+        if(sim && sim.price < price - 0.5) skip = true;
+      });
+      if(skip) return;
       let diff = price - common;
       let diffText = diff > 0 ? `+${diff.toFixed(2)}₪ יקר יותר מהנפוץ` : `${Math.abs(diff).toFixed(2)}₪ זול יותר מהנפוץ`;
       let pm = meta(chains[0]);
       html += `<div class="compare-row"><span style="display:flex;align-items:center;gap:5px"><span class="chain-logo" style="background:${pm.bg};width:20px;height:20px;font-size:10px">${pm.letter}</span>${chains.join(", ")} - אותו ברקוד</span><span><b>${price.toFixed(2)}₪</b> <span style="color:#888;font-size:11px">${diffText}</span></span></div>`;
     });
   }
-  if(sims.length > 0){
-    // קבץ מוצרים דומים לפי מחיר - בלי כפל של אותו מוצר 3 פעמים
-    let seenPriceChain = new Set();
-    sims.forEach(s => {
-      let key = s.cheapest.chain + "|" + s.cheapest.price.toFixed(2);
-      if(seenPriceChain.has(key)) return;
-      seenPriceChain.add(key);
-      let pm = meta(s.cheapest.chain);
-      let diff = s.cheapest.price - common;
+  if(simsFiltered.length > 0){
+    simsFiltered.forEach(s => {
+      let pm = meta(s.chain);
+      let diff = s.price - common;
       let diffText = diff > 0 ? `+${diff.toFixed(2)}₪ יקר יותר` : `${Math.abs(diff).toFixed(2)}₪ זול יותר`;
-      html += `<div class="compare-row"><span style="display:flex;align-items:center;gap:5px"><span class="chain-logo" style="background:${pm.bg};width:20px;height:20px;font-size:10px">${pm.letter}</span>${s.cheapest.chain} - אותו מוצר, ברקוד אחר</span><span><b>${s.cheapest.price.toFixed(2)}₪</b> <span style="color:#888;font-size:11px">${diffText}</span></span></div><div style="font-size:11px;color:#888;padding-bottom:4px">${s.name}</div>`;
+      let simLabel = s.simType === "exact" ? "אותו מוצר" : `<span class="sim-badge">שם דומה • ${Math.round(s.simScore*100)}% דמיון</span>`;
+      html += `<div class="compare-row"><span style="display:flex;align-items:center;gap:5px"><span class="chain-logo" style="background:${pm.bg};width:20px;height:20px;font-size:10px">${pm.letter}</span>${s.chain} - ${simLabel}</span><span><b>${s.price.toFixed(2)}₪</b> <span style="color:#888;font-size:11px">${diffText}</span></span></div><div style="font-size:11px;color:#888;padding-bottom:4px">${s.name}</div>`;
     });
   }
   html += `</div>`;
@@ -653,7 +738,6 @@ function renderCard(g, isPromo=false, promoType="save"){
   const m = meta(g.cheapest.chain);
   const cat = getCategory(g.name);
   const common = getCommonPrice(g.prices);
-  // ★ לא מציגים את אותו מחיר 3 פעמים - רק פעם אחת: מחיר + רשת
   let saveLine = "";
   if(g.isSuspicious){
     saveLine = `<div style="font-size:12px;color:#f39c12;font-weight:700">⚠️ מחירים לא להשוואה</div>`;
@@ -721,7 +805,7 @@ function render(){
     else countEl.textContent=`🏆 ${groups.length} מוצרים ${state.chain!=="הכל"?`ב-${state.chain}`:"בכל הסניפים"} ${state.category!=="הכל"?`• קטגוריית ${state.category}`:"• כל הקטגוריות"} - מציג ${start+1}-${Math.min(start+PAGE_SIZE, groups.length)} מתוך ${groups.length} • דף ${state.page}/${totalPages} • 300 בדף`;
     if(groups.length===0){ content.innerHTML=`<div class="empty">לא נמצא כלום עבור "${state.search}" ${state.category!=="הכל" ? `בקטגוריית ${state.category}` : ""}<br><button onclick="clearAll()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">נקה - חזרה להכל</button></div>`; renderPagination(1,0); return; }
     let html="";
-    if(state.view==="home") html+=`<div style="max-width:1200px;margin:0 auto;padding:0 12px"><h2 style="font-size:20px">🏆 הכי זול לפי ברקוד ${state.category!=="הכל"?`- קטגוריית ${state.category}`:"- כל הקטגוריות"}</h2><p style="color:#666;font-size:13px">בלי כפל - רק השוואות שונות מהמחיר הנפוץ - 300 מוצרים בדף - קטגוריה לפי ניקוד V5</p></div>`;
+    if(state.view==="home") html+=`<div style="max-width:1200px;margin:0 auto;padding:0 12px"><h2 style="font-size:20px">🏆 הכי זול לפי ברקוד ${state.category!=="הכל"?`- קטגוריית ${state.category}`:"- כל הקטגוריות"}</h2><p style="color:#666;font-size:13px">בלי כפל - כל סניף פעם אחת - השוואה גם אם השם רק דומה - 300 מוצרים בדף</p></div>`;
     else html+=`<div style="max-width:1200px;margin:0 auto;padding:0 12px"><h2 style="font-size:20px">🔍 "${state.search}" - ${groups.length} מוצרים ${state.category!=="הכל" ? `• ${state.category}` : ""}</h2></div>`;
     html+=`<div class="section"><div class="grid">${pageItems.map(g=>renderCard(g,false)).join("")}</div></div>`;
     content.innerHTML=html;
