@@ -1,83 +1,117 @@
-const express = require("express");
-const cors = require("cors");
+const express = require('express');
+const cors = require('cors');
 const app = express();
 
 app.use(cors());
-app.use(express.json({ limit: "100mb" }));
-app.use(express.urlencoded({ extended: true, limit: "100mb" }));
+app.use(express.json({ limit: '100mb' }));
 
-// ===== מסד נתונים - מתחיל עם מוצרים לדוגמה, אחר כך מתמלא באמיתיים =====
-let DB = {
-  "7290001001234": { barcode: "7290001001234", name: "חלב תנובה 3% 1 ליטר", manufacturer: "תנובה", prices: { "רמי לוי": 6.90, "שופרסל דיל": 7.20 }, promos: [], image: "" },
-  "7290001001241": { barcode: "7290001001241", name: "קוטג' תנובה 5% 250 גרם", manufacturer: "תנובה", prices: { "רמי לוי": 5.90, "שופרסל דיל": 6.10 }, promos: [], image: "" },
-  "7290106661111": { barcode: "7290106661111", name: "קוקה קולה 1.5 ליטר", manufacturer: "קוקה קולה", prices: { "רמי לוי": 7.50, "שופרסל דיל": 7.90, "יוחננוף": 7.60 }, promos: [], image: "" },
-  "7290001012345": { barcode: "7290001012345", name: "לחם אחיד פרוס", manufacturer: "אנג'ל", prices: { "רמי לוי": 5.50, "שופרסל דיל": 5.80 }, promos: [], image: "" },
-  "7290001023456": { barcode: "7290001023456", name: "ביצים חופש 12 יחידות", manufacturer: "תנובה", prices: { "רמי לוי": 14.90, "שופרסל דיל": 15.50 }, promos: [], image: "" }
-};
+let products = []; // כל המוצרים בזיכרון
+let lastCollect = 'עדיין לא';
 
-let META = {
-  total: Object.keys(DB).length,
-  status: "ready",
-  lastCollect: null,
-  source: "fallback"
-};
+// --- 1. API - חייב להיות לפני הקבצים הסטטיים! ---
 
-// ===== דף הבית - בדיקה שהשרת חי =====
-app.get("/", (req, res) => {
-  res.json({ ok: true, message: "Super Price Server - Live", total: META.total, status: META.status, lastCollect: META.lastCollect });
+// העלאה מה-collector
+app.post('/api/upload', (req, res) => {
+  const chunk = req.body.products || req.body || [];
+  if (Array.isArray(chunk)) products.push(...chunk);
+  lastCollect = new Date().toLocaleString('he-IL');
+  res.json({ ok: true, total: products.length });
 });
 
-// ===== סטטוס =====
-app.get("/api/status", (req, res) => {
-  res.json({ ok: true, total: META.total, status: META.status, lastCollect: META.lastCollect, source: META.source });
-});
+// קבלת מוצרים - עם חיפוש, רשת, קטגוריה
+app.get('/api/products', (req, res) => {
+  const q = (req.query.q || '').toLowerCase().trim();
+  const chain = req.query.chain || '';
+  const cat = req.query.cat || '';
+  const limit = parseInt(req.query.limit || '100');
+  const offset = parseInt(req.query.offset || '0');
 
-// ===== חיפוש =====
-app.get("/api/search", (req, res) => {
-  const q = (req.query.q || "").toLowerCase().trim();
-  if (!q) return res.json({ products: [], total: 0 });
-  const results = Object.values(DB).filter(p => p.name.toLowerCase().includes(q) || p.barcode.includes(q) || (p.manufacturer || "").toLowerCase().includes(q));
-  // מיון לפי המחיר הכי זול
-  results.sort((a, b) => {
-    const pa = Math.min(...Object.values(a.prices || { 999: 999 }));
-    const pb = Math.min(...Object.values(b.prices || { 999: 999 }));
-    return pa - pb;
+  let list = products;
+
+  if (q) list = list.filter(p => (p.name || '').toLowerCase().includes(q));
+  if (chain) list = list.filter(p => (p.store || p.chain || '').includes(chain));
+  if (cat && cat !== 'הכל') list = list.filter(p => matchCat(p.name, cat));
+
+  // קבץ לפי ברקוד - מוצר אחד עם כל המחירים
+  const grouped = groupByBarcode(list);
+  res.json({
+    products: grouped.slice(offset, offset + limit),
+    meta: { total: grouped.length, status: 'live', lastCollect }
   });
-  res.json({ products: results.slice(0, 100), total: results.length });
 });
 
-// ===== מוצר בודד לפי ברקוד =====
-app.get("/api/product/:barcode", (req, res) => {
-  const p = DB[req.params.barcode];
-  if (!p) return res.status(404).json({ ok: false, message: "לא נמצא" });
-  res.json({ ok: true, product: p });
+// חיפוש עם השלמה - מחזיר 10 תוצאות מהירות
+app.get('/api/search', (req, res) => {
+  const q = (req.query.q || '').toLowerCase().trim();
+  if (q.length < 2) return res.json([]);
+  const list = products.filter(p => (p.name || '').toLowerCase().includes(q));
+  res.json(groupByBarcode(list).slice(0, 10));
 });
 
-// ===== חיבור לאיסוף אמיתי - 100% - מהמחשב בבית =====
-app.post("/api/upload", (req, res) => {
-  try {
-    const incoming = req.body.products || {};
-    const count = Object.keys(incoming).length;
-    if (count === 0) return res.json({ ok: false, message: "אין מוצרים" });
-    for (const [code, p] of Object.entries(incoming)) {
-      DB[code] = p;
+// מבצעים - פער מחיר גדול בין סופרים
+app.get('/api/deals', (req, res) => {
+  const grouped = groupByBarcode(products);
+  const deals = grouped.filter(p => {
+    const vals = Object.values(p.prices || {});
+    if (vals.length < 2) return false;
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    return mx > 0 && (mx - mn) / mx > 0.20;
+  }).map(p => {
+    const vals = Object.values(p.prices);
+    return { ...p, min: Math.min(...vals), max: Math.max(...vals), save: Math.max(...vals) - Math.min(...vals) };
+  });
+  deals.sort((a, b) => b.save - a.save);
+  res.json(deals.slice(0, 100));
+});
+
+// קטגוריות - ספירה אמיתית
+app.get('/api/categories', (req, res) => {
+  const counts = {};
+  products.forEach(p => {
+    const c = getCat(p.name);
+    counts[c] = (counts[c] || 0) + 1;
+  });
+  res.json(counts);
+});
+
+app.get('/api/stats', (req, res) => {
+  res.json({ total: products.length, lastCollect });
+});
+
+// --- פונקציות עזר ---
+function groupByBarcode(list) {
+  const map = {};
+  list.forEach(p => {
+    const key = p.barcode || p.name;
+    if (!map[key]) {
+      map[key] = { name: p.name, barcode: p.barcode, manufacturer: p.manufacturer || '', prices: {}, promos: p.promos || [] };
     }
-    META.lastCollect = new Date().toISOString();
-    META.total = Object.keys(DB).length;
-    META.status = "done";
-    META.source = "real - from home PC";
-    console.log(`📥 קיבלתי ${count} מוצרים אמיתיים`);
-    res.json({ ok: true, total: META.total, received: count });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ ok: false, message: e.message });
-  }
-});
+    const store = p.store || p.chain || 'סופר';
+    if (p.price) map[key].prices[store] = Number(p.price);
+  });
+  return Object.values(map);
+}
+function getCat(name = '') {
+  const n = name.toLowerCase();
+  if (/לחם|פיתה|לחמנ|חלה|בורקס/.test(n)) return 'לחם ומאפים';
+  if (/חלב|גבינה|קוטג|יוגורט|שמנת|חמאה|ביצים/.test(n)) return 'חלב וגבינות';
+  if (/בשר|עוף|שניצל|קבב|המבורגר/.test(n)) return 'בשר ועוף';
+  if (/דג|סלמון|טונה/.test(n)) return 'דגים';
+  if (/עגבנ|מלפפון|פלפל|בצל|גזר|חסה|כרוב|ירק|תפוח אדמה/.test(n)) return 'ירקות';
+  if (/תפוח|בננה|תפוז|ענב|פרי|מנגו|אבטיח/.test(n)) return 'פירות';
+  if (/קולה|מים|מיץ|סודה|משקה|בירה|יין/.test(n)) return 'שתייה';
+  if (/חטיף|שוקולד|עוג|ביסלי|במבה|ממתק/.test(n)) return 'חטיפים ומתוקים';
+  if (/פסטה|אורז|ספגטי|אטריות|קוסקוס/.test(n)) return 'פסטה ואורז';
+  if (/קפה|תה|נסקפה/.test(n)) return 'קפה ותה';
+  if (/ניקוי|סבון כביסה|מרכך|אקונומיקה/.test(n)) return 'ניקיון';
+  if (/שמפו|סבון|קרם|משחת שיניים|דאודורנט/.test(n)) return 'טיפוח';
+  return 'אחר';
+}
+function matchCat(name, cat) { return getCat(name) === cat; }
 
-// ===== איסוף ישן - לא בשימוש כרגע =====
-app.post("/api/collect", (req, res) => {
-  res.json({ ok: false, message: "האיסוף נעשה מהמחשב הביתי בישראל - הרץ collector.py" });
-});
+// --- 2. רק בסוף - קבצים סטטיים ---
+app.use(express.static('.'));
+app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`🚀 Server live on port ${PORT}`));
+const PORT = process.env.PORT || 10000;
+app.listen(PORT, () => console.log('Server live on port ' + PORT));
