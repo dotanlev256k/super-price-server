@@ -66,7 +66,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v7.7 | המידע מסופק מאתר פרייסז - israeli_prices</div>
+<div class="footer">PriceCheck v7.8 | המידע מסופק מאתר פרייסז - israeli_prices</div>
 
 <script>
 let ALL = [];
@@ -75,11 +75,9 @@ let activeChain = 'הכל';
 let activeCat = 'הכל';
 let currentPage = 1;
 const PAGE_SIZE = 50;
-
-// === תיקון מהירות: מחשבים פעם אחת בלבד, לא בכל כרטיס ===
 let CAT_CACHE = new Map();
-let DEAL_MAP = new Map(); // barcode -> {max, min, count}
-let NAME_INDEX = []; // רשימת שמות ייחודיים להשלמה אוטומטית - בלי לעבור על 82k בכל הקלדה
+let DEAL_MAP = new Map();
+let NAME_INDEX = [];
 
 const CAT_ORDER = [
   'הכל','🔥 מבצעים מכל הסניפים','חלב, ביצים ותחליפים','לחם, מאפים ודגנים','פירות וירקות','בשר, עוף ודגים','מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר','שימורים, רטבים ותבלינים','חטיפים וממתקים','שתייה','קפואים','ניקיון וטואלטיקה','אחר'
@@ -91,34 +89,84 @@ function chainColor(chain){
 }
 function chainBg(chain){ return chainColor(chain)+'22'; }
 
-// === קטגוריות מסודרות ומשופרות - פחות "אחר" ===
+// === v7.8: מנוע קטגוריות מתוקן - סורק את כל המידע, מסדר לפי סוג המוצר ===
+// עיקרון: מה המוצר עצמו, לא המילוי שלו
+function has(name, words){ let n=' '+name.toLowerCase().trim()+' '; return words.some(w=>n.includes(' '+w+' ')||n.includes(' '+w)||n.startsWith(' '+w)); }
+function hasAny(name, words){ let n=name.toLowerCase(); return words.some(w=>n.includes(w)); }
+
 function getCategoryRaw(name){
-  let n = ' ' + (name||'').toLowerCase().trim() + ' ';
-  // חטיפים קודם - כדי ש"פסק זמן חלב" יהיה חטיף ולא חלב
-  if(n.includes(' פסק זמן ')||n.includes(' שוקולד ')||n.includes(' חטיף ')||n.includes(' במבה ')||n.includes(' ביסלי ')||n.includes(' ממתק ')||n.includes(' סוכריות ')||n.includes(' מסטיק ')||n.includes(' וופל ')||n.includes(' פופקורן ')||n.includes(' גלידה ')||n.includes(' פרינגלס ')||n.includes(' דוריטוס ')||n.includes(' ציטוס ')||n.includes(' קינדר ')) return 'חטיפים וממתקים';
-  // חלב - רק אם זו מילה נפרדת "חלב" או "חלבון" לא נחשב חלב, אלא אם זה יוגורט חלבון
-  if(n.includes(' חלב ')||n.startsWith(' חלב ')||n.includes(' חלבון ')&&n.includes(' יוגורט ')||n.includes(' גבינה ')||n.includes(' קוטג ')||n.includes(' יוגורט ')||n.includes(' חמאה ')||n.includes(' שמנת ')||n.includes(' ביצים ')||n.includes(' ביצה ')||n.includes(' לאבנה ')||n.includes(' לבן ')||n.includes(' ריקוטה ')||n.includes(' מוצרלה ')||n.includes(' צהובה ')) return 'חלב, ביצים ותחליפים';
-  if(n.includes(' לחם ')||n.includes(' פיתה ')||n.includes(' לחמניה ')||n.includes(' חלה ')||n.includes(' בורקס ')||n.includes(' מאפה ')||n.includes(' עוגה ')||n.includes(' קורנפלקס ')||n.includes(' דגנים ')||n.includes(' חלבון ')&&n.includes(' פיתה ')||n.includes(' פיתות ')||n.includes(' טורטיה ')||n.includes(' בייגל ')) return 'לחם, מאפים ודגנים';
-  if(n.includes(' עגבנ')||n.includes(' מלפפון ')||n.includes(' תפוח אדמה ')||n.includes(' בצל ')||n.includes(' גזר ')||n.includes(' בננה ')||n.includes(' תפוח ')||n.includes(' אבוקדו ')||n.includes(' לימון ')||n.includes(' תפוז ')||n.includes(' ענבים ')||n.includes(' חסה ')||n.includes(' כרוב ')||n.includes(' פלפל ')||n.includes(' חציל ')||n.includes(' מלפפונים ')||n.includes(' עגבניות ')) return 'פירות וירקות';
-  if(n.includes(' עוף ')||n.includes(' בשר ')||n.includes(' שניצל ')||n.includes(' הודו ')||n.includes(' סלמון ')||n.includes(' דג ')||n.includes(' טונה ')||n.includes(' בקר ')||n.includes(' כבש ')||n.includes(' נקניק ')||n.includes(' פסטרמה ')||n.includes(' המבורגר ')||n.includes(' פרגית ')||n.includes(' שווארמה ')||n.includes(' קבב ')) return 'בשר, עוף ודגים';
-  if(n.includes(' אורז ')||n.includes(' פסטה ')||n.includes(' ספגטי ')||n.includes(' קמח ')||n.includes(' סוכר ')||n.includes(' שמן ')||n.includes(' מלח ')||n.includes(' קפה ')||n.includes(' תה ')||n.includes(' עדשים ')||n.includes(' חומוס ')||n.includes(' שעועית ')||n.includes(' שיבולת ')||n.includes(' קוסקוס ')) return 'מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר';
-  if(n.includes(' רסק ')||n.includes(' קטשופ ')||n.includes(' מיונז ')||n.includes(' רוטב ')||n.includes(' תבלין ')||n.includes(' טחינה ')||n.includes(' ריבה ')||n.includes(' דבש ')||n.includes(' שימורים ')||n.includes(' זיתים ')) return 'שימורים, רטבים ותבלינים';
-  if(n.includes(' מים ')||n.includes(' קולה ')||n.includes(' מיץ ')||n.includes(' סודה ')||n.includes(' בירה ')||n.includes(' יין ')||n.includes(' משקה ')||n.includes(' נביעות ')||n.includes(' עין גדי ')) return 'שתייה';
-  if(n.includes(' קפוא ')||n.includes(' קפואים ')) return 'קפואים';
-  if(n.includes(' נייר טואלט ')||n.includes(' סבון ')||n.includes(' שמפו ')||n.includes(' אקונומיקה ')||n.includes(' נוזל כלים ')||n.includes(' מרכך ')||n.includes(' אבקת כביסה ')||n.includes(' חיתולים ')||n.includes(' מגבונים ')||n.includes(' אקונומיקה ')) return 'ניקיון וטואלטיקה';
+  let n = (name||'').toLowerCase().trim();
+  let low = ' ' + n + ' ';
+  // --- 0. חריגים צמחוניים / תחליפים - לפני בשר ---
+  // שניצל תירס, המבורגר צמחוני, נקניקיות טבעוני - לא בשר
+  if(hasAny(n,['צמחוני','טבעוני','סויה','סייטן','טופו']) && hasAny(n,['שניצל','המבורגר','נקניק','קבב','בשר'])){
+    // אם זה תחליף - הולך למזון בסיסי / אחר, לא לבשר
+    if(n.includes('טופו')||n.includes('סייטן')) return 'מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר';
+    if(n.includes('סויה') && n.includes('חלב')) return 'חלב, ביצים ותחליפים';
+    return 'קפואים';
+  }
+  // --- 1. לחם ומאפים - קודם, כי המוצר הוא הלחם, לא המילוי ---
+  // תיקון: לחמניות המבורגר, פיתה שווארמה, לחם בשר - הכל לחם!
+  if(hasAny(n,['לחמניות','לחמניה','לחם','פיתה','פיתות','חלה','חלות','בייגל','טורטיה','לאפה','ג\'בטה','גבטה','קרואסון','בורקס','מאפה','עוגה','עוגת','עוגיות','רוגלך','חלה','פוקאצ\'ה','באגט'])){
+    // חריג אחד: "לחם שוקולד" עדיין לחם, "עוגת גבינה" עדיין מאפים
+    return 'לחם, מאפים ודגנים';
+  }
+  // --- 2. שתייה - לפני פירות, כי מיץ עגבניות זה שתייה ---
+  if(hasAny(n,['מיץ','מים מינרליים','מי עדן','נביעות','עין גדי','קולה','סודה','בירה','יין','משקה','קפה קר','אייס קפה','מוגז'])){
+    // "מיץ עגבניות" -> שתייה, "מיץ תפוזים" -> שתייה
+    return 'שתייה';
+  }
+  // --- 3. חטיפים וממתקים - לפני חלב, כי פסק זמן חלב זה חטיף ---
+  if(hasAny(n,['פסק זמן','שוקולד','חטיף','במבה','ביסלי','ממתק','סוכריות','מסטיק','וופל','פופקורן','גלידה','פרינגלס','דוריטוס','ציטוס','קינדר','טוויקס','סניקרס','מארס','קליק','מקופלת'])){
+    return 'חטיפים וממתקים';
+  }
+  // --- 4. חלב, ביצים ותחליפים ---
+  // "חלב סויה", "חלב שקדים", "חלב שיבולת" -> חלב
+  // "פסק זמן חלב" כבר טופל למעלה ולא מגיע לכאן
+  if(hasAny(n,['חלב ','חלב סויה','חלב שקדים','חלב שיבולת','גבינה','קוטג','יוגורט','חמאה','שמנת','ביצים','ביצה','לאבנה','ריקוטה','מוצרלה','גבינה צהובה','גבינה לבנה','קממבר','ברי ','פרמזן','פטה','בולגרית','חלבון'] )){
+    // "פיתות פרו חלבון" כבר טופל בלחם, לא מגיע לכאן
+    // "יוגורט חלבון" -> חלב, נכון
+    if(n.includes('חלבון') && !n.includes('יוגורט') && !n.includes('חלב') && !n.includes('גבינה')) return 'אחר';
+    return 'חלב, ביצים ותחליפים';
+  }
+  // --- 5. פירות וירקות - רק אם זה פרי / ירק טרי, לא רוטב ולא מיץ ---
+  if(hasAny(n,['עגבניות שרי','עגבניה','מלפפון','תפוחי אדמה','תפוח אדמה','בצל','גזר','בננה','תפוח','אבוקדו','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','כרובית','ברוקולי','פטריות','שום'])){
+    // "רסק עגבניות" -> לא כאן, זה שימורים - מטופל למטה
+    if(n.includes('רסק')||n.includes('רוטב')||n.includes('שימורים')) return 'שימורים, רטבים ותבלינים';
+    return 'פירות וירקות';
+  }
+  // --- 6. בשר, עוף ודגים - רק אם זה באמת בשר, לא לחמניה ולא צמחוני ---
+  if(hasAny(n,['עוף','בשר','שניצל','הודו','סלמון','טונה','בקר','כבש','נקניק','פסטרמה','המבורגר','פרגית','שווארמה','קבב','חזה עוף','כנפיים','שוקיים','סטייק','אנטריקוט','סינטה','דג ','דניס','לברק','מושט','קרפיון'])){
+    // "לחמניות המבורגר" כבר טופל בלחם, לא מגיע לכאן
+    return 'בשר, עוף ודגים';
+  }
+  // --- 7. מזון בסיסי ---
+  if(hasAny(n,['אורז','פסטה','ספגטי','קמח','סוכר','שמן','מלח','קפה','תה','עדשים','חומוס','שעועית','שיבולת','קוסקוס','קינואה','בורגול','גרנולה','דגני בוקר','קורנפלקס'])){
+    // "מלח" לבד -> בסיסי, אבל "חמאה עם מלח" כבר טופל בחלב
+    return 'מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר';
+  }
+  // --- 8. שימורים, רטבים ותבלינים ---
+  if(hasAny(n,['רסק','קטשופ','מיונז','רוטב','תבלין','טחינה','ריבה','דבש','שימורים','זיתים','מלפפון חמוץ','כרוב כבוש','חרדל','חומץ','סויה ','טריאקי','צ\'ילי'])){
+    return 'שימורים, רטבים ותבלינים';
+  }
+  // --- 9. קפואים ---
+  if(n.includes('קפוא')) return 'קפואים';
+  // --- 10. ניקיון וטואלטיקה ---
+  if(hasAny(n,['נייר טואלט','סבון','שמפו','אקונומיקה','נוזל כלים','מרכך','אבקת כביסה','חיתולים','מגבונים','משחת שיניים','דאודורנט','קרם','שמפו'])){
+    return 'ניקיון וטואלטיקה';
+  }
   return 'אחר';
 }
 function getCategory(name){
   if(CAT_CACHE.has(name)) return CAT_CACHE.get(name);
-  let c = getCategoryRaw(name);
+  let c=getCategoryRaw(name);
   CAT_CACHE.set(name,c);
   return c;
 }
-// מבצע - עכשיו O(1) מהמפה, לא עובר על 82k בכל פעם
 function getDealInfo(p){
-  let d = DEAL_MAP.get(String(p.barcode));
+  let d=DEAL_MAP.get(String(p.barcode));
   if(!d) return null;
-  if(d.count < 2) return null;
+  if(d.count<2) return null;
   if(d.max===d.min) return null;
   if(Number(p.price)!==d.min) return null;
   let savePct=(d.max-d.min)/d.max*100;
@@ -149,49 +197,39 @@ function renderChains(){
   document.getElementById('chains').innerHTML=html;
 }
 function renderCats(){
+  // סופר פעם אחת לכל הקטגוריות - מהיר
+  let counts={};
+  for(let p of ALL){ let cat=getCategory(p.name); counts[cat]=(counts[cat]||0)+1; }
+  let dealsCount=ALL.filter(p=>getDealInfo(p)).length;
   let html='';
   CAT_ORDER.forEach(c=>{
-    // מראה כמה מוצרים יש בכל לשונית - כדי שתראה שהיא לא ריקה
-    let count = 0;
-    if(c==='הכל') count = ALL.length;
-    else if(c==='🔥 מבצעים מכל הסניפים'){
-      // סופר מהר מהמפה - לא עובר על הכל
-      count = ALL.filter(p=>getDealInfo(p)).length;
-    } else {
-      // סופר מהר מהקאש
-      for(let p of ALL){ if(getCategory(p.name)===c){ count++; if(count>9999) break; } }
-    }
+    let count = c==='הכל' ? ALL.length : c==='🔥 מבצעים מכל הסניפים' ? dealsCount : (counts[c]||0);
     let cls=c.includes('מבצעים')?'cat-btn deals':'cat-btn';
     if(activeCat===c) cls+=' active';
     html+=`<button class="${cls}" onclick="setCat('${c}')">${c} (${count})</button>`;
   });
   document.getElementById('cats').innerHTML=html;
 }
-// === תיקון סנכרון לשוניות וחיפוש - זה מה שהיה שבור בתמונה ===
-function setChain(c){
-  activeChain=c; currentPage=1; renderChains(); applyFilter();
-}
+function setChain(c){activeChain=c;currentPage=1;renderChains();applyFilter();}
 function setCat(c){
-  activeCat=c; currentPage=1;
-  // כשנכנסים ללשונית - מנקים את החיפוש, כדי שהלשונית תראה את המידע שלה באמת
+  activeCat=c;currentPage=1;
   document.getElementById('q').value='';
   document.getElementById('suggest').style.display='none';
-  renderCats(); applyFilter();
+  renderCats();applyFilter();
 }
 function goPage(p){
   let totalPages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
   currentPage=Math.min(Math.max(1,p),totalPages);
-  render(); window.scrollTo({top:0,behavior:'smooth'});
+  render();window.scrollTo({top:0,behavior:'smooth'});
 }
 function applyFilter(){
   let q=document.getElementById('q').value.trim();
   let searching=q.length>0;
-  // אם מחפשים - הקטגוריה לא חוסמת, חוץ ממבצעים
-  let useCat = searching ? (activeCat==='🔥 מבצעים מכל הסניפים' ? activeCat : 'הכל') : activeCat;
+  let useCat=searching ? (activeCat==='🔥 מבצעים מכל הסניפים'?activeCat:'הכל') : activeCat;
   filtered=ALL.filter(p=>{
     if(activeChain!=='הכל'&&p.chain!==activeChain) return false;
     if(searching){
-      if(!matchesSearch(p.name,q) && !String(p.barcode).includes(q)) return false;
+      if(!matchesSearch(p.name,q)&&!String(p.barcode).includes(q)) return false;
       if(useCat==='🔥 מבצעים מכל הסניפים'&&!getDealInfo(p)) return false;
       return true;
     }
@@ -205,16 +243,16 @@ function applyFilter(){
       return (db?db.savePct:0)-(da?da.savePct:0);
     }
     if(searching){
-      let ra=searchRank(a.name,q), rb=searchRank(b.name,q);
+      let ra=searchRank(a.name,q),rb=searchRank(b.name,q);
       if(ra!==rb) return ra-rb;
       if(a.name.length!==b.name.length) return a.name.length-b.name.length;
       return a.name.localeCompare(b.name,'he');
     }
-    let ca=CAT_ORDER.indexOf(getCategory(a.name)), cb=CAT_ORDER.indexOf(getCategory(b.name));
+    let ca=CAT_ORDER.indexOf(getCategory(a.name)),cb=CAT_ORDER.indexOf(getCategory(b.name));
     if(ca!==cb) return ca-cb;
     return a.name.localeCompare(b.name,'he');
   });
-  currentPage=1; render();
+  currentPage=1;render();
 }
 function render(){
   let grid=document.getElementById('grid');
@@ -225,7 +263,7 @@ function render(){
   let start=(currentPage-1)*PAGE_SIZE;
   let end=Math.min(start+PAGE_SIZE,filtered.length);
   let q=document.getElementById('q').value.trim();
-  if(activeCat==='🔥 מבצעים מכל הסניפים' && !q){
+  if(activeCat==='🔥 מבצעים מכל הסניפים'&&!q){
     stats.textContent=`🔥 מציג ${start+1}-${end} מתוך ${filtered.length} מבצעים מכל הסניפים | דף ${currentPage} מתוך ${totalPages} | רשת: ${activeChain}`;
   } else if(q){
     stats.textContent=`🔍 חיפוש "${q}" - מציג ${start+1}-${end} מתוך ${filtered.length} מוצרים שמתחילים ב-"${q}" | דף ${currentPage} מתוך ${totalPages}`;
@@ -238,8 +276,8 @@ function render(){
   grid.innerHTML=show.map(p=>{
     let cat=getCategory(p.name);
     let deal=getDealInfo(p);
-    let c=chainColor(p.chain); let bg=chainBg(p.chain);
-    let badge=cat; let badgeStyle=`background:${bg};color:${c}`; let dealText='';
+    let c=chainColor(p.chain);let bg=chainBg(p.chain);
+    let badge=cat;let badgeStyle=`background:${bg};color:${c}`;let dealText='';
     if(activeCat==='🔥 מבצעים מכל הסניפים'&&deal){badge=`🔥 מבצע - חוסך ${deal.savePct.toFixed(0)}%`;badgeStyle=`background:#ff9800;color:#fff`;dealText=`<span class="price-old">₪${deal.max.toFixed(2)}</span>`;}
     return `<div class="card" style="border-top-color:${c}">
       <span class="badge" style="${badgeStyle}">${badge}</span>
@@ -253,45 +291,40 @@ function render(){
   let html='';
   html+=`<button onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹ הקודם</button>`;
   html+=`<span>דף ${currentPage} מתוך ${totalPages} • סה"כ ${filtered.length} מוצרים • 50 בכל דף</span>`;
-  let from=Math.max(1,currentPage-2), to=Math.min(totalPages,currentPage+2);
+  let from=Math.max(1,currentPage-2),to=Math.min(totalPages,currentPage+2);
   for(let i=from;i<=to;i++){html+=`<button class="${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;}
   html+=`<button onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>הבא ›</button>`;
   pagesEl.innerHTML=totalPages>1?html:'';
 }
-let suggestIndex=-1, suggestList=[];
+let suggestIndex=-1,suggestList=[];
 function updateSuggest(){
   let input=document.getElementById('q');
   let box=document.getElementById('suggest');
   let q=input.value.trim();
   if(q.length<2){box.style.display='none';return;}
-  let qLow=q.toLowerCase();
-  // מחפש רק ברשימת שמות ייחודיים - מהיר פי 100
   let list=NAME_INDEX.filter(p=>matchesSearch(p.name,q)).slice(0,10);
-  suggestList=list; suggestIndex=-1;
+  suggestList=list;suggestIndex=-1;
   if(list.length===0){box.style.display='none';return;}
   let totalCount=NAME_INDEX.filter(p=>matchesSearch(p.name,q)).length;
-  box.innerHTML=`<div class="suggest-head">נמצאו ${totalCount} מוצרים שמתחילים ב-"${escapeHtml(q)}" - בחר מוצר:</div>` + list.map((p,i)=>{
+  box.innerHTML=`<div class="suggest-head">נמצאו ${totalCount} מוצרים שמתחילים ב-"${escapeHtml(q)}" - בחר מוצר:</div>`+list.map((p,i)=>{
     let cat=getCategory(p.name);
     return `<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p.name)}</span><small>${escapeHtml(cat)} • ₪${Number(p.price).toFixed(2)}</small></div>`;
   }).join('');
   box.style.display='block';
 }
 function pickSuggest(i){
-  let p=suggestList[i]; if(!p) return;
+  let p=suggestList[i];if(!p)return;
   document.getElementById('q').value=p.name;
   document.getElementById('suggest').style.display='none';
-  activeCat='הכל'; renderCats(); applyFilter();
+  activeCat='הכל';renderCats();applyFilter();
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 function doSearch(){document.getElementById('suggest').style.display='none';applyFilter();}
 let qInput=document.getElementById('q');
 qInput.addEventListener('input',()=>{
   let q=qInput.value.trim();
-  // כשמתחילים לחפש - הלשונית חוזרת ל"הכל" כדי שהחיפוש יראה את כל המוצרים
-  if(q.length>0 && activeCat!=='🔥 מבצעים מכל הסניפים' && activeCat!=='הכל'){
-    activeCat='הכל'; renderCats();
-  }
-  updateSuggest(); applyFilter();
+  if(q.length>0&&activeCat!=='🔥 מבצעים מכל הסניפים'&&activeCat!=='הכל'){activeCat='הכל';renderCats();}
+  updateSuggest();applyFilter();
 });
 qInput.addEventListener('keydown',(e)=>{
   let box=document.getElementById('suggest');
@@ -302,29 +335,25 @@ qInput.addEventListener('keydown',(e)=>{
 });
 function highlightSuggest(){document.querySelectorAll('.suggest-item').forEach((el,i)=>{el.classList.toggle('sel',i===suggestIndex);});}
 document.addEventListener('click',(e)=>{if(!e.target.closest('.search-wrap')) document.getElementById('suggest').style.display='none';});
-
 fetch('products.json')
   .then(r=>r.json())
   .then(data=>{
     let raw=Array.isArray(data)?data:(data.products||[]);
     let seen=new Set();
     ALL=raw.filter(p=>{let key=String(p.barcode)+'|'+p.chain+'|'+String(p.store_id);if(seen.has(key))return false;seen.add(key);return true;});
-    // === בנייה חד פעמית של כל המפות - זה מה שמאיץ את האתר ===
-    CAT_CACHE.clear(); DEAL_MAP.clear();
+    CAT_CACHE.clear();DEAL_MAP.clear();
     let priceMap=new Map();
     for(let p of ALL){
       getCategory(p.name);
-      let b=String(p.barcode);
-      let pr=Number(p.price);
+      let b=String(p.barcode);let pr=Number(p.price);
       if(!priceMap.has(b)) priceMap.set(b,{max:pr,min:pr,count:1});
-      else { let d=priceMap.get(b); d.max=Math.max(d.max,pr); d.min=Math.min(d.min,pr); d.count++; }
+      else{let d=priceMap.get(b);d.max=Math.max(d.max,pr);d.min=Math.min(d.min,pr);d.count++;}
     }
     DEAL_MAP=priceMap;
-    // אינדקס שמות ייחודיים להשלמה
-    let nameSeen=new Set(); NAME_INDEX=[];
-    for(let p of ALL){ if(!nameSeen.has(p.name)){ nameSeen.add(p.name); NAME_INDEX.push(p); } }
+    let nameSeen=new Set();NAME_INDEX=[];
+    for(let p of ALL){if(!nameSeen.has(p.name)){nameSeen.add(p.name);NAME_INDEX.push(p);}}
     NAME_INDEX.sort((a,b)=>a.name.localeCompare(b.name,'he'));
-    renderChains(); renderCats(); applyFilter();
+    renderChains();renderCats();applyFilter();
   })
   .catch(e=>{document.getElementById('stats').textContent='שגיאה בטעינת products.json - בדוק שהקובץ קיים ב-GitHub';});
 </script>
