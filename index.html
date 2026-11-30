@@ -15,11 +15,11 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 .search-box input{flex:1;padding:13px 14px;border:1.5px solid #ddd;border-radius:10px;font-size:17px}
 .search-box input:focus{border-color:#111;outline:none}
 .search-box button{padding:12px 20px;border:0;background:#111;color:#fff;border-radius:10px;font-size:15px;cursor:pointer}
-.suggest{position:absolute;top:100%;right:0;left:0;background:#fff;border:1px solid #ddd;border-top:0;border-radius:0 0 12px 12px;box-shadow:0 8px 20px rgba(0,0,0,.12);z-index:50;max-height:340px;overflow-y:auto;display:none}
+.suggest{position:absolute;top:100%;right:0;left:0;background:#fff;border:1px solid #ddd;border-top:0;border-radius:0 0 12px 12px;box-shadow:0 8px 20px rgba(0,0,0,.12);z-index:50;max-height:60vh;overflow-y:auto;display:none}
 .suggest-item{padding:11px 14px;cursor:pointer;font-size:15.5px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .suggest-item:hover,.suggest-item.sel{background:#f0f2f5}
 .suggest-item small{color:#888;white-space:nowrap;font-size:12.5px}
-.suggest-head{padding:8px 14px;font-size:12.5px;color:#888;background:#fafafa;border-bottom:1px solid #eee}
+.suggest-head{padding:10px 14px;font-size:13px;color:#111;background:#fafafa;border-bottom:1px solid #eee;font-weight:600;position:sticky;top:0;z-index:1}
 .chains{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chain-btn{padding:8px 13px;border:1px solid #ddd;background:#fff;border-radius:999px;cursor:pointer;font-size:13.5px}
 .chain-btn.active{background:#111;color:#fff;border-color:#111}
@@ -54,7 +54,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
   <p>השוואת מחירים - סניפים וקטגוריות | מתעדכן כל בוקר</p>
   <div class="search-wrap">
     <div class="search-box">
-      <input id="q" placeholder="חפש מוצר... כתוב לחם, חלב, עוף - ותבחר מהרשימה" autocomplete="off">
+      <input id="q" placeholder="חפש מוצר... כתוב חלב, לחם, עוף - ותראה את כל המוצרים" autocomplete="off">
       <button onclick="doSearch()">חיפוש</button>
     </div>
     <div class="suggest" id="suggest"></div>
@@ -66,7 +66,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v7.9 | המידע מסופק מאתר פרייסז - israeli_prices</div>
+<div class="footer">PriceCheck v8.0 | המידע מסופק מאתר פרייסז - israeli_prices</div>
 
 <script>
 let ALL = [];
@@ -89,17 +89,12 @@ function chainColor(chain){
 }
 function chainBg(chain){ return chainColor(chain)+'22'; }
 
-// === v7.9: חיפוש - רק מה שמתחיל במה שכתבת, מכל המוצרים ===
+// === v8.0: חיפוש - רק מתחיל במה שכתבת, מכל המוצרים ===
 function matchesSearch(name,q){
   let n=(name||'').toLowerCase().trim();
   q=q.toLowerCase().trim();
   if(!q) return true;
-  // תיקון באג 1: רק תחילת השם. לא מילה באמצע.
-  // "חלב" -> "חלב 3%" כן, "פסק זמן חלב" לא, "יוגורט חלבון" לא
   return n.startsWith(q);
-}
-function searchRank(name,q){
-  return 0; // הכל כבר מתחיל ב-q, ממיינים לפי אורך
 }
 function hasAny(name, words){ let n=name.toLowerCase(); return words.some(w=>n.includes(w)); }
 
@@ -110,7 +105,6 @@ function getCategoryRaw(name){
     if(n.includes('סויה') && n.includes('חלב')) return 'חלב, ביצים ותחליפים';
     return 'קפואים';
   }
-  // לחם קודם - לחמניות המבורגר = לחם, לא בשר
   if(hasAny(n,['לחמניות','לחמניה','לחם','פיתה','פיתות','חלה','חלות','בייגל','טורטיה','לאפה','ג\'בטה','גבטה','קרואסון','בורקס','מאפה','עוגה','עוגת','עוגיות','רוגלך','פוקאצ\'ה','באגט'])){
     return 'לחם, מאפים ודגנים';
   }
@@ -200,7 +194,6 @@ function applyFilter(){
   filtered=ALL.filter(p=>{
     if(activeChain!=='הכל'&&p.chain!==activeChain) return false;
     if(searching){
-      // חיפוש - רק מתחיל ב-q, או ברקוד
       if(!matchesSearch(p.name,q)&&!String(p.barcode).includes(q)) return false;
       if(useCat==='🔥 מבצעים מכל הסניפים'&&!getDealInfo(p)) return false;
       return true;
@@ -249,7 +242,6 @@ function render(){
     let c=chainColor(p.chain);let bg=chainBg(p.chain);
     let badge=cat;let badgeStyle=`background:${bg};color:${c}`;let dealText='';
     if(activeCat==='🔥 מבצעים מכל הסניפים'&&deal){badge=`🔥 מבצע - חוסך ${deal.savePct.toFixed(0)}%`;badgeStyle=`background:#ff9800;color:#fff`;dealText=`<span class="price-old">₪${deal.max.toFixed(2)}</span>`;}
-    // === תיקון באג 2: רק שם הרשת, בלי סניף 001 - בכל החלונות ===
     return `<div class="card" style="border-top-color:${c}">
       <span class="badge" style="${badgeStyle}">${badge}</span>
       <h3>${escapeHtml(p.name)}</h3>
@@ -267,24 +259,28 @@ function render(){
   html+=`<button onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>הבא ›</button>`;
   pagesEl.innerHTML=totalPages>1?html:'';
 }
+
+// === v8.0: השלמה - כל המוצרים, בלי חיתוך ל-10 ===
 let suggestIndex=-1,suggestList=[];
 function updateSuggest(){
   let input=document.getElementById('q');
   let box=document.getElementById('suggest');
   let q=input.value.trim();
   if(q.length<2){box.style.display='none';return;}
-  // תיקון באג 1: משלים רק ממוצרים שמתחילים ב-q, מכל רשימת המוצרים
   let qLow=q.toLowerCase();
+  // סורק את כל המוצרים - NAME_INDEX מכיל את כל השמות הייחודיים מכל המוצרים
   let matched=NAME_INDEX.filter(p=>p.name.toLowerCase().trim().startsWith(qLow));
   // מיון: קצר קודם, אחר כך א-ב - כדי ש"חלב" יופיע לפני "חלב 3% תנובה"
   matched.sort((a,b)=>{ if(a.name.length!==b.name.length) return a.name.length-b.name.length; return a.name.localeCompare(b.name,'he'); });
-  let list=matched.slice(0,10);
-  suggestList=list;suggestIndex=-1;
-  if(list.length===0){box.style.display='none';return;}
-  box.innerHTML=`<div class="suggest-head">נמצאו ${matched.length} מוצרים שמתחילים ב-"${escapeHtml(q)}" - בחר מוצר:</div>`+list.map((p,i)=>{
+  // תיקון: לא חותכים ל-10 יותר - מראים את כל הרשימה
+  suggestList=matched; suggestIndex=-1;
+  if(matched.length===0){box.style.display='none';return;}
+  // בונים את כל הרשימה - עם גלילה, לא חתוך
+  let itemsHtml = matched.map((p,i)=>{
     let cat=getCategory(p.name);
     return `<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p.name)}</span><small>${escapeHtml(cat)} • ₪${Number(p.price).toFixed(2)}</small></div>`;
   }).join('');
+  box.innerHTML=`<div class="suggest-head">נמצאו ${matched.length} מוצרים שמתחילים ב-"${escapeHtml(q)}" - גלול למטה לראות את כולם, בחר מוצר:</div>` + itemsHtml;
   box.style.display='block';
 }
 function pickSuggest(i){
@@ -308,7 +304,11 @@ qInput.addEventListener('keydown',(e)=>{
   else if(e.key==='Enter'){if(suggestIndex>=0&&suggestList[suggestIndex]){pickSuggest(suggestIndex);}else{doSearch();}}
   else if(e.key==='Escape'){box.style.display='none';}
 });
-function highlightSuggest(){document.querySelectorAll('.suggest-item').forEach((el,i)=>{el.classList.toggle('sel',i===suggestIndex);});}
+function highlightSuggest(){
+  document.querySelectorAll('.suggest-item').forEach((el,i)=>{el.classList.toggle('sel',i===suggestIndex);});
+  let sel=document.querySelector('.suggest-item.sel');
+  if(sel) sel.scrollIntoView({block:'nearest'});
+}
 document.addEventListener('click',(e)=>{if(!e.target.closest('.search-wrap')) document.getElementById('suggest').style.display='none';});
 fetch('products.json')
   .then(r=>r.json())
