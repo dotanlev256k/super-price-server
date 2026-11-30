@@ -58,11 +58,11 @@ header{background:#000;color:#fff;text-align:center;padding:16px 12px;cursor:poi
 <div id="loadMoreWrap" style="text-align:center"></div>
 <script>
 // ============================================================
-// SUPER PRICE - v6.5 - תואם ל-server.js החדש + collector.py החדש
-// 1. חיפוש "חלב" = כל החלב מכל הסניפים - שואל שרת limit=100000
-// 2. אין חלון כחול, אין שם דומה - רק שורת השוואה באותו ברקוד
-// 3. פיענוח: בלי כפילויות - "חלב חלב", "5% - 5%"
-// 4. בלי הוראות באותיות קטנות - רק כרטיס נקי
+// SUPER PRICE - v6.6 - שינויים מינימליים למצב GitHub
+// 1. FIRST_LOAD 100000 - טוען הכל בבת אחת, ספירות נכונות מההתחלה
+// 2. cache v66 - מנקה cache ישן שלפני ה-upload ל-GitHub
+// 3. רשת עם 0 מוצרים לא disabled - רק עמומה, אפשר ללחוץ
+// 4. count מציג "נתונים מ-GitHub"
 // ============================================================
 const BARCODE_NAMES = {};
 const TRUNCATED = { "אורגנ": "אורגניות", "אורגני": "אורגניות", "אומגנ": "אומגה 3", "אומגה": "אומגה 3", "חופש": "חופש", "פטוצ": "פטוצ'יני", "פטוציני": "פטוצ'יני", "מגולגול": "מגולגל", "ביצי": "ביצים", "אטרי": "אטריות" };
@@ -343,7 +343,8 @@ function getCommonPrice(prices){
 }
 const state = { view:"home", chain:"הכל", search:"", sort:"name", page:1, category:"הכל", visibleCount:50 };
 const PAGE_SIZE = 300;
-const FIRST_LOAD = 2000;
+// שינוי 1: טוען הכל בבת אחת
+const FIRST_LOAD = 100000;
 let cacheProducts=[];
 let allGroupedCache = [];
 let isLoadingMore = false;
@@ -473,9 +474,9 @@ function renderChainTabs(){
   CHAINS.forEach(c=>{
     const n = new Set(baseList.filter(p=>p.chain===c).map(p=>p.barcode)).size;
     const m = meta(c);
+    // שינוי 3: לא disabled - רק עמום, אפשר ללחוץ ולראות הודעה
     const style = n===0 ? "opacity:.45" : "";
-    const disabled = n===0 ? "disabled" : "";
-    html+=`<button class="${state.chain===c?"active":""}" onclick="setChain('${c}')" style="${style}" ${disabled}><span class="chain-logo" style="background:${m.bg}">${m.letter}</span> ${c} (${n})</button>`;
+    html+=`<button class="${state.chain===c?"active":""}" onclick="setChain('${c}')" style="${style}"><span class="chain-logo" style="background:${m.bg}">${m.letter}</span> ${c} (${n})</button>`;
   });
   document.getElementById("chainTabs").innerHTML=html;
 }
@@ -586,8 +587,11 @@ async function loadAll(){
   try{
     let old = localStorage.getItem("superprice_cache_v63");
     if(old){ localStorage.removeItem("superprice_cache_v63"); localStorage.removeItem("superprice_cache_time_v63"); }
-    let cached = localStorage.getItem("superprice_cache_v65");
-    let cachedTime = localStorage.getItem("superprice_cache_time_v65");
+    // שינוי 2: v65 -> v66 + ניקוי v65 הישן
+    let old65 = localStorage.getItem("superprice_cache_v65");
+    if(old65){ localStorage.removeItem("superprice_cache_v65"); localStorage.removeItem("superprice_cache_time_v65"); }
+    let cached = localStorage.getItem("superprice_cache_v66");
+    let cachedTime = localStorage.getItem("superprice_cache_time_v66");
     if(cached && cachedTime && (Date.now() - parseInt(cachedTime) < 1000*60*30)){
       let parsed = JSON.parse(cached);
       if(parsed && parsed.length > 0){
@@ -606,7 +610,7 @@ async function loadAll(){
     buildGroupedCache();
     state.chain="הכל"; state.category="הכל"; state.search=""; state.view="home"; state.page=1; state.visibleCount=50;
     renderCatBar(); renderChainTabs(); render();
-    try{ localStorage.setItem("superprice_cache_v65", JSON.stringify(cacheProducts.slice(0,5000))); localStorage.setItem("superprice_cache_time_v65", String(Date.now())); }catch(e){}
+    try{ localStorage.setItem("superprice_cache_v66", JSON.stringify(cacheProducts.slice(0,5000))); localStorage.setItem("superprice_cache_time_v66", String(Date.now())); }catch(e){}
     loadRestInBackground();
   }catch(e){
     document.getElementById("content").innerHTML = `<div class="empty">לא הצלחנו לטעון<br><button onclick="location.reload()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">🔄 רענן</button></div>`;
@@ -622,7 +626,7 @@ async function loadRestInBackground(){
       cacheProducts = all;
       buildGroupedCache();
       if(!state.search){ renderCatBar(); renderChainTabs(); render(); }
-      try{ localStorage.setItem("superprice_cache_v65", JSON.stringify(cacheProducts.slice(0,5000))); localStorage.setItem("superprice_cache_time_v65", String(Date.now())); }catch(e){}
+      try{ localStorage.setItem("superprice_cache_v66", JSON.stringify(cacheProducts.slice(0,5000))); localStorage.setItem("superprice_cache_time_v66", String(Date.now())); }catch(e){}
     }
   }catch(e){}
   isLoadingMore = false;
@@ -695,8 +699,9 @@ function render(){
   if(state.view==="home"||state.view==="search"){
     const {filtered, groups} = filterAndGroup();
     const {pageItems, totalPages, start} = getPage(groups);
-    if(state.view==="search") countEl.textContent=`"${state.search}" - ${groups.length} מוצרים - כל הסניפים`;
-    else countEl.textContent=`${groups.length} מוצרים - ${state.chain!=="הכל"?state.chain:"כל הסניפים"} - ${state.category!=="הכל"?state.category:"כל הקטגוריות"}`;
+    // שינוי 4: מציג מאיפה הנתונים
+    if(state.view==="search") countEl.textContent=`"${state.search}" - ${groups.length} מוצרים • נתונים מ-GitHub - כל הסניפים`;
+    else countEl.textContent=`${groups.length} מוצרים • נתונים מ-GitHub - ${state.chain!=="הכל"?state.chain:"כל הסניפים"} - ${state.category!=="הכל"?state.category:"כל הקטגוריות"}`;
     if(groups.length===0){ content.innerHTML=`<div class="empty">לא נמצא כלום עבור "${state.search}"<br><button onclick="clearAll()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">✖ נקה</button></div>`; document.getElementById("loadMoreWrap").innerHTML=""; renderPagination(1,0); return; }
     let html="";
     if(state.view==="home") html+=`<div style="max-width:1200px;margin:0 auto;padding:0 12px"><h2 style="font-size:20px">🏆 הכי זול לפי ברקוד</h2></div>`;
@@ -713,8 +718,8 @@ function render(){
     const {groups} = filterAndGroup();
     const {pageItems, totalPages, start} = getPage(groups);
     const m = meta(state.chain);
-    countEl.textContent=`${groups.length} מוצרים - ${state.chain!=="הכל"?state.chain:"כל הסניפים"}`;
-    if(groups.length===0){ content.innerHTML=`<div class="empty">אין מוצרים</div>`; document.getElementById("loadMoreWrap").innerHTML=""; renderPagination(1,0); return; }
+    countEl.textContent=`${groups.length} מוצרים • נתונים מ-GitHub - ${state.chain!=="הכל"?state.chain:"כל הסניפים"}`;
+    if(groups.length===0){ content.innerHTML=`<div class="empty">אין מוצרים${state.chain!=="הכל" ? " ב-"+state.chain+" - יתעדכן בעדכון הבא" : ""}</div>`; document.getElementById("loadMoreWrap").innerHTML=""; renderPagination(1,0); return; }
     let headerHtml = "";
     if(state.chain!=="הכל"){
       headerHtml = `<div style="max-width:1200px;margin:0 auto;padding:0 12px"><div style="background:${m.bg};color:#fff;padding:14px 16px;border-radius:12px;display:flex;align-items:center;gap:12px"><span style="width:42px;height:42px;background:#fff;color:${m.bg};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900">${m.letter}</span><div><div style="font-size:20px;font-weight:900">${state.chain}</div></div><span style="margin-right:auto;font-size:28px">🛒</span></div></div>`;
@@ -729,7 +734,7 @@ function render(){
   if(state.view==="promos"){
     const {list:promos, type} = getPromos();
     const {pageItems, totalPages, start} = getPage(promos);
-    countEl.textContent=`${promos.length} מבצעים`;
+    countEl.textContent=`${promos.length} מבצעים • נתונים מ-GitHub`;
     if(promos.length===0){ content.innerHTML=`<div class="empty">אין מוצרים</div>`; document.getElementById("loadMoreWrap").innerHTML=""; renderPagination(1,0); return; }
     content.innerHTML = `<div class="section"><div class="grid" id="gridEl"></div></div>`;
     currentGridItems = pageItems;
