@@ -37,8 +37,11 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 .card .price-old{font-size:13px;color:#999;text-decoration:line-through;margin-right:6px}
 .card .meta{font-size:13px;color:#666;margin-top:5px}
 .card .store{font-size:13px;color:#333;background:#f6f7f9;padding:8px 10px;border-radius:9px;margin-top:10px;line-height:1.5}
+.card .unit{font-size:13px;background:#fff8e1;border:1px solid #ffe082;padding:7px 10px;border-radius:8px;margin-top:8px;color:#5d4037;line-height:1.5}
+.card .unit b{color:#e65100}
 .card .badge{font-size:12px;padding:4px 9px;border-radius:999px;display:inline-block;font-weight:600}
 .card .badge.deal{background:#ff9800;color:#fff}
+.card .badge.perkg{background:#ff9800;color:#fff}
 .pages{display:flex;gap:8px;justify-content:center;align-items:center;margin:20px 0;flex-wrap:wrap}
 .pages button{padding:10px 16px;border:1px solid #ddd;background:#fff;border-radius:999px;cursor:pointer;font-size:14px}
 .pages button.active{background:#111;color:#fff;border-color:#111}
@@ -66,7 +69,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v8.0 | המידע מסופק מאתר פרייסז - israeli_prices</div>
+<div class="footer">PriceCheck v8.1 | המידע מסופק מאתר פרייסז - israeli_prices</div>
 
 <script>
 let ALL = [];
@@ -89,7 +92,6 @@ function chainColor(chain){
 }
 function chainBg(chain){ return chainColor(chain)+'22'; }
 
-// === v8.0: חיפוש - רק מתחיל במה שכתבת, מכל המוצרים ===
 function matchesSearch(name,q){
   let n=(name||'').toLowerCase().trim();
   q=q.toLowerCase().trim();
@@ -98,8 +100,71 @@ function matchesSearch(name,q){
 }
 function hasAny(name, words){ let n=name.toLowerCase(); return words.some(w=>n.includes(w)); }
 
+// === v8.1: חילוץ משקל / נפח מהשם + חישוב מחיר ליחידה ===
+function parseUnit(name, price){
+  let n = (name||'').toLowerCase();
+  // אם השם כבר אומר שזה מחיר לק"ג / ל-100 גרם - המחיר עצמו הוא המחיר ליחידה
+  let isPerKg = n.includes('לק"ג') || n.includes('לקג') || n.includes('מחיר לקילו') || n.includes('ל-100 גרם') || n.includes('ל100 גרם') || n.includes('במשקל');
+  // חיפוש: 250 גרם, 1 ק"ג, 500 מ"ל, 1.5 ליטר, 12 יחידות
+  let m = n.match(/(\d+(?:[.,]\d+)?)\s*(ק"ג|קג|קילו|קילוגרם|גרם|ג'|גר\b|מ"ל|מל|מיליליטר|ליטר|ל'|יח'|יחידות|יחידה|פרוסות|יח)/);
+  if(!m) {
+    if(isPerKg) return { label:'מחיר לק"ג / ל-100 גרם', perKg: price, isPerKg:true };
+    return null;
+  }
+  let val = parseFloat(m[1].replace(',','.'));
+  let unit = m[2];
+  if(!val || val<=0) return null;
+  if(unit==='ק"ג'||unit==='קג'||unit==='קילו'||unit==='קילוגרם'){
+    return { label: val + ' ק"ג', grams: val*1000, perKg: price/val, per100: price/val/10, isPerKg:isPerKg };
+  }
+  if(unit==='גרם'||unit==="ג'"||unit==='גר'){
+    return { label: val + ' גרם', grams: val, perKg: price/val*1000, per100: price/val*100, isPerKg:isPerKg };
+  }
+  if(unit==='מ"ל'||unit==='מל'||unit==='מיליליטר'){
+    return { label: val + ' מ"ל', ml: val, perLiter: price/val*1000, isPerKg:isPerKg };
+  }
+  if(unit==='ליטר'||unit==="ל'"){
+    return { label: val + ' ליטר', ml: val*1000, perLiter: price/val, isPerKg:isPerKg };
+  }
+  if(unit==='יח\''||unit==='יחידות'||unit==='יחידה'||unit==='יח'||unit==='פרוסות'){
+    return { label: val + ' יחידות', units: val, perUnit: price/val, isPerKg:isPerKg };
+  }
+  return null;
+}
+function unitHtml(p){
+  let u = parseUnit(p.name, Number(p.price));
+  if(!u) return '';
+  // מקרה בייבי מוצרלה: מחיר לק"ג - מסבירים שזה לא מחיר למוצר
+  if(u.isPerKg && !u.grams && !u.ml){
+    return `<div class="unit">⚖️ <b>מחיר לק"ג / ל-100 גרם</b> - זה לא מחיר לחתיכה אחת</div>`;
+  }
+  if(u.grams){
+    let per100 = u.per100.toFixed(2);
+    let perKg = u.perKg.toFixed(2);
+    // אם המחיר עצמו הוא לק"ג (במשקל), מציגים אחרת
+    if(u.isPerKg) return `<div class="unit">⚖️ במשקל • <b>₪${perKg} לק"ג</b> • ₪${per100} ל-100 גרם</div>`;
+    return `<div class="unit">⚖️ ${u.label} • <b>₪${per100} ל-100 גרם</b> • ₪${perKg} לק"ג</div>`;
+  }
+  if(u.ml){
+    return `<div class="unit">⚖️ ${u.label} • <b>₪${u.perLiter.toFixed(2)} לליטר</b></div>`;
+  }
+  if(u.units){
+    return `<div class="unit">⚖️ ${u.label} • <b>₪${u.perUnit.toFixed(2)} ליחידה</b></div>`;
+  }
+  return '';
+}
+
+// === v8.1: פירות וירקות - רק טריים באמת, לא מעובדים ===
+const PROCESSED_WORDS = ['חמוץ','חמוצים','כבוש','כבושים','רסק','רוטב','רטבים','שימורים','משומר','מיובש','מיובשים','מיץ','נקטר','ריבה','ריבות','קפוא','קפואים','מטוגן','מטוגנים','ממרח','צ\'יפס','חטיף','אבקה','מרוכז','מיובש','משקה','סלט','מבושל','משומר','קטשופ','מיונז','חרדל','חומץ'];
+const PRODUCE_WORDS = ['עגבניות שרי','עגבניה','מלפפון','תפוחי אדמה','תפוח אדמה','בצל','גזר','בננה','תפוח','אבוקדו','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','כרובית','ברוקולי','פטריות','שום','מנגו','אפרסק','נקטרינה','שזיף','אגס','קיווי','אננס','מלון','אבטיח','רימון','תות','דובדבן','סלרי','פטרוזיליה','כוסברה','שמיר','נענע','רוקט','תרד','קייל','בטטה','תירס','אפונה','שעועית ירוקה','לפת','צנון','צנונית','ג\'ינג\'ר','כורכום','פלפל חריף','עירית','בזיליקום'];
+
 function getCategoryRaw(name){
   let n = (name||'').toLowerCase().trim();
+  let isProcessed = hasAny(n, PROCESSED_WORDS);
+  // שתייה קודם - מיץ תפוח זה לא פרי
+  if(hasAny(n,['מיץ','מים מינרליים','מי עדן','נביעות','עין גדי','קולה','סודה','בירה','יין','משקה','קפה קר','אייס קפה','מוגז','נקטר'])){
+    return 'שתייה';
+  }
   if(hasAny(n,['צמחוני','טבעוני','סויה','סייטן','טופו']) && hasAny(n,['שניצל','המבורגר','נקניק','קבב','בשר'])){
     if(n.includes('טופו')||n.includes('סייטן')) return 'מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר';
     if(n.includes('סויה') && n.includes('חלב')) return 'חלב, ביצים ותחליפים';
@@ -108,9 +173,6 @@ function getCategoryRaw(name){
   if(hasAny(n,['לחמניות','לחמניה','לחם','פיתה','פיתות','חלה','חלות','בייגל','טורטיה','לאפה','ג\'בטה','גבטה','קרואסון','בורקס','מאפה','עוגה','עוגת','עוגיות','רוגלך','פוקאצ\'ה','באגט'])){
     return 'לחם, מאפים ודגנים';
   }
-  if(hasAny(n,['מיץ','מים מינרליים','מי עדן','נביעות','עין גדי','קולה','סודה','בירה','יין','משקה','קפה קר','אייס קפה','מוגז'])){
-    return 'שתייה';
-  }
   if(hasAny(n,['פסק זמן','שוקולד','חטיף','במבה','ביסלי','ממתק','סוכריות','מסטיק','וופל','פופקורן','גלידה','פרינגלס','דוריטוס','ציטוס','קינדר','טוויקס','סניקרס','מארס','קליק','מקופלת'])){
     return 'חטיפים וממתקים';
   }
@@ -118,8 +180,15 @@ function getCategoryRaw(name){
     if(n.includes('חלבון') && !n.includes('יוגורט') && !n.includes('חלב') && !n.includes('גבינה')) return 'אחר';
     return 'חלב, ביצים ותחליפים';
   }
-  if(hasAny(n,['עגבניות שרי','עגבניה','מלפפון','תפוחי אדמה','תפוח אדמה','בצל','גזר','בננה','תפוח','אבוקדו','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','כרובית','ברוקולי','פטריות','שום'])){
-    if(n.includes('רסק')||n.includes('רוטב')||n.includes('שימורים')) return 'שימורים, רטבים ותבלינים';
+  // פירות וירקות - רק אם לא מעובד
+  if(hasAny(n, PRODUCE_WORDS)){
+    if(isProcessed){
+      // מעובד - לא פרי טרי
+      if(n.includes('רסק')||n.includes('רוטב')||n.includes('קטשופ')||n.includes('שימורים')||n.includes('חמוץ')||n.includes('כבוש')||n.includes('ממרח')||n.includes('ריבה')) return 'שימורים, רטבים ותבלינים';
+      if(n.includes('קפוא')) return 'קפואים';
+      if(n.includes('מיובש')||n.includes('צ\'יפס')||n.includes('חטיף')) return 'חטיפים וממתקים';
+      return 'שימורים, רטבים ותבלינים';
+    }
     return 'פירות וירקות';
   }
   if(hasAny(n,['עוף','בשר','שניצל','הודו','סלמון','טונה','בקר','כבש','נקניק','פסטרמה','המבורגר','פרגית','שווארמה','קבב','חזה עוף','כנפיים','שוקיים','סטייק','אנטריקוט','סינטה','דג ','דניס','לברק','מושט','קרפיון'])){
@@ -242,11 +311,13 @@ function render(){
     let c=chainColor(p.chain);let bg=chainBg(p.chain);
     let badge=cat;let badgeStyle=`background:${bg};color:${c}`;let dealText='';
     if(activeCat==='🔥 מבצעים מכל הסניפים'&&deal){badge=`🔥 מבצע - חוסך ${deal.savePct.toFixed(0)}%`;badgeStyle=`background:#ff9800;color:#fff`;dealText=`<span class="price-old">₪${deal.max.toFixed(2)}</span>`;}
+    // סדר במידע: רק שם רשת, בלי סניף 001
     return `<div class="card" style="border-top-color:${c}">
       <span class="badge" style="${badgeStyle}">${badge}</span>
       <h3>${escapeHtml(p.name)}</h3>
       <div class="cat">${cat} • ברקוד: ${p.barcode}</div>
       <div class="price">${dealText}₪${Number(p.price).toFixed(2)}</div>
+      ${unitHtml(p)}
       <div class="meta" style="color:${c};font-weight:600">${escapeHtml(p.chain)} • עודכן: ${p.updated||''}</div>
       <div class="store" style="background:${bg}">📍 <b style="color:${c}">${escapeHtml(p.chain)}</b><br>קטגוריה: ${cat}${deal?` | הכי יקר ברשתות אחרות: ₪${deal.max.toFixed(2)} | חוסך ₪${deal.saveShekel.toFixed(2)}`:''}</div>
     </div>`;
@@ -259,8 +330,6 @@ function render(){
   html+=`<button onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>הבא ›</button>`;
   pagesEl.innerHTML=totalPages>1?html:'';
 }
-
-// === v8.0: השלמה - כל המוצרים, בלי חיתוך ל-10 ===
 let suggestIndex=-1,suggestList=[];
 function updateSuggest(){
   let input=document.getElementById('q');
@@ -268,17 +337,15 @@ function updateSuggest(){
   let q=input.value.trim();
   if(q.length<2){box.style.display='none';return;}
   let qLow=q.toLowerCase();
-  // סורק את כל המוצרים - NAME_INDEX מכיל את כל השמות הייחודיים מכל המוצרים
   let matched=NAME_INDEX.filter(p=>p.name.toLowerCase().trim().startsWith(qLow));
-  // מיון: קצר קודם, אחר כך א-ב - כדי ש"חלב" יופיע לפני "חלב 3% תנובה"
   matched.sort((a,b)=>{ if(a.name.length!==b.name.length) return a.name.length-b.name.length; return a.name.localeCompare(b.name,'he'); });
-  // תיקון: לא חותכים ל-10 יותר - מראים את כל הרשימה
   suggestList=matched; suggestIndex=-1;
   if(matched.length===0){box.style.display='none';return;}
-  // בונים את כל הרשימה - עם גלילה, לא חתוך
   let itemsHtml = matched.map((p,i)=>{
     let cat=getCategory(p.name);
-    return `<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p.name)}</span><small>${escapeHtml(cat)} • ₪${Number(p.price).toFixed(2)}</small></div>`;
+    let u = parseUnit(p.name, Number(p.price));
+    let unitTxt = u && u.grams ? ` • ${u.label} • ₪${u.per100.toFixed(2)} ל-100 גרם` : (u && u.ml ? ` • ${u.label} • ₪${u.perLiter.toFixed(2)} לליטר` : '');
+    return `<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p.name)}</span><small>${escapeHtml(cat)} • ₪${Number(p.price).toFixed(2)}${unitTxt}</small></div>`;
   }).join('');
   box.innerHTML=`<div class="suggest-head">נמצאו ${matched.length} מוצרים שמתחילים ב-"${escapeHtml(q)}" - גלול למטה לראות את כולם, בחר מוצר:</div>` + itemsHtml;
   box.style.display='block';
