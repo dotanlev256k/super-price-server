@@ -37,10 +37,9 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 .card .price-old{font-size:13px;color:#999;text-decoration:line-through;margin-right:6px}
 .card .meta{font-size:13px;color:#666;margin-top:5px}
 .card .store{font-size:13px;color:#333;background:#f6f7f9;padding:8px 10px;border-radius:9px;margin-top:10px;line-height:1.5}
-.card .unit{font-size:13px;background:#fff8e1;border:1px solid #ffe082;padding:8px 10px;border-radius:8px;margin-top:8px;color:#5d4037;line-height:1.6}
-.card .unit b{color:#e65100}
+.card .unit{font-size:13px;background:#f0f4ff;border:1px solid #d6e0ff;padding:7px 10px;border-radius:8px;margin-top:8px;color:#1a237e;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .unit b{color:#0d47a1}
 .card .unit-weighted{background:#e3f2fd;border-color:#90caf9;color:#0d47a1}
-.card .unit-weighted b{color:#0d47a1}
 .card .badge{font-size:12px;padding:4px 9px;border-radius:999px;display:inline-block;font-weight:600}
 .card .badge.deal{background:#ff9800;color:#fff}
 .card .badge.perkg{background:#1565c0;color:#fff}
@@ -71,7 +70,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v8.2 | המידע מסופק מאתר פרייסז - israeli_prices</div>
+<div class="footer">PriceCheck v8.3 | המידע מסופק מאתר פרייסז - israeli_prices</div>
 
 <script>
 let ALL = [];
@@ -100,17 +99,14 @@ function matchesSearch(name,q){
   return n.startsWith(q);
 }
 function hasAny(name, words){ let n=name.toLowerCase(); return words.some(w=>n.includes(w)); }
+function fmt(n){ return Number(n).toFixed(2); }
 
-// === v8.2: מוצר במשקל - זה המפתח ל-2 הכרטיסים האלה ===
-// בפרייסז, מוצר עם *מבצע* בלי משקל בשם + שם של גבינה / נקניק / זיתים / סלטים = נמכר במשקל, המחיר הוא לק"ג
+// === v8.3: שורת יחידה אחת, יעילה, בכל המוצרים ===
 function isWeighted(name){
   let n=(name||'').toLowerCase();
-  // סימנים ברורים שזה במשקל
   if(n.includes('במשקל')||n.includes('לק"ג')||n.includes('לקג')||n.includes('מחיר לקילו')||n.includes('ל-100 גרם')||n.includes('מעדנייה')||n.includes('מעדניה')||n.includes('דלי ')) return true;
-  // *מבצע* + גבינה / מוצר מעדנייה בלי משקל ארוז - כמעט תמיד במשקל
   let hasStar = n.includes('מבצע*')||n.includes('*מבצע')||n.includes('מבצע');
   if(!hasStar) return false;
-  // אם יש משקל ארוז בשם - זה לא במשקל, זה ארוז
   if(/\d+\s*(גרם|ק"ג|קג|מ"ל|ליטר)/.test(n)) return false;
   let deliWords=['מוצרלה','בולגרית','פטה','גבינה','צהובה','גאודה','פרמזן','קשקבל','חלומי','לאבנה','זיתים','סלט','חומוס','טחינה','נקניק','פסטרמה','סלמי','הודו','שינקן','קורנביף'];
   return hasAny(n, deliWords);
@@ -129,24 +125,22 @@ function parseUnit(name, price){
   if(unit==='יח\''||unit==='יחידות'||unit==='יחידה'||unit==='יח'||unit==='פרוסות') return { label: val + ' יחידות', units: val, perUnit: price/val };
   return null;
 }
+// שורה אחת בלבד, בכל כרטיס - בלי חזרות
 function unitHtml(p){
   let price = Number(p.price);
-  // קודם - מוצר במשקל: זה מה שקורה ב-2 הכרטיסים שלך
   if(isWeighted(p.name)){
-    return `<div class="unit unit-weighted">⚖️ <b>נמכר במשקל - המחיר הוא לק"ג</b><br>₪${price.toFixed(2)} לק"ג • <b>₪${(price/10).toFixed(2)} ל-100 גרם</b><br><span style="font-size:12px;color:#555">לא מחיר לחבילה - שוקלים לך בקופה / במעדנייה</span></div>`;
+    return `<div class="unit unit-weighted">⚖️ במשקל | <b>₪${fmt(price)} לק"ג</b> | ₪${fmt(price/10)} ל-100 גרם</div>`;
   }
   let u = parseUnit(p.name, price);
-  if(!u) return '';
-  if(u.grams) return `<div class="unit">⚖️ ${u.label} • <b>₪${u.per100.toFixed(2)} ל-100 גרם</b> • ₪${u.perKg.toFixed(2)} לק"ג</div>`;
-  if(u.ml) return `<div class="unit">⚖️ ${u.label} • <b>₪${u.perLiter.toFixed(2)} לליטר</b></div>`;
-  if(u.units) return `<div class="unit">⚖️ ${u.label} • <b>₪${u.perUnit.toFixed(2)} ליחידה</b></div>`;
-  return '';
+  if(!u) return `<div class="unit">⚖️ מחיר ליחידה | ₪${fmt(price)}</div>`;
+  if(u.grams) return `<div class="unit">⚖️ ${u.label} | <b>₪${fmt(u.per100)} ל-100 גרם</b> | ₪${fmt(u.perKg)} לק"ג</div>`;
+  if(u.ml) return `<div class="unit">⚖️ ${u.label} | <b>₪${fmt(u.perLiter)} לליטר</b></div>`;
+  if(u.units) return `<div class="unit">⚖️ ${u.label} | <b>₪${fmt(u.perUnit)} ליחידה</b></div>`;
+  return `<div class="unit">⚖️ מחיר ליחידה | ₪${fmt(price)}</div>`;
 }
 
-// פירות וירקות - רק טריים
 const PROCESSED_WORDS = ['חמוץ','חמוצים','כבוש','כבושים','רסק','רוטב','רטבים','שימורים','משומר','מיובש','מיובשים','מיץ','נקטר','ריבה','ריבות','קפוא','קפואים','מטוגן','מטוגנים','ממרח','צ\'יפס','חטיף','אבקה','מרוכז','מיובש','משקה','סלט','מבושל','משומר','קטשופ','מיונז','חרדל','חומץ'];
 const PRODUCE_WORDS = ['עגבניות שרי','עגבניה','מלפפון','תפוחי אדמה','תפוח אדמה','בצל','גזר','בננה','תפוח','אבוקדו','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','כרובית','ברוקולי','פטריות','שום','מנגו','אפרסק','נקטרינה','שזיף','אגס','קיווי','אננס','מלון','אבטיח','רימון','תות','דובדבן','סלרי','פטרוזיליה','כוסברה','שמיר','נענע','רוקט','תרד','קייל','בטטה','תירס','אפונה','שעועית ירוקה','לפת','צנון','צנונית','ג\'ינג\'ר','כורכום','פלפל חריף','עירית','בזיליקום'];
-
 function getCategoryRaw(name){
   let n = (name||'').toLowerCase().trim();
   let isProcessed = hasAny(n, PROCESSED_WORDS);
@@ -282,18 +276,17 @@ function render(){
     let deal=getDealInfo(p);
     let c=chainColor(p.chain);let bg=chainBg(p.chain);
     let badge=cat;let badgeStyle=`background:${bg};color:${c}`;let dealText='';
-    // תג במשקל - לכל הכרטיסים הדומים
     if(isWeighted(p.name)){badge=`⚖️ במשקל - מחיר לק"ג`;badgeStyle=`background:#1565c0;color:#fff`;}
     else if(activeCat==='🔥 מבצעים מכל הסניפים'&&deal){badge=`🔥 מבצע - חוסך ${deal.savePct.toFixed(0)}%`;badgeStyle=`background:#ff9800;color:#fff`;dealText=`<span class="price-old">₪${deal.max.toFixed(2)}</span>`;}
-    // אם זה במשקל, ההשוואה של המבצע היא גם לק"ג - מציינים את זה
     let dealExtra = '';
-    if(deal && isWeighted(p.name)) dealExtra = ` | הכי יקר ברשתות אחרות: ₪${deal.max.toFixed(2)} לק"ג | חוסך ₪${deal.saveShekel.toFixed(2)} לק"ג`;
-    else if(deal) dealExtra = ` | הכי יקר ברשתות אחרות: ₪${deal.max.toFixed(2)} | חוסך ₪${deal.saveShekel.toFixed(2)}`;
+    if(deal && isWeighted(p.name)) dealExtra = ` | הכי יקר: ₪${deal.max.toFixed(2)} לק"ג | חוסך ₪${deal.saveShekel.toFixed(2)} לק"ג`;
+    else if(deal) dealExtra = ` | הכי יקר: ₪${deal.max.toFixed(2)} | חוסך ₪${deal.saveShekel.toFixed(2)}`;
+    let priceSuffix = isWeighted(p.name) ? ' לק"ג' : '';
     return `<div class="card" style="border-top-color:${c}">
       <span class="badge" style="${badgeStyle}">${badge}</span>
       <h3>${escapeHtml(p.name)}</h3>
       <div class="cat">${cat} • ברקוד: ${p.barcode}</div>
-      <div class="price">${dealText}₪${Number(p.price).toFixed(2)}<span style="font-size:13px;color:#666;font-weight:400"> ${isWeighted(p.name)?'לק"ג':''}</span></div>
+      <div class="price">${dealText}₪${Number(p.price).toFixed(2)}<span style="font-size:13px;color:#666;font-weight:400">${priceSuffix}</span></div>
       ${unitHtml(p)}
       <div class="meta" style="color:${c};font-weight:600">${escapeHtml(p.chain)} • עודכן: ${p.updated||''}</div>
       <div class="store" style="background:${bg}">📍 <b style="color:${c}">${escapeHtml(p.chain)}</b><br>קטגוריה: ${cat}${dealExtra}</div>
@@ -322,9 +315,9 @@ function updateSuggest(){
     let cat=getCategory(p.name);
     let unitTxt = isWeighted(p.name) ? ` • לק"ג` : '';
     let u = parseUnit(p.name, Number(p.price));
-    if(!isWeighted(p.name) && u && u.grams) unitTxt = ` • ${u.label} • ₪${u.per100.toFixed(2)} ל-100 גרם`;
-    else if(!isWeighted(p.name) && u && u.ml) unitTxt = ` • ${u.label} • ₪${u.perLiter.toFixed(2)} לליטר`;
-    return `<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p.name)}</span><small>${escapeHtml(cat)} • ₪${Number(p.price).toFixed(2)}${unitTxt}</small></div>`;
+    if(!isWeighted(p.name) && u && u.grams) unitTxt = ` • ${u.label} • ₪${fmt(u.per100)} ל-100 גרם`;
+    else if(!isWeighted(p.name) && u && u.ml) unitTxt = ` • ${u.label} • ₪${fmt(u.perLiter)} לליטר`;
+    return `<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p.name)}</span><small>${escapeHtml(cat)} • ₪${fmt(p.price)}${unitTxt}</small></div>`;
   }).join('');
   box.innerHTML=`<div class="suggest-head">נמצאו ${matched.length} מוצרים שמתחילים ב-"${escapeHtml(q)}" - גלול למטה לראות את כולם, בחר מוצר:</div>` + itemsHtml;
   box.style.display='block';
