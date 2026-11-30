@@ -58,11 +58,9 @@ header{background:#000;color:#fff;text-align:center;padding:16px 12px;cursor:poi
 <div id="loadMoreWrap" style="text-align:center"></div>
 <script>
 // ============================================================
-// SUPER PRICE - v6.6 - שינויים מינימליים למצב GitHub
-// 1. FIRST_LOAD 100000 - טוען הכל בבת אחת, ספירות נכונות מההתחלה
-// 2. cache v66 - מנקה cache ישן שלפני ה-upload ל-GitHub
-// 3. רשת עם 0 מוצרים לא disabled - רק עמומה, אפשר ללחוץ
-// 4. count מציג "נתונים מ-GitHub"
+// SUPER PRICE - v6.7 - סדר במידע בכרטיס
+// 1. FIRST_LOAD 100000, cache v66, רשת 0 לא disabled, נתונים מ-GitHub
+// 2. כרטיס מסודר: שם בנפרד, משקל בתגית, מחיר ל-100 גרם/מ"ל, השוואה בשורות
 // ============================================================
 const BARCODE_NAMES = {};
 const TRUNCATED = { "אורגנ": "אורגניות", "אורגני": "אורגניות", "אומגנ": "אומגה 3", "אומגה": "אומגה 3", "חופש": "חופש", "פטוצ": "פטוצ'יני", "פטוציני": "פטוצ'יני", "מגולגול": "מגולגל", "ביצי": "ביצים", "אטרי": "אטריות" };
@@ -343,7 +341,6 @@ function getCommonPrice(prices){
 }
 const state = { view:"home", chain:"הכל", search:"", sort:"name", page:1, category:"הכל", visibleCount:50 };
 const PAGE_SIZE = 300;
-// שינוי 1: טוען הכל בבת אחת
 const FIRST_LOAD = 100000;
 let cacheProducts=[];
 let allGroupedCache = [];
@@ -474,7 +471,6 @@ function renderChainTabs(){
   CHAINS.forEach(c=>{
     const n = new Set(baseList.filter(p=>p.chain===c).map(p=>p.barcode)).size;
     const m = meta(c);
-    // שינוי 3: לא disabled - רק עמום, אפשר ללחוץ ולראות הודעה
     const style = n===0 ? "opacity:.45" : "";
     html+=`<button class="${state.chain===c?"active":""}" onclick="setChain('${c}')" style="${style}"><span class="chain-logo" style="background:${m.bg}">${m.letter}</span> ${c} (${n})</button>`;
   });
@@ -587,7 +583,6 @@ async function loadAll(){
   try{
     let old = localStorage.getItem("superprice_cache_v63");
     if(old){ localStorage.removeItem("superprice_cache_v63"); localStorage.removeItem("superprice_cache_time_v63"); }
-    // שינוי 2: v65 -> v66 + ניקוי v65 הישן
     let old65 = localStorage.getItem("superprice_cache_v65");
     if(old65){ localStorage.removeItem("superprice_cache_v65"); localStorage.removeItem("superprice_cache_time_v65"); }
     let cached = localStorage.getItem("superprice_cache_v66");
@@ -631,15 +626,36 @@ async function loadRestInBackground(){
   }catch(e){}
   isLoadingMore = false;
 }
+// v6.7 - השוואה מסודרת בשורות
 function buildCompareLine(g){
   if(!g.prices || g.prices.length <= 1) return "";
-  let parts = g.prices.map(pr => `${pr.chain} <b>${pr.price.toFixed(2)}₪</b>`);
-  return `<div class="compare-line">השוואה - אותו ברקוד:<br>${parts.join(" • ")}</div>`;
+  let cheapest = g.cheapest.price;
+  let rows = g.prices.map(pr => {
+    let diff = pr.price - cheapest;
+    let diffTxt = diff > 0 ? ` <span style="color:#888">(+${diff.toFixed(2)}₪)</span>` : ` <span style="color:#27ae60;font-weight:900">🥇 הכי זול</span>`;
+    return `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f0f0f0;font-size:12px"><span>${pr.chain}</span><span><b>${pr.price.toFixed(2)}₪</b>${diffTxt}</span></div>`;
+  }).join("");
+  return `<div style="margin-top:8px;border-top:1px solid #eee;padding-top:7px"><div style="font-size:12px;font-weight:900;margin-bottom:4px">השוואה - אותו ברקוד:</div>${rows}</div>`;
 }
+// v6.7 - כרטיס מסודר
 function renderCard(g, isPromo=false, promoType="save"){
   const m = meta(g.cheapest.chain);
   const cat = getCategory(g.name);
   const common = getCommonPrice(g.prices);
+  let nameParts = g.name.split(" - ");
+  let mainName = nameParts[0];
+  let details = nameParts.slice(1).join(" • ");
+  let unitPrice = "";
+  let wm = g.name.match(/(\d+(?:[.,]\d+)?)\s*(גרם|מ"ל|ק"ג|ליטר)/);
+  if(wm){
+    let v = parseFloat(wm[1].replace(",","."));
+    let unit = wm[2];
+    if(unit === "ק\"ג") v = v * 1000;
+    if(unit === "ליטר") { v = v * 1000; unit = 'מ"ל'; }
+    if(unit === "גרם" || unit === 'מ"ל'){
+      if(v >= 50) unitPrice = `<div style="font-size:12px;color:#666">💰 ${(g.cheapest.price / v * 100).toFixed(2)}₪ ל-100 ${unit === "גרם" ? "גרם" : 'מ"ל'}</div>`;
+    }
+  }
   let saveLine = "";
   if(g.isSuspicious){ saveLine = `<div style="font-size:12px;color:#f39c12;font-weight:700">⚠️ מחירים לא להשוואה</div>`; }
   else if(g.save >= 0.5){ saveLine = `<div style="font-size:12px;color:#27ae60;font-weight:700">חוסך ${g.save.toFixed(2)}₪ (${g.savePercent}%)</div>`; }
@@ -650,10 +666,11 @@ function renderCard(g, isPromo=false, promoType="save"){
   else if(g.save >= 0.5) badge = `<span class="cheapest-badge">🥇 הכי זול: ${g.cheapest.chain}</span>`;
   return `<div class="card" style="border-top-color:${m.bg}">
     <div class="card-inner">
-    <div style="font-size:12px;color:#666;font-weight:700">${g.cheapest.chain} • ${cat}</div>
-    ${badge ? badge + "<br>" : ""}
-    <h3>${g.name}</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#666;font-weight:700"><span>${cat}</span>${details ? `<span style="background:#f0f0f0;padding:2px 7px;border-radius:10px;color:#333">${details}</span>` : ""}</div>
+    ${badge ? `<div style="margin-top:6px">${badge}</div>` : ""}
+    <h3 style="margin-top:6px">${mainName}</h3>
     <div class="price">${g.cheapest.price.toFixed(2)}<small> ₪</small> <span style="font-size:12px;color:#666;font-weight:400">ב-${g.cheapest.chain}</span></div>
+    ${unitPrice}
     ${saveLine}
     ${buildCompareLine(g)}
     <div class="barcode">ברקוד: <b>${g.barcode}</b></div>
@@ -666,10 +683,13 @@ function renderChainCard(g){
   const pr = state.chain!=="הכל" ? g.prices.find(p=>p.chain===state.chain) : g.cheapest;
   const price = pr ? pr.price : g.cheapest.price;
   const cat = getCategory(g.name);
+  let nameParts = g.name.split(" - ");
+  let mainName = nameParts[0];
+  let details = nameParts.slice(1).join(" • ");
   return `<div class="card" style="border-top-color:${m.bg}">
     <div class="card-inner">
-      <div style="font-size:12px;color:#666;font-weight:700">${chainToShow} • ${cat}</div>
-      <h3>${g.name}</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#666;font-weight:700"><span>${chainToShow} • ${cat}</span>${details ? `<span style="background:#f0f0f0;padding:2px 7px;border-radius:10px;color:#333">${details}</span>` : ""}</div>
+      <h3 style="margin-top:6px">${mainName}</h3>
       <div class="price">${price.toFixed(2)}<small> ₪</small></div>
       ${buildCompareLine(g)}
       <div class="barcode">ברקוד: <b>${g.barcode}</b></div>
@@ -699,7 +719,6 @@ function render(){
   if(state.view==="home"||state.view==="search"){
     const {filtered, groups} = filterAndGroup();
     const {pageItems, totalPages, start} = getPage(groups);
-    // שינוי 4: מציג מאיפה הנתונים
     if(state.view==="search") countEl.textContent=`"${state.search}" - ${groups.length} מוצרים • נתונים מ-GitHub - כל הסניפים`;
     else countEl.textContent=`${groups.length} מוצרים • נתונים מ-GitHub - ${state.chain!=="הכל"?state.chain:"כל הסניפים"} - ${state.category!=="הכל"?state.category:"כל הקטגוריות"}`;
     if(groups.length===0){ content.innerHTML=`<div class="empty">לא נמצא כלום עבור "${state.search}"<br><button onclick="clearAll()" style="padding:10px 20px;margin-top:10px;border-radius:10px;background:#000;color:#fff;border:none;cursor:pointer">✖ נקה</button></div>`; document.getElementById("loadMoreWrap").innerHTML=""; renderPagination(1,0); return; }
