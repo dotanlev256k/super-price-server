@@ -66,7 +66,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v7.8 | המידע מסופק מאתר פרייסז - israeli_prices</div>
+<div class="footer">PriceCheck v7.9 | המידע מסופק מאתר פרייסז - israeli_prices</div>
 
 <script>
 let ALL = [];
@@ -89,69 +89,55 @@ function chainColor(chain){
 }
 function chainBg(chain){ return chainColor(chain)+'22'; }
 
-// === v7.8: מנוע קטגוריות מתוקן - סורק את כל המידע, מסדר לפי סוג המוצר ===
-// עיקרון: מה המוצר עצמו, לא המילוי שלו
-function has(name, words){ let n=' '+name.toLowerCase().trim()+' '; return words.some(w=>n.includes(' '+w+' ')||n.includes(' '+w)||n.startsWith(' '+w)); }
+// === v7.9: חיפוש - רק מה שמתחיל במה שכתבת, מכל המוצרים ===
+function matchesSearch(name,q){
+  let n=(name||'').toLowerCase().trim();
+  q=q.toLowerCase().trim();
+  if(!q) return true;
+  // תיקון באג 1: רק תחילת השם. לא מילה באמצע.
+  // "חלב" -> "חלב 3%" כן, "פסק זמן חלב" לא, "יוגורט חלבון" לא
+  return n.startsWith(q);
+}
+function searchRank(name,q){
+  return 0; // הכל כבר מתחיל ב-q, ממיינים לפי אורך
+}
 function hasAny(name, words){ let n=name.toLowerCase(); return words.some(w=>n.includes(w)); }
 
 function getCategoryRaw(name){
   let n = (name||'').toLowerCase().trim();
-  let low = ' ' + n + ' ';
-  // --- 0. חריגים צמחוניים / תחליפים - לפני בשר ---
-  // שניצל תירס, המבורגר צמחוני, נקניקיות טבעוני - לא בשר
   if(hasAny(n,['צמחוני','טבעוני','סויה','סייטן','טופו']) && hasAny(n,['שניצל','המבורגר','נקניק','קבב','בשר'])){
-    // אם זה תחליף - הולך למזון בסיסי / אחר, לא לבשר
     if(n.includes('טופו')||n.includes('סייטן')) return 'מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר';
     if(n.includes('סויה') && n.includes('חלב')) return 'חלב, ביצים ותחליפים';
     return 'קפואים';
   }
-  // --- 1. לחם ומאפים - קודם, כי המוצר הוא הלחם, לא המילוי ---
-  // תיקון: לחמניות המבורגר, פיתה שווארמה, לחם בשר - הכל לחם!
-  if(hasAny(n,['לחמניות','לחמניה','לחם','פיתה','פיתות','חלה','חלות','בייגל','טורטיה','לאפה','ג\'בטה','גבטה','קרואסון','בורקס','מאפה','עוגה','עוגת','עוגיות','רוגלך','חלה','פוקאצ\'ה','באגט'])){
-    // חריג אחד: "לחם שוקולד" עדיין לחם, "עוגת גבינה" עדיין מאפים
+  // לחם קודם - לחמניות המבורגר = לחם, לא בשר
+  if(hasAny(n,['לחמניות','לחמניה','לחם','פיתה','פיתות','חלה','חלות','בייגל','טורטיה','לאפה','ג\'בטה','גבטה','קרואסון','בורקס','מאפה','עוגה','עוגת','עוגיות','רוגלך','פוקאצ\'ה','באגט'])){
     return 'לחם, מאפים ודגנים';
   }
-  // --- 2. שתייה - לפני פירות, כי מיץ עגבניות זה שתייה ---
   if(hasAny(n,['מיץ','מים מינרליים','מי עדן','נביעות','עין גדי','קולה','סודה','בירה','יין','משקה','קפה קר','אייס קפה','מוגז'])){
-    // "מיץ עגבניות" -> שתייה, "מיץ תפוזים" -> שתייה
     return 'שתייה';
   }
-  // --- 3. חטיפים וממתקים - לפני חלב, כי פסק זמן חלב זה חטיף ---
   if(hasAny(n,['פסק זמן','שוקולד','חטיף','במבה','ביסלי','ממתק','סוכריות','מסטיק','וופל','פופקורן','גלידה','פרינגלס','דוריטוס','ציטוס','קינדר','טוויקס','סניקרס','מארס','קליק','מקופלת'])){
     return 'חטיפים וממתקים';
   }
-  // --- 4. חלב, ביצים ותחליפים ---
-  // "חלב סויה", "חלב שקדים", "חלב שיבולת" -> חלב
-  // "פסק זמן חלב" כבר טופל למעלה ולא מגיע לכאן
-  if(hasAny(n,['חלב ','חלב סויה','חלב שקדים','חלב שיבולת','גבינה','קוטג','יוגורט','חמאה','שמנת','ביצים','ביצה','לאבנה','ריקוטה','מוצרלה','גבינה צהובה','גבינה לבנה','קממבר','ברי ','פרמזן','פטה','בולגרית','חלבון'] )){
-    // "פיתות פרו חלבון" כבר טופל בלחם, לא מגיע לכאן
-    // "יוגורט חלבון" -> חלב, נכון
+  if(hasAny(n,['חלב ','חלב סויה','חלב שקדים','חלב שיבולת','גבינה','קוטג','יוגורט','חמאה','שמנת','ביצים','ביצה','לאבנה','ריקוטה','מוצרלה','גבינה צהובה','גבינה לבנה','קממבר','ברי ','פרמזן','פטה','בולגרית','חלבון'])){
     if(n.includes('חלבון') && !n.includes('יוגורט') && !n.includes('חלב') && !n.includes('גבינה')) return 'אחר';
     return 'חלב, ביצים ותחליפים';
   }
-  // --- 5. פירות וירקות - רק אם זה פרי / ירק טרי, לא רוטב ולא מיץ ---
   if(hasAny(n,['עגבניות שרי','עגבניה','מלפפון','תפוחי אדמה','תפוח אדמה','בצל','גזר','בננה','תפוח','אבוקדו','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','כרובית','ברוקולי','פטריות','שום'])){
-    // "רסק עגבניות" -> לא כאן, זה שימורים - מטופל למטה
     if(n.includes('רסק')||n.includes('רוטב')||n.includes('שימורים')) return 'שימורים, רטבים ותבלינים';
     return 'פירות וירקות';
   }
-  // --- 6. בשר, עוף ודגים - רק אם זה באמת בשר, לא לחמניה ולא צמחוני ---
   if(hasAny(n,['עוף','בשר','שניצל','הודו','סלמון','טונה','בקר','כבש','נקניק','פסטרמה','המבורגר','פרגית','שווארמה','קבב','חזה עוף','כנפיים','שוקיים','סטייק','אנטריקוט','סינטה','דג ','דניס','לברק','מושט','קרפיון'])){
-    // "לחמניות המבורגר" כבר טופל בלחם, לא מגיע לכאן
     return 'בשר, עוף ודגים';
   }
-  // --- 7. מזון בסיסי ---
   if(hasAny(n,['אורז','פסטה','ספגטי','קמח','סוכר','שמן','מלח','קפה','תה','עדשים','חומוס','שעועית','שיבולת','קוסקוס','קינואה','בורגול','גרנולה','דגני בוקר','קורנפלקס'])){
-    // "מלח" לבד -> בסיסי, אבל "חמאה עם מלח" כבר טופל בחלב
     return 'מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר';
   }
-  // --- 8. שימורים, רטבים ותבלינים ---
   if(hasAny(n,['רסק','קטשופ','מיונז','רוטב','תבלין','טחינה','ריבה','דבש','שימורים','זיתים','מלפפון חמוץ','כרוב כבוש','חרדל','חומץ','סויה ','טריאקי','צ\'ילי'])){
     return 'שימורים, רטבים ותבלינים';
   }
-  // --- 9. קפואים ---
   if(n.includes('קפוא')) return 'קפואים';
-  // --- 10. ניקיון וטואלטיקה ---
   if(hasAny(n,['נייר טואלט','סבון','שמפו','אקונומיקה','נוזל כלים','מרכך','אבקת כביסה','חיתולים','מגבונים','משחת שיניים','דאודורנט','קרם','שמפו'])){
     return 'ניקיון וטואלטיקה';
   }
@@ -173,20 +159,6 @@ function getDealInfo(p){
   if(savePct<10) return null;
   return {max:d.max,min:d.min,savePct,saveShekel:d.max-d.min,count:d.count};
 }
-function matchesSearch(name,q){
-  let n=(name||'').toLowerCase().trim();
-  q=q.toLowerCase().trim();
-  if(!q) return true;
-  if(n.startsWith(q)) return true;
-  let words=n.split(/[\s\-]+/);
-  for(let w of words){ if(w.startsWith(q)) return true; }
-  return false;
-}
-function searchRank(name,q){
-  let n=name.toLowerCase().trim(); q=q.toLowerCase().trim();
-  if(n.startsWith(q)) return 0;
-  return 1;
-}
 function renderChains(){
   let map={}; ALL.forEach(p=>{map[p.chain]=(map[p.chain]||0)+1;});
   let html=`<button class="chain-btn ${activeChain==='הכל'?'active':''}" onclick="setChain('הכל')">הכל (${ALL.length})</button>`;
@@ -197,7 +169,6 @@ function renderChains(){
   document.getElementById('chains').innerHTML=html;
 }
 function renderCats(){
-  // סופר פעם אחת לכל הקטגוריות - מהיר
   let counts={};
   for(let p of ALL){ let cat=getCategory(p.name); counts[cat]=(counts[cat]||0)+1; }
   let dealsCount=ALL.filter(p=>getDealInfo(p)).length;
@@ -229,6 +200,7 @@ function applyFilter(){
   filtered=ALL.filter(p=>{
     if(activeChain!=='הכל'&&p.chain!==activeChain) return false;
     if(searching){
+      // חיפוש - רק מתחיל ב-q, או ברקוד
       if(!matchesSearch(p.name,q)&&!String(p.barcode).includes(q)) return false;
       if(useCat==='🔥 מבצעים מכל הסניפים'&&!getDealInfo(p)) return false;
       return true;
@@ -243,8 +215,6 @@ function applyFilter(){
       return (db?db.savePct:0)-(da?da.savePct:0);
     }
     if(searching){
-      let ra=searchRank(a.name,q),rb=searchRank(b.name,q);
-      if(ra!==rb) return ra-rb;
       if(a.name.length!==b.name.length) return a.name.length-b.name.length;
       return a.name.localeCompare(b.name,'he');
     }
@@ -279,13 +249,14 @@ function render(){
     let c=chainColor(p.chain);let bg=chainBg(p.chain);
     let badge=cat;let badgeStyle=`background:${bg};color:${c}`;let dealText='';
     if(activeCat==='🔥 מבצעים מכל הסניפים'&&deal){badge=`🔥 מבצע - חוסך ${deal.savePct.toFixed(0)}%`;badgeStyle=`background:#ff9800;color:#fff`;dealText=`<span class="price-old">₪${deal.max.toFixed(2)}</span>`;}
+    // === תיקון באג 2: רק שם הרשת, בלי סניף 001 - בכל החלונות ===
     return `<div class="card" style="border-top-color:${c}">
       <span class="badge" style="${badgeStyle}">${badge}</span>
       <h3>${escapeHtml(p.name)}</h3>
       <div class="cat">${cat} • ברקוד: ${p.barcode}</div>
       <div class="price">${dealText}₪${Number(p.price).toFixed(2)}</div>
-      <div class="meta" style="color:${c};font-weight:600">${p.chain} • עודכן: ${p.updated||''}</div>
-      <div class="store" style="background:${bg}">📍 <b style="color:${c}">סניף: ${p.store_id||'-'} | ${p.chain}</b><br>קטגוריה: ${cat}${deal?` | הכי יקר ברשתות אחרות: ₪${deal.max.toFixed(2)} | חוסך ₪${deal.saveShekel.toFixed(2)}`:''}</div>
+      <div class="meta" style="color:${c};font-weight:600">${escapeHtml(p.chain)} • עודכן: ${p.updated||''}</div>
+      <div class="store" style="background:${bg}">📍 <b style="color:${c}">${escapeHtml(p.chain)}</b><br>קטגוריה: ${cat}${deal?` | הכי יקר ברשתות אחרות: ₪${deal.max.toFixed(2)} | חוסך ₪${deal.saveShekel.toFixed(2)}`:''}</div>
     </div>`;
   }).join('');
   let html='';
@@ -302,11 +273,15 @@ function updateSuggest(){
   let box=document.getElementById('suggest');
   let q=input.value.trim();
   if(q.length<2){box.style.display='none';return;}
-  let list=NAME_INDEX.filter(p=>matchesSearch(p.name,q)).slice(0,10);
+  // תיקון באג 1: משלים רק ממוצרים שמתחילים ב-q, מכל רשימת המוצרים
+  let qLow=q.toLowerCase();
+  let matched=NAME_INDEX.filter(p=>p.name.toLowerCase().trim().startsWith(qLow));
+  // מיון: קצר קודם, אחר כך א-ב - כדי ש"חלב" יופיע לפני "חלב 3% תנובה"
+  matched.sort((a,b)=>{ if(a.name.length!==b.name.length) return a.name.length-b.name.length; return a.name.localeCompare(b.name,'he'); });
+  let list=matched.slice(0,10);
   suggestList=list;suggestIndex=-1;
   if(list.length===0){box.style.display='none';return;}
-  let totalCount=NAME_INDEX.filter(p=>matchesSearch(p.name,q)).length;
-  box.innerHTML=`<div class="suggest-head">נמצאו ${totalCount} מוצרים שמתחילים ב-"${escapeHtml(q)}" - בחר מוצר:</div>`+list.map((p,i)=>{
+  box.innerHTML=`<div class="suggest-head">נמצאו ${matched.length} מוצרים שמתחילים ב-"${escapeHtml(q)}" - בחר מוצר:</div>`+list.map((p,i)=>{
     let cat=getCategory(p.name);
     return `<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p.name)}</span><small>${escapeHtml(cat)} • ₪${Number(p.price).toFixed(2)}</small></div>`;
   }).join('');
