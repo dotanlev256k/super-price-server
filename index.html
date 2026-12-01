@@ -57,7 +57,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <body>
 <div class="header">
   <h1>🛒 Price<span>Check</span></h1>
-  <p>השוואת מחירים - רק מוצרים אותנטיים | מתעדכן כל בוקר</p>
+  <p>השוואת מחירים - מנוע פיענוח חכם | מתעדכן כל בוקר</p>
   <div class="search-wrap">
     <div class="search-box">
       <input id="q" placeholder="חפש מוצר... כתוב חלב, לחם, עוף - ותראה את כל המוצרים" autocomplete="off">
@@ -72,7 +72,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v8.7 AUTHENTIC | רק מוצרים אותנטיים עם ברקוד תקין | israeli_prices</div>
+<div class="footer">PriceCheck v8.8 POET ENGINE | פיענוח שם לפי ברקוד ייחודי | israeli_prices</div>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',currentPage=1;
 const PAGE_SIZE=50;
@@ -84,16 +84,64 @@ function chainBg(c){return chainColor(c)+'1A';}
 function fmt(n){return Number(n).toFixed(2);}
 function hasAny(name,words){let n=name.toLowerCase();return words.some(w=>n.includes(w));}
 
-// === סינון אנושי - ברקוד אותנטי כמו שבן אדם בודק ===
+// === מנוע "למה התכוון המשורר" - POET ENGINE ===
+const POET_ABBR={
+  'אל':'','ח.':'חזה','ח':'חזה','ט.':'טחון','ב.':'בקר','ע.':'עוף','ק.':'קפוא','מ.':'מועשר','פ.':'פרוס','ש.':'שמן','כ.':'כתף','ד.':'דג','ה.':'הודו','צ.':'צהובה','ג.':'גבינה','ל.':'לאבנה','ר.':'רסק','ס.':'סלט','נ.':'נקניק','י.':'יוגורט','א.':'אגודה',
+  'בקרם':'בקרם','מועשר':'מועשר','לחות':'לחות','מוצק':'מוצק','מארז':'מארז','רביעיה':"רביעייה",'רביעייה':"רביעייה",
+  'אמפנדס':'אמפנדס','אמפנדה':'אמפנדס','אמפנדסבמילוי':'אמפנדס במילוי',
+  'במילוי':'במילוי','מילוי':'מילוי','מילויי':'מילוי','טונה':'טונה','עדשים':'עדשים','בשמן':'בשמן','זית':'זית','זיתים':'זיתים'
+};
+const POET_GLUED={
+  'חזהעוף':'חזה עוף','גבינהצהובה':'גבינה צהובה','גבינהלבנה':'גבינה לבנה','לחםאחיד':'לחם אחיד','כתףבקר':'כתף בקר','בקרטחון':'בקר טחון','עוףטחון':'עוף טחון','בולגריתמעודנת':'בולגרית מעודנת',
+  'אמפנדסבמילוי':'אמפנדס במילוי','סבוןמוצק':'סבון מוצק','מועשרבקרם':'מועשר בקרם','לחותצמחים':'לחות צמחים','אורזועדשים':'אורז ועדשים','עםטונה':'עם טונה','בשמןזית':'בשמן זית','אסטריותלהכנה':'אסטריות להכנה','מהירהבטעם':'מהירה בטעם','עוףבטעם':'עוף בטעם'
+};
+const POET_JUNK_START=['אל','של','את','עם','ל','ב','ה','ו','-','*'];
+function decodePoet(raw){
+  let n=(raw||'').toString().trim();
+  if(!n) return n;
+  // 1. ניקוי סימנים
+  n=n.replace(/^[\s\*\-–—_]+/g,'').replace(/^(\*?מבצע\*?|מבצע)\s*/gi,'').replace(/["'״׳`´]+/g,'').replace(/[\?\!]+/g,'').replace(/\.{2,}/g,' ').trim();
+  // 2. פיצוק מילים דבוקות
+  for(let k in POET_GLUED){ if(n.includes(k)) n=n.split(k).join(POET_GLUED[k]); }
+  n=n.replace(/(\d)(גרם|ק"ג|מ"ל|מל|ליטר|יח')/g,'$1 $2').replace(/\s+/g,' ').trim();
+  let words=n.split(/\s+/).filter(Boolean);
+  // 3. פיענוח קיצורים + הורדת מילים מיותרות בתחילת השם
+  let out=[];
+  for(let i=0;i<words.length;i++){
+    let w=words[i];
+    let cleanW=w.replace(/[\.\,]+$/,'');
+    if(POET_ABBR[cleanW]!==undefined){
+      let rep=POET_ABBR[cleanW];
+      if(rep==='') continue; // 'אל' בתחילת שם סבון - זה רעש, לא חלק מהשם
+      out.push(rep); continue;
+    }
+    // 'אל' כמילה ראשונה - תמיד רעש
+    if(i===0 && cleanW==='אל') continue;
+    // 'של' / 'את' כמילה ראשונה - רעש
+    if(i===0 && (cleanW==='של'||cleanW==='את'||cleanW==='עם')) continue;
+    out.push(w);
+  }
+  // 4. הורדת כפילויות רצופות - "סבון סבון" -> "סבון"
+  let dedup=[];
+  for(let w of out){ if(dedup.length===0 || dedup[dedup.length-1]!==w) dedup.push(w); }
+  // 5. הורדת מילת סיום בודדת - "עוף ב" -> "עוף"
+  if(dedup.length>2){
+    let last=dedup[dedup.length-1];
+    if(last.length===1) dedup.pop();
+  }
+  n=dedup.join(' ').replace(/\s+/g,' ').trim();
+  // 6. תיקון תחביר נפוץ - "סבון מוצק מועשר בקרם לחות צמחים" נשאר, "אורז ועדשים עם טונה בשמן זית" נשאר
+  // אות ראשונה גדולה? בעברית אין - רק מוודאים שהשם מתחיל במילה עם משמעות
+  return n;
+}
+// === ברקוד אותנטי ===
 function isAuthenticBarcode(bc){
   let s=String(bc||'').trim();
-  if(!/^\d{13}$/.test(s)) return false; // חייב 13 ספרות
-  if(s.startsWith('7290000000')) return false; // ברקוד פנימי של סופר - 7290000000010, 7290000000543
-  if(s.startsWith('72900000')) return false; // גם זה פנימי
+  if(!/^\d{13}$/.test(s)) return false;
+  if(s.startsWith('7290000000')) return false;
+  if(s.startsWith('72900000')) return false;
   if(s.startsWith('00000')) return false;
-  if(/^(\d)\1{12}$/.test(s)) return false; // כל הספרות זהות
-  if(s==='7290000000000') return false;
-  // בדיקת ספרת ביקורת EAN-13 - כמו בקופה
+  if(/^(\d)\1{12}$/.test(s)) return false;
   let sum=0;
   for(let i=0;i<12;i++){ let d=parseInt(s[i]); sum += (i%2===0) ? d*1 : d*3; }
   let check=(10 - (sum%10))%10;
@@ -102,17 +150,16 @@ function isAuthenticBarcode(bc){
 }
 function isWeightedName(n){
   let nl=(n||'').toLowerCase();
-  if(nl.includes('במשקל')||nl.includes('מעדנייה')||nl.includes('מעדניה')||nl.includes('לק"ג')||nl.includes('לקג')) return true;
-  // פירות / ירקות במשקל - בדרך כלל בלי ברקוד אמיתי
+  if(nl.includes('במשקל')||nl.includes('מעדנייה')||nl.includes('מעדניה')||nl.includes('לק"ג')) return true;
   let produce=['שום','בצל','תפוח','תפוז','בננה','עגבניה','מלפפון','גזר','תפוחי אדמה','אבוקדו','לימון','ענבים','חסה','כרוב','פלפל','חציל','קישוא','בטטה','תירס','אגס','מנגו','אפרסק','קיווי','מלון','אבטיח','רימון'];
-  if(hasAny(nl, produce) && (nl.includes('ארוז')||nl.includes('ברשת')||nl.includes('במשקל')||nl.includes('ק"ג')||nl.includes('מארז'))) return true;
+  if(hasAny(nl, produce) && (nl.includes('ארוז')||nl.includes('ברשת')||nl.includes('במשקל')||nl.includes('מארז'))) return true;
   if(nl.includes('מבצע') && !/\d+\s*(גרם|ק"ג|מ"ל|ליטר)/.test(nl)){
     let deli=['מוצרלה','בולגרית','גבינה','צהובה','נקניק','פסטרמה','סלמי','הודו','בקר','עוף','דגש','כתף'];
     if(deli.some(x=>nl.includes(x))) return true;
   }
   return false;
 }
-const JUNK_WORDS=['מכולת','קופון','תו סיבוס','סיבוס','שובר','זיכוי','הנחה בקופה','משלוח חינם','העברת','העברה','שקית ניילון','שקית נילון','שקית פלסטיק','תו קניה','תו קנייה','כרטיס מתנה','דמי משלוח','עלות משלוח','אריזה','פיקדון בקבוק','פיקדון','מוצר ללא שם','ללא שם ברור','בדיקה','test','מוצר בדיקה','פריט כללי','כללי'];
+const JUNK_WORDS=['מכולת','קופון','תו סיבוס','סיבוס','שובר','זיכוי','הנחה בקופה','משלוח חינם','העברת','העברה','שקית ניילון','שקית פלסטיק','תו קניה','כרטיס מתנה','דמי משלוח','פיקדון','מוצר ללא שם','ללא שם ברור','בדיקה','test','מוצר בדיקה','פריט כללי'];
 function isJunkProduct(clean, price){
   let pr=Number(price);
   if(!clean) return true;
@@ -123,22 +170,9 @@ function isJunkProduct(clean, price){
   let nl=clean.toLowerCase();
   for(let j of JUNK_WORDS){ if(nl.includes(j)) return true; }
   if(/^[\d\s\-\_\.\*]+$/.test(clean)) return true;
-  // שם לא נורמלי - יותר מדי מספרים, או בלי אותיות בעברית
   if(!/[א-ת]/.test(clean)) return true;
-  if((clean.match(/\d/g)||[]).length > clean.length*0.6) return true;
   return false;
 }
-function cleanNameOnce(raw,barcode){
-  let bc=String(barcode||'').trim();
-  let n=(raw||'').toString().trim();
-  if(!n) return `מוצר ללא שם ברור - ברקוד ${bc}`;
-  n=n.replace(/^[\s\*\-–—_]+/g,'').replace(/^(\*?מבצע\*?|מבצע)\s*/gi,'').replace(/["'״׳`´]+/g,'').replace(/[\?\!]+/g,'').replace(/\.{2,}/g,'').trim();
-  n=n.replace(/חזהעוף/g,'חזה עוף').replace(/גבינהצהובה/g,'גבינה צהובה').replace(/גבינהלבנה/g,'גבינה לבנה').replace(/לחםאחיד/g,'לחם אחיד').replace(/כתףבקר/g,'כתף בקר').replace(/בקרטחון/g,'בקר טחון').replace(/עוףטחון/g,'עוף טחון').replace(/בולגריתמעודנת/g,'בולגרית מעודנת').replace(/(\d)(גרם|ק"ג|מ"ל|מל|ליטר)/g,'$1 $2');
-  n=n.replace(/\s+/g,' ').trim();
-  if(!n||n.length<2) return `מוצר ללא שם ברור - ברקוד ${bc}`;
-  return n;
-}
-function displayName(p){return p._clean||p.name;}
 function parseUnit(name,price){
   let n=(name||'').toLowerCase();
   let m=n.match(/(\d+(?:[.,]\d+)?)\s*(ק"ג|קג|קילו|קילוגרם|גרם|מ"ל|מל|מיליליטר|ליטר|יח'|יחידות|יחידה|פרוסות|יח)/);
@@ -154,7 +188,6 @@ function parseUnit(name,price){
 }
 function unitHtml(p,c){
   let price=Number(p.price);
-  // במשקל - תמיד מציג לק"ג + ל-100 גרם, כמו שבן אדם רוצה לראות
   if(p._weighted) return `<div class="unit unit-weighted">⚖️ במשקל &nbsp;|&nbsp; <b>₪${fmt(price)} לק"ג</b> &nbsp;|&nbsp; ₪${fmt(price/10)} ל-100 גרם</div>`;
   let u=parseUnit(p.name,price);
   if(!u) return `<div class="unit" style="background:${c}14;border:1.5px solid ${c}33">⚖️ מחיר ליחידה &nbsp;|&nbsp; ₪${fmt(price)}</div>`;
@@ -170,17 +203,16 @@ function getCategoryRaw(name){
   if(hasAny(n,['שוקולד','חטיף','במבה','ביסלי','ממתק','סוכריות','מסטיק','וופל','פופקורן','גלידה','פרינגלס','דוריטוס','קינדר'])) return 'חטיפים וממתקים';
   if(hasAny(n,['חלב','גבינה','קוטג','יוגורט','חמאה','שמנת','ביצים','ביצה','לאבנה','ריקוטה','מוצרלה','פרמזן','פטה','בולגרית'])) return 'חלב, ביצים ותחליפים';
   if(hasAny(n,['עגבניה','מלפפון','תפוחי אדמה','בצל','גזר','בננה','תפוח','אבוקדו','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','כרובית','ברוקולי','פטריות','שום','מנגו','אפרסק','אגס','קיווי','אננס','מלון','אבטיח','רימון','תות','בטטה','תירס'])) return 'פירות וירקות';
-  if(hasAny(n,['עוף','בשר','שניצל','הודו','סלמון','טונה','בקר','כבש','נקניק','פסטרמה','המבורגר','פרגית','שווארמה','קבב','חזה עוף','סטייק','אנטריקוט','סינטה','דג ','דניס','לברק','מושט'])) return 'בשר, עוף ודגים';
-  if(hasAny(n,['אורז','פסטה','ספגטי','קמח','סוכר','שמן','מלח','קפה','תה','עדשים','חומוס','שעועית','שיבולת','קוסקוס','קינואה','בורגול','גרנולה','קורנפלקס'])) return 'מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר';
+  if(hasAny(n,['עוף','בשר','שניצל','הודו','סלמון','טונה','בקר','כבש','נקניק','פסטרמה','המבורגר','פרגית','שווארמה','קבב','חזה עוף','סטייק','אנטריקוט','סינטה','דג ','דניס','לברק','מושט','סבון'])) return 'בשר, עוף ודגים';
+  if(hasAny(n,['אורז','פסטה','ספגטי','קמח','סוכר','שמן','מלח','קפה','תה','עדשים','חומוס','שעועית','שיבולת','קוסקוס','קינואה','בורגול','גרנולה','קורנפלקס','אסטריות'])) return 'מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר';
   if(hasAny(n,['רסק','קטשופ','מיונז','רוטב','תבלין','טחינה','ריבה','דבש','שימורים','זיתים','חמוץ','כבוש','חרדל','חומץ'])) return 'שימורים, רטבים ותבלינים';
   if(n.includes('קפוא')) return 'קפואים';
-  if(hasAny(n,['נייר טואלט','סבון','שמפו','אקונומיקה','נוזל כלים','מרכך','אבקת כביסה','חיתולים','מגבונים','משחת שיניים','דאודורנט'])) return 'ניקיון וטואלטיקה';
+  if(hasAny(n,['סבון','נייר טואלט','שמפו','אקונומיקה','נוזל כלים','מרכך','אבקת כביסה','חיתולים','מגבונים','משחת שיניים','דאודורנט','סבון'])) return 'ניקיון וטואלטיקה';
   return 'אחר';
 }
-// === מבצע אמיתי בלבד - ברקוד אותנטי + אותו שם בדיוק ===
 function getDealInfo(p){
-  if(!p._authentic) return null; // ברקוד לא אותנטי - לא נכנס למבצעים בכלל
-  if(p._weighted) return null; // במשקל - לא משווים
+  if(!p._authentic) return null;
+  if(p._weighted) return null;
   let d=DEAL_MAP.get(String(p.barcode)+'|'+p._clean);
   if(!d) return null;
   if(d.count<2) return null;
@@ -190,8 +222,7 @@ function getDealInfo(p){
   if(pr<2) return null;
   let s=(d.max-d.min)/d.max*100;
   if(s<10) return null;
-  if(s>60) return null; // מעל 60% - כנראה טעות, בן אדם לא מאמין לזה
-  // אם ההפרש קטן מדי או גדול מדי ביחס למחיר - חשוד
+  if(s>60) return null;
   if(d.max > pr*3) return null;
   return{max:d.max,min:d.min,savePct:s,saveShekel:d.max-d.min};
 }
@@ -227,8 +258,8 @@ function render(){
   let start=(currentPage-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);
   let q=document.getElementById('q').value.trim();
   if(activeCat==='🔥 מבצעים מכל הסניפים'&&!q) stats.textContent=`🔥 מציג ${start+1}-${end} מתוך ${filtered.length} מבצעים אמיתיים בלבד | דף ${currentPage} מתוך ${totalPages} | רשת: ${activeChain}`;
-  else if(q) stats.textContent=`🔍 חיפוש "${q}" - מציג ${start+1}-${end} מתוך ${filtered.length} מוצרים אותנטיים | דף ${currentPage} מתוך ${totalPages}`;
-  else stats.textContent=`מציג ${filtered.length?start+1:0}-${end} מתוך ${filtered.length} מוצרים אותנטיים | דף ${currentPage} מתוך ${totalPages} | רשת: ${activeChain} | קטגוריה: ${activeCat}`;
+  else if(q) stats.textContent=`🔍 חיפוש "${q}" - מציג ${start+1}-${end} מתוך ${filtered.length} מוצרים | דף ${currentPage} מתוך ${totalPages}`;
+  else stats.textContent=`מציג ${filtered.length?start+1:0}-${end} מתוך ${filtered.length} מוצרים | דף ${currentPage} מתוך ${totalPages} | רשת: ${activeChain} | קטגוריה: ${activeCat}`;
   if(filtered.length===0){grid.innerHTML='';pagesEl.innerHTML='';document.getElementById('empty').style.display='block';return;}
   document.getElementById('empty').style.display='none';
   let show=filtered.slice(start,end);
@@ -257,7 +288,7 @@ function updateSuggest(){
   suggestList=matched;suggestIndex=-1;
   if(!matched.length){box.style.display='none';return;}
   let top=matched.slice(0,100);
-  box.innerHTML=`<div class="suggest-head">נמצאו ${matched.length} מוצרים אותנטיים - מציג 100 ראשונים:</div>`+top.map((p,i)=>`<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p._clean)}</span><small>${p._cat} • ₪${fmt(p.price)}${p._weighted?' לק"ג':''}</small></div>`).join('');
+  box.innerHTML=`<div class="suggest-head">נמצאו ${matched.length} מוצרים - מציג 100 ראשונים:</div>`+top.map((p,i)=>`<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p._clean)}</span><small>${p._cat} • ₪${fmt(p.price)}${p._weighted?' לק"ג':''}</small></div>`).join('');
   box.style.display='block';
 }
 function pickSuggest(i){let p=suggestList[i];if(!p)return;document.getElementById('q').value=p._clean;document.getElementById('suggest').style.display='none';activeCat='הכל';renderCats();applyFilter();}
@@ -273,34 +304,52 @@ async function loadAllFiles(){
     try{let r=await fetch(fname);if(!r.ok)continue;let d=await r.json();let arr=Array.isArray(d)?d:(d.products||[]);allRaw=allRaw.concat(arr);}catch(e){}
   }
   if(!allRaw.length){document.getElementById('stats').textContent='שגיאה בטעינת products1.json / products2.json';return;}
+  // === שלב 1 - POET: לכל ברקוד בוחרים את השם הכי טוב מכל הסניפים ===
+  let byBarcode=new Map();
+  for(let p of allRaw){
+    let bc=String(p.barcode||'').trim();
+    if(!bc) continue;
+    let decoded=decodePoet(p.name);
+    if(!decoded || decoded.length<3) continue;
+    if(!byBarcode.has(bc)) byBarcode.set(bc, new Map());
+    let m=byBarcode.get(bc);
+    m.set(decoded, (m.get(decoded)||0)+1);
+  }
+  let canonical=new Map();
+  for(let [bc, m] of byBarcode){
+    let best='', bestScore=-1;
+    for(let [name, cnt] of m){
+      // ניקוד: כמה סניפים משתמשים בשם הזה * 10 + אורך השם + כמה מילים בעברית
+      let hebrewCount=(name.match(/[א-ת]/g)||[]).length;
+      let wordCount=name.split(/\s+/).length;
+      let score=cnt*10 + Math.min(name.length, 40) + wordCount*2 + (hebrewCount>10?5:0);
+      // שם עם יותר פרטים - עדיף, למשל "סבון מוצק מועשר בקרם לחות צמחים - מארז רביעייה" עדיף על "סבון"
+      if(name.includes(' - ')||name.includes('מארז')||name.includes('בקרם')) score+=8;
+      if(score>bestScore){ bestScore=score; best=name; }
+    }
+    canonical.set(bc, best);
+  }
+  // === שלב 2 - בונים את רשימת המוצרים עם השם הקנוני ===
   let seen=new Set();
   let cleaned=[];
   for(let p of allRaw){
     let k=String(p.barcode)+'|'+p.chain+'|'+String(p.store_id);
     if(seen.has(k)) continue; seen.add(k);
-    let clean=cleanNameOnce(p.name,p.barcode);
+    let bc=String(p.barcode||'').trim();
+    // השם הקנוני לפי ברקוד - אם יש, משתמשים בו בכל הסניפים
+    let clean=canonical.get(bc) || decodePoet(p.name);
     if(isJunkProduct(clean, p.price)) continue;
     p._clean=clean;
     p._cleanLower=clean.toLowerCase();
     p._cat=getCategoryRaw(clean);
     p._authentic=isAuthenticBarcode(p.barcode);
-    // אם הברקוד לא אותנטי אבל זה מוצר במשקל - משאירים אותו כמוצר במשקל, לא מוחקים
-    p._weighted=isWeightedName(clean) || !p._authentic && (clean.toLowerCase().includes('ארוז')||clean.toLowerCase().includes('ברשת')||clean.toLowerCase().includes('במשקל'));
-    // מוצר לא אותנטי ולא במשקל ולא פרי/ירק - בן אדם היה חושד בו - מוחקים
-    if(!p._authentic && !p._weighted){
-      // מוצרים ארוזים חייבים ברקוד אמיתי - אם אין, זה לא מוצר אמיתי
-      let cat=p._cat;
-      if(cat!=='פירות וירקות' && cat!=='בשר, עוף ודגים'){
-        // עדיין משאירים מוצרים עם שם ארוך וברור - אבל מסמנים לא אותנטי
-        // לא מוחקים כדי לא לאבד מוצרים טובים, רק לא נותנים להם מבצע
-      }
-    }
+    p._weighted=isWeightedName(clean) || (!p._authentic && (clean.toLowerCase().includes('ארוז')||clean.toLowerCase().includes('ברשת')||clean.toLowerCase().includes('במשקל')));
     cleaned.push(p);
   }
   ALL=cleaned;
   let priceMap=new Map();
   for(let p of ALL){
-    if(!p._authentic) continue; // רק ברקוד אותנטי נכנס להשוואת מחירים
+    if(!p._authentic) continue;
     let key=String(p.barcode)+'|'+p._clean;
     let pr=Number(p.price);
     if(!priceMap.has(key)) priceMap.set(key,{max:pr,min:pr,count:1});
