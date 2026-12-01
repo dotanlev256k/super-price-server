@@ -86,7 +86,7 @@ let NAME_INDEX = [];
 const CAT_ORDER = [
   'הכל','🔥 מבצעים מכל הסניפים','חלב, ביצים ותחליפים','לחם, מאפים ודגנים','פירות וירקות','בשר, עוף ודגים','מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר','שימורים, רטבים ותבלינים','חטיפים וממתקים','שתייה','קפואים','ניקיון וטואלטיקה','אחר'
 ];
-const CHAIN_COLORS = {'שופרסל':'#1a4fa0','רמי לוי':'#0a7a42','ויקטורי':'#d32f2f','יוחננוף':'#7b1fa2','אושר עד':'#ff6f00','חצי חינם':'#00838f','טיב טעם':'#5d4037','AM:PM':'#e91e63','קינג סטור':'#f57c00','מחסני השוק':'#2e7d32','ברקת':'#1565c0','פרש מרקט':'#6a1b9a'};
+const CHAIN_COLORS = {'שופרסל':'#1a4fa0','רמי לוי':'#0a7a42','ויקטורי':'#d32f2f','יוחננוף':'#7b1fa2','אושר עד':'#ff6f00','חצי חינם':'#00838f','טיב טעם':'#5d4037','AM:PM':'#e91e63','קינג סטור':'#f57c00','מחסני השוק':'#2e7d32','ברקת':'#1565c0','פרש מרקט':'#6a1b9a','קרפור':'#0047bb','קשת טעמים':'#c62828','ח. כהן':'#00695c','סטופ מרקט':'#ef6c00','סאלח דבאח':'#558b2f','סופר יודה':'#283593','מעיין 2000':'#00838f','שפע ברכת השם':'#6a1b9a','שוק העיר':'#ad1457','סופר ספיר':'#0277bd','זול ובגדול':'#f9a825','סיטי מרקט':'#37474f','משנת יוסף':'#4e342e','פוליצר':'#0097a7'};
 function chainColor(chain){
   if(CHAIN_COLORS[chain]) return CHAIN_COLORS[chain];
   let h=0; for(let c of chain) h=(h*31+c.charCodeAt(0))%360; return `hsl(${h},65%,38%)`;
@@ -100,8 +100,6 @@ function matchesSearch(name,q){
 }
 function hasAny(name, words){ let n=name.toLowerCase(); return words.some(w=>n.includes(w)); }
 function fmt(n){ return Number(n).toFixed(2); }
-
-// === v8.5: מנוע תיקון מידע שבור - 5 שכבות ===
 const BARCODE_NAMES = {
   '7290012227172': 'חזה עוף והודו בדבש',
   '7290004068424': 'אגודה בקר גלגל',
@@ -111,7 +109,6 @@ const BARCODE_NAMES = {
   '7290001258811': 'בייבי מוצרלה',
   '7290002511236': 'בולגרית מעודנת'
 };
-// שכבה 2: קיצורים -> מלא - עם נקודה ובלי נקודה, בתחילת מילה ובאמצע
 const ABBR_MAP = {
   'ח.': 'חזה', 'ח': 'חזה',
   'ט.': 'טחון', 'ט': 'טחון',
@@ -133,7 +130,6 @@ const ABBR_MAP = {
   'י.': 'יוגורט',
   'א.': 'אגודה'
 };
-// שכבה 3: מילים חתוכות -> מלאות - רשימה גדולה
 const TRUNCATED_MAP = {
   'מפולפ': 'מפולפל', 'גלג': 'גלגל', 'מטוגנ': 'מטוגן', 'מעושנ': 'מעושן',
   'מלוח': 'מלוח', 'מיובש': 'מיובש', 'מרוכז': 'מרוכז', 'כבוש': 'כבוש',
@@ -156,15 +152,12 @@ const TRUNCATED_MAP = {
   'לחמני': 'לחמניות', 'לחם': 'לחם', 'פית': 'פיתה',
   'חלה': 'חלה', 'בייגל': 'בייגל', 'בורקס': 'בורקס'
 };
-// מילים תקינות קצרות - שלא נמחק אותן בטעות
 const VALID_SHORT = new Set(['עוף','בקר','דג','חלב','לחם','קפה','תה','מלח','סוכר','שמן','חומוס','טחינה','רסק','רוטב','מרק','סלט','פיתה','חלה','גבינה','ביצה','תפוח','בננה','גזר','בצל','שום','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','אורז','פסטה','קמח','שמן','קפה','תה','יין','בירה','מים','מיץ','סודה','קולה']);
 function cleanName(raw, barcode){
   let bc = String(barcode||'').trim();
-  // שכבה 1: ברקוד קבוע מנצח
   if(BARCODE_NAMES[bc]) return BARCODE_NAMES[bc];
   let n = (raw||'').toString().trim();
   if(!n) return `מוצר ללא שם ברור - ברקוד ${bc}`;
-  // שכבה 2: ניקוי זבל - חוזרים על זה עד שאין יותר זבל
   for(let i=0;i<3;i++){
     let before = n;
     n = n.replace(/^[\s\*\-–—_]+/g,'').trim();
@@ -175,63 +168,34 @@ function cleanName(raw, barcode){
     n = n.replace(/\.{2,}/g,'').trim();
     if(n===before) break;
   }
-  // שכבה 3: פיצול למילים, תיקון כל מילה
   let words = n.split(/\s+/).filter(Boolean);
   let out = [];
   for(let w of words){
-    // מילה שהיא רק סימנים / מספרים - דלג
     if(/^[^א-תa-zA-Z0-9]+$/.test(w)) continue;
-    // מספר תלוש בלי יחידה - דלג אם הוא בסוף ואין לו יחידה אחריו
-    // נשמור מספרים רק אם יש להם יחידה (גרם, ק"ג, מ"ל) - נבדק אחר כך
     let lw = w.toLowerCase();
-    // קיצור עם נקודה: "ח." -> "חזה", "ט." -> "טחון"
     if(ABBR_MAP[w]) { out.push(ABBR_MAP[w]); continue; }
     if(ABBR_MAP[lw]) { out.push(ABBR_MAP[lw]); continue; }
-    // מילה חתוכה: "מפולפ" -> "מפולפל"
     if(TRUNCATED_MAP[w]) { out.push(TRUNCATED_MAP[w]); continue; }
-    // מילה שמסתיימת בגרש / נקודה - נקה
     w = w.replace(/[\.\,]+$/,'');
     if(!w) continue;
     out.push(w);
   }
-  // שכבה 4: תיקון מילה אחרונה - אם היא חתוכה / אות בודדת / מספר תלוש
   if(out.length>1){
     let last = out[out.length-1];
-    // אות בודדת בסוף - מילה חתוכה, מורידים
-    if(last.length===1 && !VALID_SHORT.has(last)){
-      out.pop();
-    }
-    // מספר תלוש בסוף בלי יחידה - "בדבש 30" -> "בדבש"
-    else if(/^\d+$/.test(last)){
-      out.pop();
-    }
-    // מילה של 2 תווים שלא מוכרת ולא תקינה - כנראה חתוכה, מורידים אם יש לפחות 2 מילים אחרות
-    else if(last.length===2 && !VALID_SHORT.has(last) && out.length>2){
-      // בודקים אם היא נראית כמו התחלה של מילה מוכרת - אם כן, מורידים
-      // "גל" -> חלק מ"גלגל", "מפ" -> חלק מ"מפולפל"
-      out.pop();
-    }
-    // מילה שמסתיימת בחצי מילה - אם היא לא במילון, מנסים להשלים או להוריד
-    // לדוגמה: "מפולפ" כבר טופל, אבל "מפול" -> מורידים
-    else if(last.length>=3 && !VALID_SHORT.has(last) && !TRUNCATED_MAP[last]){
-      // אם המילה האחרונה נראית חתוכה (אין לה סיומת תקינה) והשם ארוך מספיק - משאירים, לא מורידים סתם
-      // לא מורידים, כי יכול להיות שזה שם תקין שלא הכרנו
-    }
+    if(last.length===1 && !VALID_SHORT.has(last)){ out.pop(); }
+    else if(/^\d+$/.test(last)){ out.pop(); }
+    else if(last.length===2 && !VALID_SHORT.has(last) && out.length>2){ out.pop(); }
   }
-  // שכבה 5: כפילויות - "בקר בקר", "עוף עוף"
   let dedup = [];
   for(let w of out){
     if(dedup.length===0 || dedup[dedup.length-1]!==w) dedup.push(w);
   }
   n = dedup.join(' ').replace(/\s+/g,' ').trim();
-  // שכבה 6: אם נשאר לא הגיוני - לא מציגים זבל
   if(!n || n.length<2) return `מוצר ללא שם ברור - ברקוד ${bc}`;
   if(/^[\d\s\*\-\_]+$/.test(n)) return `מוצר ללא שם ברור - ברקוד ${bc}`;
-  // אם השם כולו קיצורים שלא תוקנו - מחזירים כמו שהוא אבל נקי
   return n;
 }
 function displayName(p){ return cleanName(p.name, p.barcode); }
-
 function isWeighted(name){
   let n=(name||'').toLowerCase();
   if(n.includes('במשקל')||n.includes('לק"ג')||n.includes('לקג')||n.includes('מחיר לקילו')||n.includes('ל-100 גרם')||n.includes('מעדנייה')||n.includes('מעדניה')||n.includes('דלי ')) return true;
@@ -268,7 +232,6 @@ function unitHtml(p){
   if(u.units) return `<div class="unit">⚖️ ${u.label} | <b>₪${fmt(u.perUnit)} ליחידה</b></div>`;
   return `<div class="unit">⚖️ מחיר ליחידה | ₪${fmt(price)}</div>`;
 }
-
 const PROCESSED_WORDS = ['חמוץ','חמוצים','כבוש','כבושים','רסק','רוטב','רטבים','שימורים','משומר','מיובש','מיובשים','מיץ','נקטר','ריבה','ריבות','קפוא','קפואים','מטוגן','מטוגנים','ממרח','צ\'יפס','חטיף','אבקה','מרוכז','מיובש','משקה','סלט','מבושל','משומר','קטשופ','מיונז','חרדל','חומץ'];
 const PRODUCE_WORDS = ['עגבניות שרי','עגבניה','מלפפון','תפוחי אדמה','תפוח אדמה','בצל','גזר','בננה','תפוח','אבוקדו','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','כרובית','ברוקולי','פטריות','שום','מנגו','אפרסק','נקטרינה','שזיף','אגס','קיווי','אננס','מלון','אבטיח','רימון','תות','דובדבן','סלרי','פטרוזיליה','כוסברה','שמיר','נענע','רוקט','תרד','קייל','בטטה','תירס','אפונה','שעועית ירוקה','לפת','צנון','צנונית','ג\'ינג\'ר','כורכום','פלפל חריף','עירית','בזיליקום'];
 function getCategoryRaw(name){
@@ -484,27 +447,48 @@ function highlightSuggest(){
   if(sel) sel.scrollIntoView({block:'nearest'});
 }
 document.addEventListener('click',(e)=>{if(!e.target.closest('.search-wrap')) document.getElementById('suggest').style.display='none';});
-fetch('products.json')
-  .then(r=>r.json())
-  .then(data=>{
-    let raw=Array.isArray(data)?data:(data.products||[]);
-    let seen=new Set();
-    ALL=raw.filter(p=>{let key=String(p.barcode)+'|'+p.chain+'|'+String(p.store_id);if(seen.has(key))return false;seen.add(key);return true;});
-    CAT_CACHE.clear();DEAL_MAP.clear();
-    let priceMap=new Map();
-    for(let p of ALL){
-      getCategory(displayName(p));
-      let b=String(p.barcode);let pr=Number(p.price);
-      if(!priceMap.has(b)) priceMap.set(b,{max:pr,min:pr,count:1});
-      else{let d=priceMap.get(b);d.max=Math.max(d.max,pr);d.min=Math.min(d.min,pr);d.count++;}
+// === חדש: טוען משני קבצים ומחבר אותם - אם יש רק אחד, יעבוד גם כן ===
+async function loadAllFiles(){
+  let allRaw = [];
+  // מנסה קודם את הפיצול החדש
+  for(let fname of ['products1.json','products2.json']){
+    try{
+      let r = await fetch(fname);
+      if(!r.ok) continue;
+      let d = await r.json();
+      let arr = Array.isArray(d) ? d : (d.products||[]);
+      allRaw = allRaw.concat(arr);
+    }catch(e){}
+  }
+  // אם לא נמצא כלום בפיצול - נופל אחורה לקובץ הישן products.json
+  if(allRaw.length===0){
+    try{
+      let r = await fetch('products.json');
+      let d = await r.json();
+      allRaw = Array.isArray(d) ? d : (d.products||[]);
+    }catch(e){
+      document.getElementById('stats').textContent='שגיאה בטעינת products1.json / products2.json - בדוק שהקבצים קיימים ב-GitHub';
+      return;
     }
-    DEAL_MAP=priceMap;
-    let nameSeen=new Set();NAME_INDEX=[];
-    for(let p of ALL){let clean=displayName(p); if(!nameSeen.has(clean)){nameSeen.add(clean);NAME_INDEX.push(p);}}
-    NAME_INDEX.sort((a,b)=>displayName(a).localeCompare(displayName(b),'he'));
-    renderChains();renderCats();applyFilter();
-  })
-  .catch(e=>{document.getElementById('stats').textContent='שגיאה בטעינת products.json - בדוק שהקובץ קיים ב-GitHub';});
+  }
+  let raw = allRaw;
+  let seen=new Set();
+  ALL=raw.filter(p=>{let key=String(p.barcode)+'|'+p.chain+'|'+String(p.store_id);if(seen.has(key))return false;seen.add(key);return true;});
+  CAT_CACHE.clear();DEAL_MAP.clear();
+  let priceMap=new Map();
+  for(let p of ALL){
+    getCategory(displayName(p));
+    let b=String(p.barcode);let pr=Number(p.price);
+    if(!priceMap.has(b)) priceMap.set(b,{max:pr,min:pr,count:1});
+    else{let d=priceMap.get(b);d.max=Math.max(d.max,pr);d.min=Math.min(d.min,pr);d.count++;}
+  }
+  DEAL_MAP=priceMap;
+  let nameSeen=new Set();NAME_INDEX=[];
+  for(let p of ALL){let clean=displayName(p); if(!nameSeen.has(clean)){nameSeen.add(clean);NAME_INDEX.push(p);}}
+  NAME_INDEX.sort((a,b)=>displayName(a).localeCompare(displayName(b),'he'));
+  renderChains();renderCats();applyFilter();
+}
+loadAllFiles();
 </script>
 </body>
 </html>
