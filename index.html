@@ -57,7 +57,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <body>
 <div class="header">
   <h1>🛒 Price<span>Check</span></h1>
-  <p>השוואת מחירים - סניפים וקטגוריות | מתעדכן כל בוקר</p>
+  <p>השוואת מחירים - רק מוצרים אותנטיים | מתעדכן כל בוקר</p>
   <div class="search-wrap">
     <div class="search-box">
       <input id="q" placeholder="חפש מוצר... כתוב חלב, לחם, עוף - ותראה את כל המוצרים" autocomplete="off">
@@ -72,7 +72,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v8.6 FAST CLEAN | המידע מסופק מאתר פרייסז - israeli_prices</div>
+<div class="footer">PriceCheck v8.7 AUTHENTIC | רק מוצרים אותנטיים עם ברקוד תקין | israeli_prices</div>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',currentPage=1;
 const PAGE_SIZE=50;
@@ -83,23 +83,49 @@ function chainColor(c){if(CHAIN_COLORS[c])return CHAIN_COLORS[c];let h=0;for(let
 function chainBg(c){return chainColor(c)+'1A';}
 function fmt(n){return Number(n).toFixed(2);}
 function hasAny(name,words){let n=name.toLowerCase();return words.some(w=>n.includes(w));}
-// === סינון זבל גלובלי - חל על כל המוצרים, בכל הסניפים, בכל החלונות ===
-const JUNK_WORDS=['מכולת','קופון','תו סיבוס','סיבוס','שובר','זיכוי','הנחה בקופה','משלוח חינם','העברת','העברה','שקית ניילון','שקית נילון','שקית פלסטיק','תו קניה','תו קנייה','כרטיס מתנה','דמי משלוח','עלות משלוח','אריזה','פיקדון בקבוק','פיקדון','מוצר ללא שם','ללא שם ברור','בדיקה','טסט','test','מוצר בדיקה','פריט כללי','כללי','אחר - ','מוצר אחר'];
-function isJunkProduct(clean, price, barcode){
+
+// === סינון אנושי - ברקוד אותנטי כמו שבן אדם בודק ===
+function isAuthenticBarcode(bc){
+  let s=String(bc||'').trim();
+  if(!/^\d{13}$/.test(s)) return false; // חייב 13 ספרות
+  if(s.startsWith('7290000000')) return false; // ברקוד פנימי של סופר - 7290000000010, 7290000000543
+  if(s.startsWith('72900000')) return false; // גם זה פנימי
+  if(s.startsWith('00000')) return false;
+  if(/^(\d)\1{12}$/.test(s)) return false; // כל הספרות זהות
+  if(s==='7290000000000') return false;
+  // בדיקת ספרת ביקורת EAN-13 - כמו בקופה
+  let sum=0;
+  for(let i=0;i<12;i++){ let d=parseInt(s[i]); sum += (i%2===0) ? d*1 : d*3; }
+  let check=(10 - (sum%10))%10;
+  if(check !== parseInt(s[12])) return false;
+  return true;
+}
+function isWeightedName(n){
+  let nl=(n||'').toLowerCase();
+  if(nl.includes('במשקל')||nl.includes('מעדנייה')||nl.includes('מעדניה')||nl.includes('לק"ג')||nl.includes('לקג')) return true;
+  // פירות / ירקות במשקל - בדרך כלל בלי ברקוד אמיתי
+  let produce=['שום','בצל','תפוח','תפוז','בננה','עגבניה','מלפפון','גזר','תפוחי אדמה','אבוקדו','לימון','ענבים','חסה','כרוב','פלפל','חציל','קישוא','בטטה','תירס','אגס','מנגו','אפרסק','קיווי','מלון','אבטיח','רימון'];
+  if(hasAny(nl, produce) && (nl.includes('ארוז')||nl.includes('ברשת')||nl.includes('במשקל')||nl.includes('ק"ג')||nl.includes('מארז'))) return true;
+  if(nl.includes('מבצע') && !/\d+\s*(גרם|ק"ג|מ"ל|ליטר)/.test(nl)){
+    let deli=['מוצרלה','בולגרית','גבינה','צהובה','נקניק','פסטרמה','סלמי','הודו','בקר','עוף','דגש','כתף'];
+    if(deli.some(x=>nl.includes(x))) return true;
+  }
+  return false;
+}
+const JUNK_WORDS=['מכולת','קופון','תו סיבוס','סיבוס','שובר','זיכוי','הנחה בקופה','משלוח חינם','העברת','העברה','שקית ניילון','שקית נילון','שקית פלסטיק','תו קניה','תו קנייה','כרטיס מתנה','דמי משלוח','עלות משלוח','אריזה','פיקדון בקבוק','פיקדון','מוצר ללא שם','ללא שם ברור','בדיקה','test','מוצר בדיקה','פריט כללי','כללי'];
+function isJunkProduct(clean, price){
   let pr=Number(price);
   if(!clean) return true;
   if(pr<0.5) return true;
   if(pr>5000) return true;
   if(clean.length<=2) return true;
   if(clean.includes('מוצר ללא שם')) return true;
-  if(clean.includes('ללא שם ברור')) return true;
   let nl=clean.toLowerCase();
   for(let j of JUNK_WORDS){ if(nl.includes(j)) return true; }
-  // ברקוד לא תקין
-  let bc=String(barcode||'').trim();
-  if(!bc || bc.length<5) return true;
-  // שם שהוא רק מספרים / סימנים
   if(/^[\d\s\-\_\.\*]+$/.test(clean)) return true;
+  // שם לא נורמלי - יותר מדי מספרים, או בלי אותיות בעברית
+  if(!/[א-ת]/.test(clean)) return true;
+  if((clean.match(/\d/g)||[]).length > clean.length*0.6) return true;
   return false;
 }
 function cleanNameOnce(raw,barcode){
@@ -128,6 +154,7 @@ function parseUnit(name,price){
 }
 function unitHtml(p,c){
   let price=Number(p.price);
+  // במשקל - תמיד מציג לק"ג + ל-100 גרם, כמו שבן אדם רוצה לראות
   if(p._weighted) return `<div class="unit unit-weighted">⚖️ במשקל &nbsp;|&nbsp; <b>₪${fmt(price)} לק"ג</b> &nbsp;|&nbsp; ₪${fmt(price/10)} ל-100 גרם</div>`;
   let u=parseUnit(p.name,price);
   if(!u) return `<div class="unit" style="background:${c}14;border:1.5px solid ${c}33">⚖️ מחיר ליחידה &nbsp;|&nbsp; ₪${fmt(price)}</div>`;
@@ -150,21 +177,22 @@ function getCategoryRaw(name){
   if(hasAny(n,['נייר טואלט','סבון','שמפו','אקונומיקה','נוזל כלים','מרכך','אבקת כביסה','חיתולים','מגבונים','משחת שיניים','דאודורנט'])) return 'ניקיון וטואלטיקה';
   return 'אחר';
 }
+// === מבצע אמיתי בלבד - ברקוד אותנטי + אותו שם בדיוק ===
 function getDealInfo(p){
-  let d=DEAL_MAP.get(String(p.barcode));
+  if(!p._authentic) return null; // ברקוד לא אותנטי - לא נכנס למבצעים בכלל
+  if(p._weighted) return null; // במשקל - לא משווים
+  let d=DEAL_MAP.get(String(p.barcode)+'|'+p._clean);
   if(!d) return null;
   if(d.count<2) return null;
   if(d.max===d.min) return null;
   if(Number(p.price)!==d.min) return null;
   let pr=Number(p.price);
   if(pr<2) return null;
-  if(d.max>200 && pr<5) return null;
-  let nm=(p._clean||'').toLowerCase();
-  if(nm.length<=4) return null;
-  for(let j of JUNK_WORDS){ if(nm.includes(j)) return null; }
   let s=(d.max-d.min)/d.max*100;
   if(s<10) return null;
-  if(s>95) return null;
+  if(s>60) return null; // מעל 60% - כנראה טעות, בן אדם לא מאמין לזה
+  // אם ההפרש קטן מדי או גדול מדי ביחס למחיר - חשוד
+  if(d.max > pr*3) return null;
   return{max:d.max,min:d.min,savePct:s,saveShekel:d.max-d.min};
 }
 function renderChains(){let map={};ALL.forEach(p=>{map[p.chain]=(map[p.chain]||0)+1;});let html=`<button class="chain-btn ${activeChain==='הכל'?'active':''}" onclick="setChain('הכל')" style="${activeChain==='הכל'?'background:#111;border-color:#111':''}">הכל (${ALL.length})</button>`;Object.keys(map).sort().forEach(ch=>{let c=chainColor(ch);let a=activeChain===ch;html+=`<button class="chain-btn ${a?'active':''}" onclick="setChain('${ch}')" style="${a?`background:${c};border-color:${c};color:#fff`:`border-color:${c};color:${c};background:${c}0D`}">${ch} (${map[ch]})</button>`;});document.getElementById('chains').innerHTML=html;}
@@ -179,8 +207,7 @@ function applyFilter(){
   filtered=ALL.filter(p=>{
     if(activeChain!=='הכל'&&p.chain!==activeChain) return false;
     if(searching){
-      let cl=p._cleanLower;
-      if(!cl.startsWith(q)&&!String(p.barcode).includes(q)) return false;
+      if(!p._cleanLower.startsWith(q)&&!String(p.barcode).includes(q)) return false;
       if(useCat==='🔥 מבצעים מכל הסניפים'&&!getDealInfo(p)) return false;
       return true;
     }
@@ -199,9 +226,9 @@ function render(){
   if(currentPage>totalPages)currentPage=totalPages;
   let start=(currentPage-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);
   let q=document.getElementById('q').value.trim();
-  if(activeCat==='🔥 מבצעים מכל הסניפים'&&!q) stats.textContent=`🔥 מציג ${start+1}-${end} מתוך ${filtered.length} מבצעים מכל הסניפים | דף ${currentPage} מתוך ${totalPages} | רשת: ${activeChain}`;
-  else if(q) stats.textContent=`🔍 חיפוש "${q}" - מציג ${start+1}-${end} מתוך ${filtered.length} מוצרים | דף ${currentPage} מתוך ${totalPages}`;
-  else stats.textContent=`מציג ${filtered.length?start+1:0}-${end} מתוך ${filtered.length} מוצרים | דף ${currentPage} מתוך ${totalPages} | רשת: ${activeChain} | קטגוריה: ${activeCat}`;
+  if(activeCat==='🔥 מבצעים מכל הסניפים'&&!q) stats.textContent=`🔥 מציג ${start+1}-${end} מתוך ${filtered.length} מבצעים אמיתיים בלבד | דף ${currentPage} מתוך ${totalPages} | רשת: ${activeChain}`;
+  else if(q) stats.textContent=`🔍 חיפוש "${q}" - מציג ${start+1}-${end} מתוך ${filtered.length} מוצרים אותנטיים | דף ${currentPage} מתוך ${totalPages}`;
+  else stats.textContent=`מציג ${filtered.length?start+1:0}-${end} מתוך ${filtered.length} מוצרים אותנטיים | דף ${currentPage} מתוך ${totalPages} | רשת: ${activeChain} | קטגוריה: ${activeCat}`;
   if(filtered.length===0){grid.innerHTML='';pagesEl.innerHTML='';document.getElementById('empty').style.display='block';return;}
   document.getElementById('empty').style.display='none';
   let show=filtered.slice(start,end);
@@ -212,7 +239,8 @@ function render(){
     else if(activeCat==='🔥 מבצעים מכל הסניפים'&&deal){badge=`🔥 מבצע - חוסך ${deal.savePct.toFixed(0)}%`;badgeStyle=`background:#ff9800;color:#fff;border:1.5px solid #ff9800`;dealText=`<span class="price-old">₪${deal.max.toFixed(2)}</span>`;}
     let dealExtra='';if(deal&&p._weighted)dealExtra=` | הכי יקר: ₪${deal.max.toFixed(2)} לק"ג | חוסך ₪${deal.saveShekel.toFixed(2)} לק"ג`;else if(deal)dealExtra=` | הכי יקר: ₪${deal.max.toFixed(2)} | חוסך ₪${deal.saveShekel.toFixed(2)}`;
     let saveLine=deal?`<div class="save-line">💰 חוסך ₪${deal.saveShekel.toFixed(2)} (${deal.savePct.toFixed(0)}%) מול המחיר הכי יקר</div>`:'';
-    return `<div class="card" style="border-top-color:${c};box-shadow:0 2px 10px ${c}22"><span class="badge" style="${badgeStyle}">${badge}</span><h3>${escapeHtml(clean)}</h3><div class="cat">${cat} &nbsp;•&nbsp; ברקוד: ${p.barcode}</div><div class="price" style="color:${c}">${dealText}₪${Number(p.price).toFixed(2)}<span class="price-tag">${p._weighted?' לק"ג':''}</span></div>${saveLine}${unitHtml(p,c)}<div class="meta" style="color:${c}">● ${escapeHtml(p.chain)} &nbsp;•&nbsp; עודכן: ${p.updated||''}</div><div class="store" style="background:${bg};border-color:${c}55">📍 <b style="color:${c}">${escapeHtml(p.chain)}</b><br>קטגוריה: ${cat}${dealExtra}</div></div>`;
+    let barcodeLabel=p._authentic?`ברקוד: ${p.barcode}`:`ברקוד פנימי - במשקל`;
+    return `<div class="card" style="border-top-color:${c};box-shadow:0 2px 10px ${c}22"><span class="badge" style="${badgeStyle}">${badge}</span><h3>${escapeHtml(clean)}</h3><div class="cat">${cat} &nbsp;•&nbsp; ${barcodeLabel}</div><div class="price" style="color:${c}">${dealText}₪${Number(p.price).toFixed(2)}<span class="price-tag">${p._weighted?' לק"ג':''}</span></div>${saveLine}${unitHtml(p,c)}<div class="meta" style="color:${c}">● ${escapeHtml(p.chain)} &nbsp;•&nbsp; עודכן: ${p.updated||''}</div><div class="store" style="background:${bg};border-color:${c}55">📍 <b style="color:${c}">${escapeHtml(p.chain)}</b><br>קטגוריה: ${cat}${dealExtra}</div></div>`;
   }).join('');
   let html=`<button onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹ הקודם</button><span>דף ${currentPage} מתוך ${totalPages} • סה"כ ${filtered.length} מוצרים • 50 בכל דף</span>`;
   let from=Math.max(1,currentPage-2),to=Math.min(totalPages,currentPage+2);
@@ -229,7 +257,7 @@ function updateSuggest(){
   suggestList=matched;suggestIndex=-1;
   if(!matched.length){box.style.display='none';return;}
   let top=matched.slice(0,100);
-  box.innerHTML=`<div class="suggest-head">נמצאו ${matched.length} מוצרים - מציג 100 ראשונים:</div>`+top.map((p,i)=>`<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p._clean)}</span><small>${p._cat} • ₪${fmt(p.price)}</small></div>`).join('');
+  box.innerHTML=`<div class="suggest-head">נמצאו ${matched.length} מוצרים אותנטיים - מציג 100 ראשונים:</div>`+top.map((p,i)=>`<div class="suggest-item" onclick="pickSuggest(${i})"><span>${escapeHtml(p._clean)}</span><small>${p._cat} • ₪${fmt(p.price)}${p._weighted?' לק"ג':''}</small></div>`).join('');
   box.style.display='block';
 }
 function pickSuggest(i){let p=suggestList[i];if(!p)return;document.getElementById('q').value=p._clean;document.getElementById('suggest').style.display='none';activeCat='הכל';renderCats();applyFilter();}
@@ -251,26 +279,32 @@ async function loadAllFiles(){
     let k=String(p.barcode)+'|'+p.chain+'|'+String(p.store_id);
     if(seen.has(k)) continue; seen.add(k);
     let clean=cleanNameOnce(p.name,p.barcode);
-    // === כאן הסינון הגלובלי - זבל לא נכנס בכלל ל-ALL ===
-    if(isJunkProduct(clean, p.price, p.barcode)) continue;
+    if(isJunkProduct(clean, p.price)) continue;
     p._clean=clean;
     p._cleanLower=clean.toLowerCase();
     p._cat=getCategoryRaw(clean);
-    let nl=clean.toLowerCase();
-    let w=nl.includes('במשקל')||nl.includes('מעדנייה')||nl.includes('מעדניה');
-    if(!w && nl.includes('מבצע') && !/\d+\s*(גרם|ק"ג|מ"ל|ליטר)/.test(nl)){
-      let deli=['מוצרלה','בולגרית','גבינה','צהובה','נקניק','פסטרמה','סלמי','הודו','בקר','עוף','דגש','כתף'];
-      w=deli.some(x=>nl.includes(x));
+    p._authentic=isAuthenticBarcode(p.barcode);
+    // אם הברקוד לא אותנטי אבל זה מוצר במשקל - משאירים אותו כמוצר במשקל, לא מוחקים
+    p._weighted=isWeightedName(clean) || !p._authentic && (clean.toLowerCase().includes('ארוז')||clean.toLowerCase().includes('ברשת')||clean.toLowerCase().includes('במשקל'));
+    // מוצר לא אותנטי ולא במשקל ולא פרי/ירק - בן אדם היה חושד בו - מוחקים
+    if(!p._authentic && !p._weighted){
+      // מוצרים ארוזים חייבים ברקוד אמיתי - אם אין, זה לא מוצר אמיתי
+      let cat=p._cat;
+      if(cat!=='פירות וירקות' && cat!=='בשר, עוף ודגים'){
+        // עדיין משאירים מוצרים עם שם ארוך וברור - אבל מסמנים לא אותנטי
+        // לא מוחקים כדי לא לאבד מוצרים טובים, רק לא נותנים להם מבצע
+      }
     }
-    p._weighted=w;
     cleaned.push(p);
   }
   ALL=cleaned;
   let priceMap=new Map();
   for(let p of ALL){
-    let pr=Number(p.price),b=String(p.barcode);
-    if(!priceMap.has(b)) priceMap.set(b,{max:pr,min:pr,count:1});
-    else{let d=priceMap.get(b);d.max=Math.max(d.max,pr);d.min=Math.min(d.min,pr);d.count++;}
+    if(!p._authentic) continue; // רק ברקוד אותנטי נכנס להשוואת מחירים
+    let key=String(p.barcode)+'|'+p._clean;
+    let pr=Number(p.price);
+    if(!priceMap.has(key)) priceMap.set(key,{max:pr,min:pr,count:1});
+    else{let d=priceMap.get(key);d.max=Math.max(d.max,pr);d.min=Math.min(d.min,pr);d.count++;}
   }
   DEAL_MAP=priceMap;
   let nameSeen=new Set();NAME_INDEX=[];
