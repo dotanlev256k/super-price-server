@@ -447,10 +447,9 @@ function highlightSuggest(){
   if(sel) sel.scrollIntoView({block:'nearest'});
 }
 document.addEventListener('click',(e)=>{if(!e.target.closest('.search-wrap')) document.getElementById('suggest').style.display='none';});
-// === חדש: טוען משני קבצים ומחבר אותם - אם יש רק אחד, יעבוד גם כן ===
+// === טוען משני קבצים ומחבר אותם ===
 async function loadAllFiles(){
   let allRaw = [];
-  // מנסה קודם את הפיצול החדש
   for(let fname of ['products1.json','products2.json']){
     try{
       let r = await fetch(fname);
@@ -460,16 +459,9 @@ async function loadAllFiles(){
       allRaw = allRaw.concat(arr);
     }catch(e){}
   }
-  // אם לא נמצא כלום בפיצול - נופל אחורה לקובץ הישן products.json
   if(allRaw.length===0){
-    try{
-      let r = await fetch('products.json');
-      let d = await r.json();
-      allRaw = Array.isArray(d) ? d : (d.products||[]);
-    }catch(e){
-      document.getElementById('stats').textContent='שגיאה בטעינת products1.json / products2.json - בדוק שהקבצים קיימים ב-GitHub';
-      return;
-    }
+    document.getElementById('stats').textContent='שגיאה בטעינת products1.json / products2.json - בדוק שהקבצים קיימים ב-GitHub';
+    return;
   }
   let raw = allRaw;
   let seen=new Set();
