@@ -6,55 +6,61 @@
 <title>PriceCheck - השוואת מחירים</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:#f6f7f9;color:#1a1a1a;padding:12px;line-height:1.5}
-.header{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-bottom:12px}
-.header h1{font-size:27px;letter-spacing:-.3px}
-.header p{color:#666;font-size:13.5px;margin-top:4px}
-.search-wrap{position:relative;margin-top:12px}
+body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:#eef1f5;color:#1a1a1a;padding:12px;line-height:1.6}
+.header{background:#fff;border-radius:16px;padding:18px;box-shadow:0 3px 14px rgba(0,0,0,.07);margin-bottom:14px;border-top:5px solid #111}
+.header h1{font-size:29px;letter-spacing:-.3px}
+.header h1 span{color:#0a7a42}
+.header p{color:#666;font-size:13.5px;margin-top:5px}
+.search-wrap{position:relative;margin-top:13px}
 .search-box{display:flex;gap:8px}
-.search-box input{flex:1;padding:13px 14px;border:1.5px solid #ddd;border-radius:10px;font-size:17px}
-.search-box input:focus{border-color:#111;outline:none}
-.search-box button{padding:12px 20px;border:0;background:#111;color:#fff;border-radius:10px;font-size:15px;cursor:pointer}
-.suggest{position:absolute;top:100%;right:0;left:0;background:#fff;border:1px solid #ddd;border-top:0;border-radius:0 0 12px 12px;box-shadow:0 8px 20px rgba(0,0,0,.12);z-index:50;max-height:60vh;overflow-y:auto;display:none}
-.suggest-item{padding:11px 14px;cursor:pointer;font-size:15.5px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.search-box input{flex:1;padding:14px 15px;border:2px solid #ddd;border-radius:12px;font-size:17px;background:#fbfbfb}
+.search-box input:focus{border-color:#111;outline:none;background:#fff}
+.search-box button{padding:12px 22px;border:0;background:#111;color:#fff;border-radius:12px;font-size:15px;cursor:pointer;font-weight:700}
+.suggest{position:absolute;top:100%;right:0;left:0;background:#fff;border:1px solid #ddd;border-top:0;border-radius:0 0 14px 14px;box-shadow:0 10px 24px rgba(0,0,0,.13);z-index:50;max-height:60vh;overflow-y:auto;display:none}
+.suggest-item{padding:12px 15px;cursor:pointer;font-size:15.5px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .suggest-item:hover,.suggest-item.sel{background:#f0f2f5}
 .suggest-item small{color:#888;white-space:nowrap;font-size:12.5px}
-.suggest-head{padding:10px 14px;font-size:13px;color:#111;background:#fafafa;border-bottom:1px solid #eee;font-weight:600;position:sticky;top:0;z-index:1}
-.chains{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chain-btn{padding:8px 13px;border:1px solid #ddd;background:#fff;border-radius:999px;cursor:pointer;font-size:13.5px}
-.chain-btn.active{background:#111;color:#fff;border-color:#111}
+.suggest-head{padding:11px 15px;font-size:13px;color:#111;background:#fafafa;border-bottom:1px solid #eee;font-weight:700;position:sticky;top:0;z-index:1}
+.chains{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.chain-btn{padding:8px 14px;border:2px solid #ddd;background:#fff;border-radius:999px;cursor:pointer;font-size:13.5px;font-weight:600;transition:.15s}
+.chain-btn:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.chain-btn.active{color:#fff !important}
 .cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.cat-btn{padding:8px 12px;border:1px solid #e5e5e5;background:#f0f2f5;border-radius:999px;cursor:pointer;font-size:13.5px}
+.cat-btn{padding:8px 13px;border:1px solid #e5e5e5;background:#f0f2f5;border-radius:999px;cursor:pointer;font-size:13.5px;font-weight:600}
 .cat-btn.active{background:#0a7a42;color:#fff;border-color:#0a7a42}
-.cat-btn.deals{border-color:#ff9800;background:#fff3e0;font-weight:700}
+.cat-btn.deals{border-color:#ff9800;background:#fff3e0;font-weight:800}
 .cat-btn.deals.active{background:#ff9800;color:#fff;border-color:#ff9800}
-.stats{margin-top:10px;font-size:13.5px;color:#555}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
-.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 6px rgba(0,0,0,.05);border-top:4px solid #ddd}
-.card h3{font-size:17px;font-weight:600;margin:9px 0 5px;line-height:1.45;min-height:48px;color:#1a1a1a}
+.stats{margin-top:11px;font-size:13.5px;color:#555;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:14px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);border-top:6px solid #ddd;transition:.15s;overflow:hidden}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.11)}
+.card h3{font-size:18px;font-weight:700;margin:11px 0 6px;line-height:1.55;min-height:52px;color:#111;word-spacing:2px;letter-spacing:.1px}
 .card .cat{font-size:13px;color:#777}
-.card .price{font-size:22px;font-weight:800;margin-top:8px;letter-spacing:-.3px}
-.card .price-old{font-size:13px;color:#999;text-decoration:line-through;margin-right:6px}
-.card .meta{font-size:13px;color:#666;margin-top:5px}
-.card .store{font-size:13px;color:#333;background:#f6f7f9;padding:8px 10px;border-radius:9px;margin-top:10px;line-height:1.5}
-.card .unit{font-size:13px;background:#f0f4ff;border:1px solid #d6e0ff;padding:7px 10px;border-radius:8px;margin-top:8px;color:#1a237e;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .unit b{color:#0d47a1}
-.card .unit-weighted{background:#e3f2fd;border-color:#90caf9;color:#0d47a1}
-.card .badge{font-size:12px;padding:4px 9px;border-radius:999px;display:inline-block;font-weight:600}
+.card .price{font-size:25px;font-weight:900;margin-top:10px;letter-spacing:-.3px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.card .price-old{font-size:14px;color:#999;text-decoration:line-through;margin-right:2px;font-weight:400}
+.card .price-tag{font-size:13px;color:#666;font-weight:400}
+.card .meta{font-size:13.5px;margin-top:6px;font-weight:700}
+.card .store{font-size:13.5px;padding:10px 12px;border-radius:11px;margin-top:11px;line-height:1.6;border:1.5px solid transparent}
+.card .store b{font-size:14.5px}
+.card .unit{font-size:13.5px;padding:9px 11px;border-radius:10px;margin-top:9px;line-height:1.6;font-weight:600;word-spacing:1px}
+.card .unit b{font-weight:800}
+.card .unit-weighted{background:#e3f2fd !important;border:1.5px solid #90caf9 !important;color:#0d47a1 !important}
+.card .badge{font-size:12.5px;padding:5px 11px;border-radius:999px;display:inline-block;font-weight:700;letter-spacing:.2px}
 .card .badge.deal{background:#ff9800;color:#fff}
 .card .badge.perkg{background:#1565c0;color:#fff}
-.pages{display:flex;gap:8px;justify-content:center;align-items:center;margin:20px 0;flex-wrap:wrap}
-.pages button{padding:10px 16px;border:1px solid #ddd;background:#fff;border-radius:999px;cursor:pointer;font-size:14px}
+.card .save-line{font-size:12.5px;color:#2e7d32;font-weight:700;margin-top:6px;background:#e8f5e9;padding:6px 9px;border-radius:8px;display:inline-block}
+.pages{display:flex;gap:8px;justify-content:center;align-items:center;margin:22px 0;flex-wrap:wrap}
+.pages button{padding:10px 16px;border:1px solid #ddd;background:#fff;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600}
 .pages button.active{background:#111;color:#fff;border-color:#111}
 .pages button:disabled{opacity:.4;cursor:default}
 .pages span{font-size:14px;color:#555}
-.empty{background:#fff;padding:20px;border-radius:12px;text-align:center;color:#666;margin-top:12px}
+.empty{background:#fff;padding:22px;border-radius:14px;text-align:center;color:#666;margin-top:12px}
 .footer{margin-top:14px;text-align:center;color:#888;font-size:12px}
 </style>
 </head>
 <body>
 <div class="header">
-  <h1>🛒 PriceCheck</h1>
+  <h1>🛒 Price<span>Check</span></h1>
   <p>השוואת מחירים - סניפים וקטגוריות | מתעדכן כל בוקר</p>
   <div class="search-wrap">
     <div class="search-box">
@@ -70,7 +76,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v8.5 | המידע מסופק מאתר פרייסז - israeli_prices</div>
+<div class="footer">PriceCheck v8.6 | המידע מסופק מאתר פרייסז - israeli_prices</div>
 
 <script>
 let ALL = [];
@@ -91,7 +97,8 @@ function chainColor(chain){
   if(CHAIN_COLORS[chain]) return CHAIN_COLORS[chain];
   let h=0; for(let c of chain) h=(h*31+c.charCodeAt(0))%360; return `hsl(${h},65%,38%)`;
 }
-function chainBg(chain){ return chainColor(chain)+'22'; }
+function chainBg(chain){ return chainColor(chain)+'1A'; }
+function chainLight(chain){ return chainColor(chain)+'0D'; }
 function matchesSearch(name,q){
   let n=(name||'').toLowerCase().trim();
   q=q.toLowerCase().trim();
@@ -152,6 +159,28 @@ const TRUNCATED_MAP = {
   'לחמני': 'לחמניות', 'לחם': 'לחם', 'פית': 'פיתה',
   'חלה': 'חלה', 'בייגל': 'בייגל', 'בורקס': 'בורקס'
 };
+// === תיקון רווחים - מילים דבוקות ===
+const GLUED_WORDS = ['חזה','עוף','בקר','הודו','טחון','פרוס','קפוא','מעושן','מפולפל','גבינה','צהובה','לבנה','בולגרית','מוצרלה','פטה','גאודה','פרמזן','קשקבל','חלומי','לאבנה','זיתים','סלט','חומוס','טחינה','נקניק','פסטרמה','סלמי','שינקן','קורנביף','דגש','כתף','אגודה','מרק','רוטב','רסק','קטשופ','מיונז','חלב','יוגורט','קוטג','חמאה','שמנת','לחם','פיתה','חלה','בייגל','בורקס','לחמניות','אורז','פסטה','קמח','סוכר','שמן','מלח','קפה','תה','עגבניה','מלפפון','תפוח','בננה','גזר','בצל','שום','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','עוף','בשר','שניצל','המבורגר','פרגית','שווארמה','קבב','סטייק','אנטריקוט','סינטה','אחיד','פרוס','מלא','לבן','כפרי','שיפון','מעודנת','מגורדת','חתוך','מבושל','כבוש','מיובש','מתובל','מטוגן','משומר','מרוכז','גלגל','טעם'];
+function fixGluedWords(text){
+  if(!text) return text;
+  let result = text;
+  // מנסה לפצל מילה דבוקה לשתי מילים מוכרות
+  for(let w1 of GLUED_WORDS){
+    for(let w2 of GLUED_WORDS){
+      let glued = w1 + w2;
+      if(result.includes(glued)){
+        result = result.split(glued).join(w1 + ' ' + w2);
+      }
+    }
+  }
+  // רווח לפני מספר + יחידה דבוקה: 500גרם -> 500 גרם
+  result = result.replace(/(\d)(גרם|ק"ג|קג|מ"ל|מל|ליטר|יח')/g, '$1 $2');
+  // רווח אחרי סוגריים / מקף
+  result = result.replace(/([\)\]])([א-ת])/g, '$1 $2');
+  result = result.replace(/([א-ת])(\()/g, '$1 $2');
+  result = result.replace(/\s+/g, ' ').trim();
+  return result;
+}
 const VALID_SHORT = new Set(['עוף','בקר','דג','חלב','לחם','קפה','תה','מלח','סוכר','שמן','חומוס','טחינה','רסק','רוטב','מרק','סלט','פיתה','חלה','גבינה','ביצה','תפוח','בננה','גזר','בצל','שום','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','אורז','פסטה','קמח','שמן','קפה','תה','יין','בירה','מים','מיץ','סודה','קולה']);
 function cleanName(raw, barcode){
   let bc = String(barcode||'').trim();
@@ -168,6 +197,7 @@ function cleanName(raw, barcode){
     n = n.replace(/\.{2,}/g,'').trim();
     if(n===before) break;
   }
+  n = fixGluedWords(n);
   let words = n.split(/\s+/).filter(Boolean);
   let out = [];
   for(let w of words){
@@ -191,6 +221,7 @@ function cleanName(raw, barcode){
     if(dedup.length===0 || dedup[dedup.length-1]!==w) dedup.push(w);
   }
   n = dedup.join(' ').replace(/\s+/g,' ').trim();
+  n = fixGluedWords(n);
   if(!n || n.length<2) return `מוצר ללא שם ברור - ברקוד ${bc}`;
   if(/^[\d\s\*\-\_]+$/.test(n)) return `מוצר ללא שם ברור - ברקוד ${bc}`;
   return n;
@@ -219,18 +250,18 @@ function parseUnit(name, price){
   if(unit==='יח\''||unit==='יחידות'||unit==='יחידה'||unit==='יח'||unit==='פרוסות') return { label: val + ' יחידות', units: val, perUnit: price/val };
   return null;
 }
-function unitHtml(p){
+function unitHtml(p, chainCol){
   let price = Number(p.price);
   let clean = displayName(p);
   if(isWeighted(p.name) || isWeighted(clean)){
-    return `<div class="unit unit-weighted">⚖️ במשקל | <b>₪${fmt(price)} לק"ג</b> | ₪${fmt(price/10)} ל-100 גרם</div>`;
+    return `<div class="unit unit-weighted">⚖️ במשקל &nbsp;|&nbsp; <b>₪${fmt(price)} לק"ג</b> &nbsp;|&nbsp; ₪${fmt(price/10)} ל-100 גרם</div>`;
   }
   let u = parseUnit(p.name, price);
-  if(!u) return `<div class="unit">⚖️ מחיר ליחידה | ₪${fmt(price)}</div>`;
-  if(u.grams) return `<div class="unit">⚖️ ${u.label} | <b>₪${fmt(u.per100)} ל-100 גרם</b> | ₪${fmt(u.perKg)} לק"ג</div>`;
-  if(u.ml) return `<div class="unit">⚖️ ${u.label} | <b>₪${fmt(u.perLiter)} לליטר</b></div>`;
-  if(u.units) return `<div class="unit">⚖️ ${u.label} | <b>₪${fmt(u.perUnit)} ליחידה</b></div>`;
-  return `<div class="unit">⚖️ מחיר ליחידה | ₪${fmt(price)}</div>`;
+  if(!u) return `<div class="unit" style="background:${chainCol}14;border:1.5px solid ${chainCol}33;color:#333">⚖️ מחיר ליחידה &nbsp;|&nbsp; ₪${fmt(price)}</div>`;
+  if(u.grams) return `<div class="unit" style="background:${chainCol}14;border:1.5px solid ${chainCol}33;color:#333">⚖️ ${u.label} &nbsp;|&nbsp; <b>₪${fmt(u.per100)} ל-100 גרם</b> &nbsp;|&nbsp; ₪${fmt(u.perKg)} לק"ג</div>`;
+  if(u.ml) return `<div class="unit" style="background:${chainCol}14;border:1.5px solid ${chainCol}33;color:#333">⚖️ ${u.label} &nbsp;|&nbsp; <b>₪${fmt(u.perLiter)} לליטר</b></div>`;
+  if(u.units) return `<div class="unit" style="background:${chainCol}14;border:1.5px solid ${chainCol}33;color:#333">⚖️ ${u.label} &nbsp;|&nbsp; <b>₪${fmt(u.perUnit)} ליחידה</b></div>`;
+  return `<div class="unit">⚖️ מחיר ליחידה &nbsp;|&nbsp; ₪${fmt(price)}</div>`;
 }
 const PROCESSED_WORDS = ['חמוץ','חמוצים','כבוש','כבושים','רסק','רוטב','רטבים','שימורים','משומר','מיובש','מיובשים','מיץ','נקטר','ריבה','ריבות','קפוא','קפואים','מטוגן','מטוגנים','ממרח','צ\'יפס','חטיף','אבקה','מרוכז','מיובש','משקה','סלט','מבושל','משומר','קטשופ','מיונז','חרדל','חומץ'];
 const PRODUCE_WORDS = ['עגבניות שרי','עגבניה','מלפפון','תפוחי אדמה','תפוח אדמה','בצל','גזר','בננה','תפוח','אבוקדו','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','כרובית','ברוקולי','פטריות','שום','מנגו','אפרסק','נקטרינה','שזיף','אגס','קיווי','אננס','מלון','אבטיח','רימון','תות','דובדבן','סלרי','פטרוזיליה','כוסברה','שמיר','נענע','רוקט','תרד','קייל','בטטה','תירס','אפונה','שעועית ירוקה','לפת','צנון','צנונית','ג\'ינג\'ר','כורכום','פלפל חריף','עירית','בזיליקום'];
@@ -283,10 +314,11 @@ function getDealInfo(p){
 }
 function renderChains(){
   let map={}; ALL.forEach(p=>{map[p.chain]=(map[p.chain]||0)+1;});
-  let html=`<button class="chain-btn ${activeChain==='הכל'?'active':''}" onclick="setChain('הכל')">הכל (${ALL.length})</button>`;
+  let html=`<button class="chain-btn ${activeChain==='הכל'?'active':''}" onclick="setChain('הכל')" style="${activeChain==='הכל'?'background:#111;border-color:#111':''}">הכל (${ALL.length})</button>`;
   Object.keys(map).sort().forEach(ch=>{
     let c=chainColor(ch);
-    html+=`<button class="chain-btn ${activeChain===ch?'active':''}" onclick="setChain('${ch}')" style="${activeChain===ch?`background:${c};border-color:${c}`:`border-color:${c};color:${c}`}">${ch} (${map[ch]})</button>`;
+    let isActive = activeChain===ch;
+    html+=`<button class="chain-btn ${isActive?'active':''}" onclick="setChain('${ch}')" style="${isActive?`background:${c};border-color:${c};color:#fff`:`border-color:${c};color:${c};background:${c}0D`}">${ch} (${map[ch]})</button>`;
   });
   document.getElementById('chains').innerHTML=html;
 }
@@ -371,22 +403,24 @@ function render(){
     let cat=getCategory(clean);
     let deal=getDealInfo(p);
     let c=chainColor(p.chain);let bg=chainBg(p.chain);
-    let badge=cat;let badgeStyle=`background:${bg};color:${c}`;let dealText='';
+    let badge=cat;let badgeStyle=`background:${bg};color:${c};border:1.5px solid ${c}`;let dealText='';
     let weighted = isWeighted(p.name) || isWeighted(clean);
-    if(weighted){badge=`⚖️ במשקל - מחיר לק"ג`;badgeStyle=`background:#1565c0;color:#fff`;}
-    else if(activeCat==='🔥 מבצעים מכל הסניפים'&&deal){badge=`🔥 מבצע - חוסך ${deal.savePct.toFixed(0)}%`;badgeStyle=`background:#ff9800;color:#fff`;dealText=`<span class="price-old">₪${deal.max.toFixed(2)}</span>`;}
+    if(weighted){badge=`⚖️ במשקל - מחיר לק"ג`;badgeStyle=`background:#1565c0;color:#fff;border:1.5px solid #1565c0`;}
+    else if(activeCat==='🔥 מבצעים מכל הסניפים'&&deal){badge=`🔥 מבצע - חוסך ${deal.savePct.toFixed(0)}%`;badgeStyle=`background:#ff9800;color:#fff;border:1.5px solid #ff9800`;dealText=`<span class="price-old">₪${deal.max.toFixed(2)}</span>`;}
     let dealExtra = '';
     if(deal && weighted) dealExtra = ` | הכי יקר: ₪${deal.max.toFixed(2)} לק"ג | חוסך ₪${deal.saveShekel.toFixed(2)} לק"ג`;
     else if(deal) dealExtra = ` | הכי יקר: ₪${deal.max.toFixed(2)} | חוסך ₪${deal.saveShekel.toFixed(2)}`;
     let priceSuffix = weighted ? ' לק"ג' : '';
-    return `<div class="card" style="border-top-color:${c}">
+    let saveLine = deal ? `<div class="save-line">💰 חוסך ₪${deal.saveShekel.toFixed(2)} (${deal.savePct.toFixed(0)}%) מול המחיר הכי יקר</div>` : '';
+    return `<div class="card" style="border-top-color:${c};box-shadow:0 2px 10px ${c}22">
       <span class="badge" style="${badgeStyle}">${badge}</span>
       <h3 title="${escapeHtml(p.name)}">${escapeHtml(clean)}</h3>
-      <div class="cat">${cat} • ברקוד: ${p.barcode}</div>
-      <div class="price">${dealText}₪${Number(p.price).toFixed(2)}<span style="font-size:13px;color:#666;font-weight:400">${priceSuffix}</span></div>
-      ${unitHtml(p)}
-      <div class="meta" style="color:${c};font-weight:600">${escapeHtml(p.chain)} • עודכן: ${p.updated||''}</div>
-      <div class="store" style="background:${bg}">📍 <b style="color:${c}">${escapeHtml(p.chain)}</b><br>קטגוריה: ${cat}${dealExtra}</div>
+      <div class="cat">${cat} &nbsp;•&nbsp; ברקוד: ${p.barcode}</div>
+      <div class="price" style="color:${c}">${dealText}₪${Number(p.price).toFixed(2)}<span class="price-tag">${priceSuffix}</span></div>
+      ${saveLine}
+      ${unitHtml(p, c)}
+      <div class="meta" style="color:${c}">● ${escapeHtml(p.chain)} &nbsp;•&nbsp; עודכן: ${p.updated||''}</div>
+      <div class="store" style="background:${bg};border-color:${c}55">📍 <b style="color:${c}">${escapeHtml(p.chain)}</b><br>קטגוריה: ${cat}${dealExtra}</div>
     </div>`;
   }).join('');
   let html='';
