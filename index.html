@@ -3,76 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0a7a42">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light only">
 <title>PriceCheck - השוואת מחירים</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-:root{--green:#0a7a42;--dark:#111;--bg:#eef1f5;--card:#fff;--text:#1a1a1a;--muted:#666}
-html{scroll-behavior:smooth}
-body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text);padding:10px 10px 90px;line-height:1.6;min-height:100vh}
-.header{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-bottom:12px;border-top:5px solid var(--dark);position:sticky;top:8px;z-index:100}
+:root{--green:#0a7a42;--dark:#111;--bg:#eef1f5;--card:#ffffff;--text:#111111;--muted:#666666;color-scheme:light}
+html{scroll-behavior:smooth;background:#eef1f5}
+body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:#eef1f5 !important;color:#111 !important;padding:10px 10px 90px;line-height:1.6;min-height:100vh}
+.header{background:#ffffff !important;color:#111 !important;border-radius:20px;padding:16px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-bottom:12px;border-top:5px solid #111;position:sticky;top:8px;z-index:100}
 .header-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.header h1{font-size:26px;letter-spacing:-.3px;line-height:1}
-.header h1 span{color:var(--green)}
-.header p{color:var(--muted);font-size:12.5px;margin-top:5px}
-.live-badge{background:#e8f5e9;color:#2e7d32;font-size:11px;font-weight:800;padding:6px 10px;border-radius:999px;white-space:nowrap;animation:pulse 2s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.header h1{font-size:26px;letter-spacing:-.3px;line-height:1;color:#111 !important}
+.header h1 span{color:#0a7a42 !important}
+.header p{color:#666 !important;font-size:12.5px;margin-top:5px}
+.live-badge{background:#e8f5e9 !important;color:#2e7d32 !important;font-size:11px;font-weight:800;padding:6px 10px;border-radius:999px;white-space:nowrap}
 .search-wrap{position:relative;margin-top:12px}
 .search-box{display:flex;gap:8px}
-.search-box input{flex:1;padding:15px 16px;border:2px solid #ddd;border-radius:14px;font-size:16px;background:#fbfbfb;min-width:0}
-.search-box input:focus{border-color:var(--dark);outline:none;background:#fff}
-.search-box button{padding:0 20px;border:0;background:var(--dark);color:#fff;border-radius:14px;font-size:16px;cursor:pointer;font-weight:800;min-width:76px}
-.suggest{position:absolute;top:100%;right:0;left:0;background:#fff;border:1px solid #ddd;border-top:0;border-radius:0 0 16px 16px;box-shadow:0 12px 28px rgba(0,0,0,.15);z-index:50;max-height:55vh;overflow-y:auto;display:none}
-.suggest-item{padding:13px 14px;cursor:pointer;font-size:15px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;gap:10px;align-items:center}
-.suggest-item:active{background:#f0f2f5}
-.suggest-item small{color:#888;white-space:nowrap;font-size:12px}
-.suggest-head{padding:11px 14px;font-size:13px;color:#111;background:#fafafa;border-bottom:1px solid #eee;font-weight:700;position:sticky;top:0;z-index:1}
-/* מובייל - גלילה הצידה */
+.search-box input{flex:1;padding:15px 16px;border:2px solid #ddd;border-radius:14px;font-size:16px;background:#fbfbfb !important;color:#111 !important;min-width:0}
+.search-box input::placeholder{color:#999 !important}
+.search-box input:focus{border-color:#111;outline:none;background:#fff !important}
+.search-box button{padding:0 20px;border:0;background:#111 !important;color:#fff !important;border-radius:14px;font-size:16px;cursor:pointer;font-weight:800;min-width:76px}
+.suggest{position:absolute;top:100%;right:0;left:0;background:#fff !important;border:1px solid #ddd;border-top:0;border-radius:0 0 16px 16px;box-shadow:0 12px 28px rgba(0,0,0,.15);z-index:50;max-height:55vh;overflow-y:auto;display:none}
+.suggest-item{padding:13px 14px;cursor:pointer;font-size:15px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;gap:10px;align-items:center;color:#111 !important;background:#fff !important}
+.suggest-item:active{background:#f0f2f5 !important}
+.suggest-item small{color:#888 !important;white-space:nowrap;font-size:12px}
+.suggest-head{padding:11px 14px;font-size:13px;color:#111 !important;background:#fafafa !important;border-bottom:1px solid #eee;font-weight:700;position:sticky;top:0;z-index:1}
 .chains{display:flex;flex-wrap:nowrap;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chains::-webkit-scrollbar{display:none}
-.chain-btn{padding:9px 14px;border:2px solid #ddd;background:#fff;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.chain-btn{padding:9px 14px;border:2px solid #ddd;background:#fff !important;color:#111 !important;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0}
 .chain-btn.active{color:#fff !important}
 .cats{display:flex;flex-wrap:nowrap;gap:8px;margin-top:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .cats::-webkit-scrollbar{display:none}
-.cat-btn{padding:9px 14px;border:1px solid #e5e5e5;background:#f0f2f5;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0}
-.cat-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
-.cat-btn.deals{border-color:#ff9800;background:#fff3e0;font-weight:800}
-.cat-btn.deals.active{background:#ff9800;color:#fff;border-color:#ff9800}
-.stats{margin-top:10px;font-size:13px;color:#555;font-weight:600}
+.cat-btn{padding:9px 14px;border:1px solid #e5e5e5;background:#f0f2f5 !important;color:#111 !important;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.cat-btn.active{background:#0a7a42 !important;color:#fff !important;border-color:#0a7a42}
+.cat-btn.deals{border-color:#ff9800;background:#fff3e0 !important;font-weight:800;color:#111 !important}
+.cat-btn.deals.active{background:#ff9800 !important;color:#fff !important;border-color:#ff9800}
+.stats{margin-top:10px;font-size:13px;color:#555 !important;font-weight:600}
 .grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
-.card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.07);border-top:6px solid #ddd;overflow:hidden;position:relative}
+.card{background:#ffffff !important;color:#111 !important;border-radius:18px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.07);border-top:6px solid #ddd;overflow:hidden;position:relative}
 .card:active{transform:scale(.99)}
-.card h3{font-size:17.5px;font-weight:700;margin:10px 0 6px;line-height:1.5;color:#111;word-spacing:1px}
-.card .cat{font-size:12.5px;color:#777}
+.card h3{font-size:17.5px;font-weight:700;margin:10px 0 6px;line-height:1.5;color:#111111 !important;word-spacing:1px}
+.card .cat{font-size:12.5px;color:#777 !important}
 .card .price{font-size:26px;font-weight:900;margin-top:10px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
-.card .price-old{font-size:14px;color:#999;text-decoration:line-through;font-weight:400}
-.card .price-tag{font-size:13px;color:#666;font-weight:400}
+.card .price-old{font-size:14px;color:#999 !important;text-decoration:line-through;font-weight:400}
+.card .price-tag{font-size:13px;color:#666 !important;font-weight:400}
 .card .meta{font-size:13px;margin-top:10px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.card .store{font-size:13px;padding:10px 12px;border-radius:12px;margin-top:10px;line-height:1.6;border:1.5px solid transparent;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .store{font-size:13px;padding:10px 12px;border-radius:12px;margin-top:10px;line-height:1.6;border:1.5px solid transparent;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#111 !important}
 .card .store b{font-size:14px}
-.card .unit{font-size:13px;padding:9px 11px;border-radius:10px;margin-top:9px;line-height:1.6;font-weight:600}
+.card .unit{font-size:13px;padding:9px 11px;border-radius:10px;margin-top:9px;line-height:1.6;font-weight:600;color:#111 !important}
 .card .unit b{font-weight:800}
 .card .unit-weighted{background:#e3f2fd !important;border:1.5px solid #90caf9 !important;color:#0d47a1 !important}
 .card .badge{font-size:12px;padding:5px 11px;border-radius:999px;display:inline-block;font-weight:700}
-.card .save-line{font-size:12.5px;color:#2e7d32;font-weight:700;margin-top:6px;background:#e8f5e9;padding:6px 9px;border-radius:8px;display:inline-block}
+.card .save-line{font-size:12.5px;color:#2e7d32 !important;font-weight:700;margin-top:6px;background:#e8f5e9 !important;padding:6px 9px;border-radius:8px;display:inline-block}
 .pages{display:flex;gap:8px;justify-content:center;align-items:center;margin:20px 0;flex-wrap:wrap}
-.pages button{padding:12px 18px;border:1px solid #ddd;background:#fff;border-radius:999px;cursor:pointer;font-size:14px;font-weight:700;min-height:44px}
-.pages button.active{background:#111;color:#fff;border-color:#111}
+.pages button{padding:12px 18px;border:1px solid #ddd;background:#fff !important;color:#111 !important;border-radius:999px;cursor:pointer;font-size:14px;font-weight:700;min-height:44px}
+.pages button.active{background:#111 !important;color:#fff !important;border-color:#111}
 .pages button:disabled{opacity:.4}
-.pages span{font-size:13px;color:#555}
-.empty{background:#fff;padding:22px;border-radius:14px;text-align:center;color:#666;margin-top:12px}
-.footer{margin-top:14px;text-align:center;color:#888;font-size:11.5px;padding-bottom:10px}
-.bottom-nav{position:fixed;bottom:0;right:0;left:0;background:#fff;border-top:1px solid #eee;box-shadow:0 -4px 20px rgba(0,0,0,.08);display:flex;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:200}
-.bottom-nav button{flex:1;border:0;background:none;cursor:pointer;font-size:11px;font-weight:700;color:#777;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px}
+.pages span{font-size:13px;color:#555 !important}
+.empty{background:#fff !important;padding:22px;border-radius:14px;text-align:center;color:#666 !important;margin-top:12px}
+.footer{margin-top:14px;text-align:center;color:#888 !important;font-size:11.5px;padding-bottom:10px}
+.bottom-nav{position:fixed;bottom:0;right:0;left:0;background:#ffffff !important;border-top:1px solid #eee;box-shadow:0 -4px 20px rgba(0,0,0,.08);display:flex;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:200}
+.bottom-nav button{flex:1;border:0;background:none;cursor:pointer;font-size:11px;font-weight:700;color:#777 !important;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px}
 .bottom-nav button span{font-size:22px;line-height:1}
-.bottom-nav button.active{color:var(--green);background:#e8f5e9}
-.bottom-nav button.deals.active{color:#ff9800;background:#fff3e0}
+.bottom-nav button.active{color:#0a7a42 !important;background:#e8f5e9 !important}
+.bottom-nav button.deals.active{color:#ff9800 !important;background:#fff3e0 !important}
 @media(min-width:600px){
   body{padding:14px 14px 90px;max-width:900px;margin:0 auto}
   .grid{grid-template-columns:repeat(2,1fr);gap:14px}
   .header h1{font-size:29px}
 }
-/* === מחשב - תיקון קריטי: הכל פרוס, שום דבר לא נחתך === */
 @media(min-width:1000px){
   body{max-width:1280px;padding:18px 20px 20px}
   .grid{grid-template-columns:repeat(4,1fr);gap:16px}
@@ -85,18 +84,10 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
   body{padding-bottom:18px}
   .card h3{font-size:17px;min-height:52px}
 }
+/* ביטול מוחלט של מצב כהה - האתר תמיד בהיר וקריא */
 @media(prefers-color-scheme:dark){
-  :root{--bg:#121212;--card:#1e1e1e;--text:#f0f0f0;--muted:#aaa}
-  .search-box input{background:#2a2a2a;border-color:#444;color:#fff}
-  .search-box input:focus{background:#333}
-  .suggest,.suggest-head{background:#1e1e1e;border-color:#444}
-  .suggest-item{border-color:#333}
-  .suggest-head{color:#fff}
-  .chain-btn,.cat-btn{background:#2a2a2a;border-color:#444;color:#eee}
-  .cat-btn{background:#2a2a2a}
-  .bottom-nav{background:#1e1e1e;border-color:#333}
-  .pages button{background:#2a2a2a;border-color:#444;color:#eee}
-  .empty{background:#1e1e1e;color:#aaa}
+  *{color-scheme:light !important}
+  body, .header, .card, .suggest, .bottom-nav, .search-box input{background:#fff !important;color:#111 !important}
 }
 </style>
 </head>
@@ -121,7 +112,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v8.10 DESKTOP FIX 💻📱 | מחשב פרוס + טלפון מגניב | israeli_prices</div>
+<div class="footer">PriceCheck v8.11 FIX BOTH 💻📱 | תיקון שם + ביטול מצב כהה | israeli_prices</div>
 <nav class="bottom-nav">
   <button id="navHome" class="active" onclick="goHome()"><span>🏠</span>בית</button>
   <button id="navDeals" onclick="goDeals()"><span>🔥</span>מבצעים</button>
@@ -150,16 +141,29 @@ function decodePoet(raw){
   n=n.replace(/^[\s\*\-–—_]+/g,'').replace(/^(\*?מבצע\*?|מבצע)\s*/gi,'').replace(/["'״׳`´]+/g,'').replace(/[\?\!]+/g,'').replace(/\.{2,}/g,' ').trim();
   for(let k in POET_GLUED){ if(n.includes(k)) n=n.split(k).join(POET_GLUED[k]); }
   n=n.replace(/(\d)(גרם|ק"ג|מ"ל|מל|ליטר|יח')/g,'$1 $2').replace(/\s+/g,' ').trim();
-  // תיקון "12 ביצים L" -> "ביצים 12 יחידות L" - כמות בהתחלה עוברת אחרי שם המוצר
-  let mStart=n.match(/^(\d+)\s+([א-ת]{2,})\s*(.*)$/);
-  if(mStart){
-    let qty=mStart[1], noun=mStart[2], rest=mStart[3]||'';
-    let qtyWords=['ביצים','ביצה','לחמניות','פיתות','פרוסות','יחידות','מארז','שקית','בקבוק','קופסא','קופסה'];
-    if(qtyWords.includes(noun) || noun==='ביצים'){
-      n = noun + ' ' + qty + ' יחידות' + (rest ? ' ' + rest : '');
-      n = n.replace(/יחידות יחידות/g,'יחידות').trim();
+  // === תיקון קריטי: "12 יח ביצים גודל L" -> "ביצים 12 יחידות גודל L" ===
+  // דפוס 1: מספר + יח + שם מוצר + שאר
+  let m1=n.match(/^(\d+)\s+(יח|יח'|יחידות|יחידה)\s+([א-ת][א-ת\s]+?)(?:\s+(.*))?$/);
+  if(m1){
+    let qty=m1[1], noun=m1[3].trim(), rest=m1[4]||'';
+    // noun יכול להיות "ביצים גודל L רגילות" - לוקחים רק את המילה הראשונה כשם מוצר, השאר נשאר בסוף
+    let parts=noun.split(/\s+/);
+    let mainNoun=parts[0];
+    let nounRest=parts.slice(1).join(' ');
+    n = mainNoun + ' ' + qty + ' יחידות' + (nounRest ? ' ' + nounRest : '') + (rest ? ' ' + rest : '');
+    n=n.replace(/יחידות יחידות/g,'יחידות').trim();
+  } else {
+    // דפוס 2: מספר + שם מוצר - "12 ביצים גודל M" -> "ביצים 12 יחידות גודל M"
+    let m2=n.match(/^(\d+)\s+([א-ת]{2,})\s*(.*)$/);
+    if(m2){
+      let qty=m2[1], noun=m2[2], rest=m2[3]||'';
+      if(['ביצים','ביצה','לחמניות','פיתות','פרוסות','מארז','בקבוק','קופסא','קופסה'].includes(noun)){
+        n = noun + ' ' + qty + ' יחידות' + (rest ? ' ' + rest : '');
+      }
     }
   }
+  // "יח" בודד באמצע - "ביצים 12 יח גודל" -> "ביצים 12 יחידות גודל"
+  n=n.replace(/\bיח\b/g,'יחידות').replace(/יחידות יחידות/g,'יחידות');
   let words=n.split(/\s+/).filter(Boolean); let out=[];
   for(let i=0;i<words.length;i++){ let w=words[i]; let cleanW=w.replace(/[\.\,]+$/,''); if(POET_ABBR[cleanW]!==undefined){ let rep=POET_ABBR[cleanW]; if(rep==='') continue; out.push(rep); continue; } if(i===0 && cleanW==='אל') continue; if(i===0 && (cleanW==='של'||cleanW==='את'||cleanW==='עם')) continue; out.push(w); }
   let dedup=[]; for(let w of out){ if(dedup.length===0 || dedup[dedup.length-1]!==w) dedup.push(w); }
@@ -201,7 +205,7 @@ async function loadAllFiles(){
   let byBarcode=new Map();
   for(let p of allRaw){ let bc=String(p.barcode||'').trim(); if(!bc) continue; let decoded=decodePoet(p.name); if(!decoded || decoded.length<3) continue; if(!byBarcode.has(bc)) byBarcode.set(bc, new Map()); let m=byBarcode.get(bc); m.set(decoded, (m.get(decoded)||0)+1); }
   let canonical=new Map();
-  for(let [bc, m] of byBarcode){ let best='', bestScore=-1; for(let [name, cnt] of m){ let hebrewCount=(name.match(/[א-ת]/g)||[]).length; let wordCount=name.split(/\s+/).length; let score=cnt*10 + Math.min(name.length, 40) + wordCount*2 + (hebrewCount>10?5:0); if(name.includes(' - ')||name.includes('מארז')||name.includes('בקרם')) score+=8; if(score>bestScore){ bestScore=score; best=name; } } canonical.set(bc, best); }
+  for(let [bc, m] of byBarcode){ let best='', bestScore=-1; for(let [name, cnt] of m){ let hebrewCount=(name.match(/[א-ת]/g)||[]).length; let wordCount=name.split(/\s+/).length; let score=cnt*10 + Math.min(name.length, 40) + wordCount*2 + (hebrewCount>10?5:0); if(name.includes(' - ')||name.includes('מארז')||name.includes('בקרם')) score+=8; if(/^\d/.test(name)) score-=20; if(/^[א-ת]/.test(name)) score+=10; if(name.includes('יחידות')) score+=5; if(score>bestScore){ bestScore=score; best=name; } } canonical.set(bc, best); }
   let seen=new Set(); let cleaned=[];
   for(let p of allRaw){ let k=String(p.barcode)+'|'+p.chain+'|'+String(p.store_id); if(seen.has(k)) continue; seen.add(k); let bc=String(p.barcode||'').trim(); let clean=canonical.get(bc) || decodePoet(p.name); if(isJunkProduct(clean, p.price)) continue; p._clean=clean; p._cleanLower=clean.toLowerCase(); p._cat=getCategoryRaw(clean); p._authentic=isAuthenticBarcode(p.barcode); p._weighted=isWeightedName(clean) || (!p._authentic && (clean.toLowerCase().includes('ארוז')||clean.toLowerCase().includes('ברשת')||clean.toLowerCase().includes('במשקל'))); cleaned.push(p); }
   ALL=cleaned;
