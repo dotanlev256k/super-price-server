@@ -39,7 +39,6 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 @media(max-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:520px){.grid{grid-template-columns:1fr}body{padding:8px}}
-/* === חלון קטן יותר - בלי כפילות שם סניף === */
 .card{background:#fff;color:#111;border-radius:12px;padding:9px;box-shadow:0 1px 6px rgba(0,0,0,.06);border-top:4px solid #ddd;overflow:hidden;content-visibility:auto;contain-intrinsic-size:0 170px}
 .card h3{font-size:13px;font-weight:700;margin:6px 0 3px;line-height:1.35;color:#111;min-height:36px}
 .card .cat{font-size:10.5px;color:#777}
@@ -85,7 +84,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v8.17 SMALLER + NO DUP | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v8.18 FIX CATEGORIES | מתעדכן כל בוקר</div>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',currentPage=1;
 const PAGE_SIZE=75;
@@ -138,17 +137,31 @@ function decodePoet(raw){
   return res;
 }
 function isAuthenticBarcode(s){if(!/^\d{13}$/.test(s))return false;if(s.startsWith('7290000000')||s.startsWith('72900000')||s.startsWith('00000'))return false;if(/^(\d)\1{12}$/.test(s))return false;let sum=0;for(let i=0;i<12;i++){let d=s.charCodeAt(i)-48;sum+=(i%2===0)?d:d*3;}return ((10-(sum%10))%10)===(s.charCodeAt(12)-48);}
+// === קטגוריות מתוקנות: סוג המוצר קובע, לא הטעם ===
+function has(n,arr){for(let w of arr)if(n.includes(w))return true;return false;}
 function getCategoryRaw(n){
-  if(n.includes('חלב')||n.includes('גבינה')||n.includes('קוטג')||n.includes('יוגורט')||n.includes('חמאה')||n.includes('שמנת')||n.includes('ביצים')||n.includes('ביצה')||n.includes('לאבנה')||n.includes('חלבון'))return 'חלב, ביצים ותחליפים';
-  if(n.includes('לחם')||n.includes('לחמניות')||n.includes('פיתה')||n.includes('חלה')||n.includes('בייגל')||n.includes('מאפה')||n.includes('עוגה')||n.includes('באגט'))return 'לחם, מאפים ודגנים';
-  if(n.includes('שוקולד')||n.includes('חטיף')||n.includes('במבה')||n.includes('ביסלי')||n.includes('ממתק')||n.includes('גלידה'))return 'חטיפים וממתקים';
-  if(n.includes('עוף')||n.includes('בשר')||n.includes('שניצל')||n.includes('הודו')||n.includes('סלמון')||n.includes('טונה')||n.includes('בקר')||n.includes('פסטרמה')||n.includes('המבורגר')||n.includes('סטייק'))return 'בשר, עוף ודגים';
-  if(n.includes('אורז')||n.includes('פסטה')||n.includes('קמח')||n.includes('סוכר')||n.includes('שמן')||n.includes('קפה')||n.includes('תה')||n.includes('עדשים')||n.includes('חומוס'))return 'מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר';
-  if(n.includes('עגבניה')||n.includes('מלפפון')||n.includes('בננה')||n.includes('תפוח')||n.includes('בצל')||n.includes('גזר')||n.includes('אבוקדו')||n.includes('לימון'))return 'פירות וירקות';
-  if(n.includes('מיץ')||n.includes('קולה')||n.includes('סודה')||n.includes('בירה')||n.includes('יין')||n.includes('משקה')||n.includes('מים מינרליים'))return 'שתייה';
-  if(n.includes('רסק')||n.includes('קטשופ')||n.includes('מיונז')||n.includes('רוטב')||n.includes('תבלין')||n.includes('טחינה')||n.includes('ריבה')||n.includes('דבש')||n.includes('שימורים'))return 'שימורים, רטבים ותבלינים';
-  if(n.includes('קפוא'))return 'קפואים';
-  if(n.includes('סבון')||n.includes('נייר טואלט')||n.includes('שמפו')||n.includes('אקונומיקה')||n.includes('נוזל כלים')||n.includes('אבקת כביסה')||n.includes('חיתולים')||n.includes('מגבונים'))return 'ניקיון וטואלטיקה';
+  // 0. ניקיון - הכי חזק, שלא יתבלבל עם אוכל
+  if(has(n,['סבון','נייר טואלט','שמפו','מרכך כביסה','אבקת כביסה','נוזל כלים','אקונומיקה','חיתולים','מגבונים','משחת שיניים','דאודורנט','ספוג','מטליות','נוזל רצפה','מסיר כתמים','אבקת כביסה','ג\'ל כביסה']))return 'ניקיון וטואלטיקה';
+  // 1. חלב וביצים - מותגים וסוגים חזקים קודמים לטעם!
+  // דנונה / יופלה / מעדן / יוגורט = חלב גם אם כתוב בננה / תות / מנגו
+  if(has(n,['יוגורט','דנונה','יופלה','מולר','מעדן','גבינה','קוטג','חלב','חמאה','שמנת','לאבנה','ריקוטה','מוצרלה','פרמזן','פטה','בולגרית','גבינת','חלבון','ביצים','ביצה','קפיר','אקטימל','גמדים','דניאלה','מילקי','שוקו']))return 'חלב, ביצים ותחליפים';
+  // 2. בשר עוף דגים - סוג קודם לתוספת
+  if(has(n,['שניצל','חזה עוף','עוף','פרגית','שווארמה','קבב','המבורגר','בשר','בקר','כבש','סטייק','אנטריקוט','סינטה','סלמון','טונה','דניס','לברק','מושט','פסטרמה','נקניק','נקניקיות','הודו','כבד','צלעות','אסאדו','פילה']))return 'בשר, עוף ודגים';
+  // 3. לחם מאפים - סוג קודם למילוי
+  if(has(n,['לחם','לחמניות','פיתה','חלה','בייגל','טורטיה','לאפה','קרואסון','בורקס','מאפה','עוגה','עוגיות','באגט','פוקצ\'ה','חלת','לחמניה','פיתות']))return 'לחם, מאפים ודגנים';
+  // 4. חטיפים - סוג קודם לטעם
+  if(has(n,['במבה','ביסלי','שוקולד','חטיף','ממתק','סוכריות','מסטיק','וופל','פופקורן','גלידה','פרינגלס','דוריטוס','קינדר','עוגיות','קרקר','צ\'יפס','תפוצ\'יפס','אפרופו','שלווה','טורטית']))return 'חטיפים וממתקים';
+  // 5. שתייה - סוג קודם לטעם
+  if(has(n,['קולה','מיץ','מים מינרליים','סודה','בירה','יין','משקה','מוגז','ספרייט','פאנטה','פריגת','תפוזים','לימונדה','אייס קפה','קפה קר','תה קר']))return 'שתייה';
+  // 6. מזון בסיסי
+  if(has(n,['אורז','פסטה','ספגטי','קמח','סוכר','שמן','מלח','קפה','תה','עדשים','חומוס','שעועית','שיבולת','קוסקוס','קינואה','בורגול','גרנולה','קורנפלקס','אסטריות','שמרים','אבקת אפייה']))return 'מזון בסיסי - אורז, פסטה, שמן, קמח, סוכר';
+  // 7. שימורים רטבים
+  if(has(n,['רסק','קטשופ','מיונז','רוטב','תבלין','טחינה','ריבה','דבש','שימורים','זיתים','חמוץ','כבוש','חרדל','חומץ','מלפפון חמוץ','סחוג','חילבה']))return 'שימורים, רטבים ותבלינים';
+  // 8. קפואים - רק אם זה באמת קפוא ולא סוג אחר
+  if(n.includes('קפוא')||has(n,['צ\'יפס קפוא','ירקות קפואים','פיצה קפואה']))return 'קפואים';
+  // 9. פירות וירקות - רק אם זה באמת פרי / ירק טרי, בלי סוג אחר!
+  // אם הגענו לכאן, אין סוג חזק - אז בננה / תפוח / עגבניה זה באמת פרי / ירק
+  if(has(n,['עגבניה','מלפפון','תפוחי אדמה','בצל','גזר','בננה','תפוח','אבוקדו','לימון','תפוז','ענבים','חסה','כרוב','פלפל','חציל','קישוא','דלעת','סלק','כרובית','ברוקולי','פטריות','שום','מנגו','אפרסק','אגס','קיווי','אננס','מלון','אבטיח','רימון','תות','בטטה','תירס','כרוב','סלרי','פטרוזיליה','כוסברה','נענע','שמיר','ג\'ינג\'ר']))return 'פירות וירקות';
   return 'אחר';
 }
 function isWeightedName(nl){if(nl.includes('במשקל')||nl.includes('מעדני'))return true;return false;}
@@ -188,24 +201,23 @@ function applyFilter(){
   let q=document.getElementById('q').value.trim().toLowerCase();
   let searching=q.length>0;
   let isDeals=activeCat==='🔥 מבצעים מכל הסניפים';
-  let useDeals=isDeals;
   filtered=[];
   for(let i=0;i<ALL.length;i++){
     let p=ALL[i];
     if(activeChain!=='הכל'&&p.chain!==activeChain)continue;
     if(searching){
       if(!p._cleanLower.startsWith(q)&&!p.barcodeStr.includes(q))continue;
-      if(useDeals&&!p._deal)continue;
+      if(isDeals&&!p._deal)continue;
     }else{
-      if(useDeals){if(!p._deal)continue;}
+      if(isDeals){if(!p._deal)continue;}
       else if(activeCat!=='הכל'&&p._cat!==activeCat)continue;
     }
     filtered.push(p);
   }
-  if(useDeals&&!searching)filtered.sort((a,b)=>b._dealPct-a._dealPct);
+  if(isDeals&&!searching)filtered.sort((a,b)=>b._dealPct-a._dealPct);
   currentPage=1;
   let note=document.getElementById('popularNote');
-  if(!searching&&!useDeals){note.style.display='block';note.textContent=activeChain==='הכל'?`🔥 מוצג לפי פופולריות - הכי נצרכים בישראל קודם`:`🔥 מוצג לפי פופולריות ב-${activeChain} - הכי נצרכים בסופר הזה קודם`;}else note.style.display='none';
+  if(!searching&&!isDeals){note.style.display='block';note.textContent=activeChain==='הכל'?`🔥 מוצג לפי פופולריות - הכי נצרכים בישראל קודם`:`🔥 מוצג לפי פופולריות ב-${activeChain} - הכי נצרכים בסופר הזה קודם`;}else note.style.display='none';
   render();
 }
 function render(){
@@ -308,6 +320,7 @@ async function loadAllFiles(){
         let price=Number(p.price);
         if(isJunk(clean,price))continue;
         p._clean=clean;p._cleanLower=clean.toLowerCase();p.barcodeStr=bc;
+        // קטגוריה מתוקנת - רצה על כל המוצרים מחדש
         p._cat=getCategoryRaw(clean.toLowerCase());
         p._authentic=isAuthenticBarcode(bc);
         let nl=clean.toLowerCase();
@@ -352,7 +365,6 @@ async function loadAllFiles(){
     if(p._deal)DEALS_COUNT++;
     CHAIN_COUNTS[p.chain]=(CHAIN_COUNTS[p.chain]||0)+1;
     CAT_COUNTS[p._cat]=(CAT_COUNTS[p._cat]||0)+1;
-    // === חלון חדש: שם סניף רק פעם אחת - בשורת ה-meta ===
     let c=chainColor(p.chain),bg=c+'1A',price=Number(p.price);
     let badge=p._cat,badgeStyle=`background:${bg};color:${c};border:1.5px solid ${c}`;
     if(p._weighted){badge=`⚖️ במשקל - מחיר לק"ג`;badgeStyle=`background:#1565c0;color:#fff;border:1.5px solid #1565c0`;}
@@ -361,7 +373,6 @@ async function loadAllFiles(){
     let unitHtml=parseUnitToHtml(p._clean,price,c,p._weighted);
     let barcodeLabel=p._authentic?`ברקוד: ${p.barcodeStr}`:`ברקוד פנימי - במשקל`;
     p._cleanEsc=escapeHtml(p._clean);
-    // רק פעם אחת - כאן ב-meta, אין יותר שורת store למטה
     p._html=`<div class="card" style="border-top-color:${c}"><span class="badge" style="${badgeStyle}">${badge}</span><h3>${p._cleanEsc}</h3><div class="cat">${p._cat} • ${barcodeLabel}</div><div class="price" style="color:${c}">₪${fmt(price)}<span class="price-tag">${p._weighted?' לק"ג':''}</span></div>${saveLine}${unitHtml}<div class="meta" style="background:${bg};border:1px solid ${c}33"><span style="color:${c}">📍 ${p.chain}</span><span style="color:#888;font-weight:400">עודכן: ${p.updated||''}</span></div></div>`;
   }
   ALL.sort((a,b)=>b._pop-a._pop||a._clean.localeCompare(b._clean,'he'));
