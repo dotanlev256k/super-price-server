@@ -132,16 +132,12 @@ const ALWAYS_CANNED=['זיתים','לבבות דקל','לבבות ארטישוק
 // מילים שמותרות אחרי שם הירק - טרי / אורגני / משקל
 const ALLOWED_AFTER=['טרי','טריה','טריים','אורגני','אורגנית','שרי','תמר','מגי','בלאדי','ירוק','ירוקה','אדום','אדומה','צהוב','צהובה','סגול','לבן','לבנה','קטן','קטנה','גדול','גדולה','בינוני','חתוך','שטוף','ארוז','במשקל','ק"ג','גרם','יחידות','יח','מארז','שקית','רשת','חבילה','סלסלה','קילו','חצי'];
 function isFreshProduce(n, list){
- // מוצא איזה ירק/פרי זה - חייב להתחיל בו
  let found=null;
  for(let v of list){ if(n.startsWith(v)){ if(!found||v.length>found.length) found=v; } }
  if(!found) return false;
- // אם יש מילה פסולה - לא טרי
  for(let bad of NOT_FRESH){ if(n.includes(bad)) return false; }
- // מה שנשאר אחרי שם הירק - חייב להיות רק מילים מותרות / מספרים / משקל
  let rest=n.slice(found.length).trim();
  if(!rest) return true;
- // נקה מספרים ויחידות משקל
  rest=rest.replace(/\d+(\.\d+)?\s*(ק"ג|גרם|מ"ל|ליטר|יחידות|יח')/g,'').replace(/\d+/g,'').replace(/[\(\)\-\,]/g,' ').replace(/\s+/g,' ').trim();
  if(!rest) return true;
  let words=rest.split(' ').filter(Boolean);
@@ -183,15 +179,12 @@ function getCategoryRaw(n){
  if(has(n,['סלמון','טונה','דניס','לברק','מושט']))return '🐟 דגים';
  if(has(n,['פרגית','שווארמה','עוף','הודו']))return '🍗 עוף';
  if(has(n,['בשר','בקר','כבש','סטייק','אנטריקוט','קבב','המבורגר','פסטרמה','נקניק']))return '🥩 בשר';
- // שימורים / קפואים - לפני ירקות
  if(isCanned(n))return '🥫 שימורים';
  if(has(n,['שימורי','משומר']))return '🥫 שימורים';
  if(has(n,['קפוא','קפואה','מוקפצ','מוקפץ','לקט','תערובת ירקות']))return '🧊 קפואים';
  if(has(n,['רסק','קטשופ','מיונז','רוטב','תבלין','ריבה','דבש']))return '🥣 רטבים ותבלינים';
- // === ירקות / פירות - רק טרי אמיתי ===
  if(isFreshProduce(n,FRESH_VEG))return '🥕 ירקות';
  if(isFreshProduce(n,FRESH_FRUIT))return '🍎 פירות';
- // אם יש שם של ירק אבל זה לא טרי - זה לא ירקות, תן לו ליפול לקטגוריה הנכונה למטה
  if(has(n,['מנה חמה','נודלס','קוסקוס','מרק','סלט','חמוצים','קלוי','ממולא']))return '📦 אחר';
  if(has(n,['לחם','לחמניות','פיתה','חלה','טורטיה','לאפה','באגט']))return '🍞 לחם';
  if(has(n,['קרואסון','בורקס','מאפה','עוגה','עוגיות']))return '🥐 מאפים ועוגות';
@@ -323,9 +316,10 @@ qInput.addEventListener('keydown',(e)=>{if(e.key==='Enter'){if(suggestList[0]&&d
 document.addEventListener('click',(e)=>{if(!e.target.closest('.search-wrap'))document.getElementById('suggest').style.display='none';});
 async function loadAllFiles(){
 document.getElementById('stats').textContent='טוען... 10%';
-let results=await Promise.all(['products1.json','products2.json'].map(async f=>{try{let r=await fetch(f);if(!r.ok)return[];let d=await r.json();return Array.isArray(d)?d:(d.products||[]);}catch(e){return[];}}));
-let allRaw=results[0].concat(results[1]);
-if(!allRaw.length){document.getElementById('stats').textContent='שגיאה בטעינת products1.json / products2.json';return;}
+// === התיקון היחיד - טוען מ-4 קבצים, אותם סינונים בדיוק ===
+let results=await Promise.all(['products1.json','products2.json','products3.json','products4.json'].map(async f=>{try{let r=await fetch(f);if(!r.ok)return[];let d=await r.json();return Array.isArray(d)?d:(d.products||[]);}catch(e){return[];}}));
+let allRaw=[].concat(...results);
+if(!allRaw.length){document.getElementById('stats').textContent='שגיאה בטעינת products1-4.json';return;}
 document.getElementById('stats').textContent='טוען... 30% - מעבד שמות';
 let byBarcode=new Map();
 await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+30000,allRaw.length);for(;i<end;i++){let p=allRaw[i];p.chain=cleanChainName(p.chain);let bc=String(p.barcode||'').trim();if(!bc)continue;let decoded=decodePoet(p.name);if(!decoded||decoded.length<3)continue;let m=byBarcode.get(bc);if(!m){m=new Map();byBarcode.set(bc,m);}m.set(decoded,(m.get(decoded)||0)+1);}if(i<allRaw.length){document.getElementById('stats').textContent='טוען... '+Math.round(30+i/allRaw.length*20)+'% - מעבד שמות';setTimeout(chunk,0);}else res();}chunk();});
