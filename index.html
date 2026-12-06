@@ -84,7 +84,7 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v8.27 STRICT VEGGIES | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v8.28 STRICT VEGGIES | מתעדכן כל בוקר</div>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=false,currentPage=1;
 const PAGE_SIZE=75;
@@ -167,8 +167,11 @@ function getCategoryRaw(n){
  if(has(n,['חיתולים','מטרנה','סימילאק']))return '👶 תינוקות';
  if(has(n,['מזון כלבים','מזון חתולים']))return '🐱 בעלי חיים';
  if(has(n,['נייר טואלט','אבקת כביסה','נוזל כלים','אקונומיקה','נוזל רצפה']))return '🧹 ניקיון הבית';
+ // === תיקון 2 - מוצרים מהתמונה שנפלו ל"אחר" ===
+ if(has(n,['פלסטר','פלסטרים','תחבושת','תחבושות','פד גזה','גזה','צמר גפן','מקל אוזניים','מברשת שיניים']))return '🧴 טואלטיקה וטיפוח';
  if(has(n,['משחת שיניים','דאודורנט','מגבונים']))return '🧴 טואלטיקה וטיפוח';
- if(has(n,['מים מינרליים','נביעות','עין גדי']))return '💧 מים';
+ if(has(n,['מים מינרליים','נביעות','עין גדי','מי עדן','סאן בנדטו','סן בנדטו','סן פלגרינו','פרייר','אקווה','מים מינרלים']))return '💧 מים';
+ if(n.startsWith('מים '))return '💧 מים';
  if(has(n,['יין','בירה']))return '🍷 יין ובירה';
  if(has(n,['קולה','סודה','מוגז','ספרייט','פאנטה','משקה','לימונדה']))return '🥤 שתייה קלה';
  if(has(n,['מיץ']))return '🧃 מיצים';
@@ -193,6 +196,8 @@ function getCategoryRaw(n){
  if(has(n,['שוקולד','ממתק','סוכריות','מסטיק','קינדר','וופל']))return '🍫 ממתקים ושוקולד';
  if(has(n,['חטיף','פופקורן','פרינגלס','דוריטוס']))return '🍿 חטיפים מלוחים';
  if(has(n,['אורז','פסטה','ספגטי']))return '🍚 אורז ופסטה';
+ // אבקת אפיה / סודה לשתיה / שמרים - אפייה, לא "אחר"
+ if(has(n,['אבקת אפיה','אבקת אפייה','סודה לשתיה','סודה לשתייה','שמרים','אבקת סוכר','סוכר וניל','תמצית וניל','קקאו']))return '🫒 שמן, קמח וסוכר';
  if(has(n,['קמח','סוכר','שמן','מלח']))return '🫒 שמן, קמח וסוכר';
  if(has(n,['קפה','תה']))return '☕ קפה ותה';
  if(has(n,['עדשים','שעועית','קינואה','בורגול','סלט','זיתים']))return '🫘 קטניות וחומוס';
@@ -271,7 +276,8 @@ filtered=FILTER_CACHE.get(cacheKey);currentPage=1;isFiltering=false;clearLoading
 filtered=[];
 for(let i=0;i<ALL.length;i++){let p=ALL[i];if(activeChain!=='הכל'&&p.chain!==activeChain)continue;
 if(searching){if(!p._cleanLower.startsWith(q)&&!p.barcodeStr.includes(q))continue;if(showDealsOnly&&!p._deal)continue;}
-else{if(showDealsOnly){if(!p._deal)continue;}else if(activeCat!=='הכל'&&p._cat!==activeCat)continue;}
+// === תיקון 1 - מבצעים + קטגוריה עובדים ביחד ===
+else{if(showDealsOnly&&!p._deal)continue;if(activeCat!=='הכל'&&p._cat!==activeCat)continue;}
 filtered.push(p);}
 if(!searching&&activeChain==='הכל'){let byKey=new Map();for(let p of filtered){let key=p.barcodeStr+'|'+p._clean;let cur=byKey.get(key);if(!cur||Number(p.price)<Number(cur.price))byKey.set(key,p);}filtered=[...byKey.values()];filtered.sort((a,b)=>b._pop-a._pop||a._clean.localeCompare(b._clean,'he'));}
 if(showDealsOnly&&!searching)filtered.sort((a,b)=>b._dealPct-a._dealPct);
@@ -316,7 +322,7 @@ qInput.addEventListener('keydown',(e)=>{if(e.key==='Enter'){if(suggestList[0]&&d
 document.addEventListener('click',(e)=>{if(!e.target.closest('.search-wrap'))document.getElementById('suggest').style.display='none';});
 async function loadAllFiles(){
 document.getElementById('stats').textContent='טוען... 10%';
-// === התיקון היחיד - טוען מ-4 קבצים, אותם סינונים בדיוק ===
+// === טוען מ-4 קבצים, אותם סינונים בדיוק ===
 let results=await Promise.all(['products1.json','products2.json','products3.json','products4.json'].map(async f=>{try{let r=await fetch(f);if(!r.ok)return[];let d=await r.json();return Array.isArray(d)?d:(d.products||[]);}catch(e){return[];}}));
 let allRaw=[].concat(...results);
 if(!allRaw.length){document.getElementById('stats').textContent='שגיאה בטעינת products1-4.json';return;}
