@@ -71,7 +71,7 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>מתעדכן כל בוקר</p>
+<p>מתעדכן כל בוקר • מנוע v9.0</p>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="🔍 חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
 <div class="filters">
@@ -84,7 +84,7 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v8.30 STRICT ALL CATEGORIES | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v9.0 NEW ENGINE - SCORING | מתעדכן כל בוקר</div>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=false,currentPage=1;
 const PAGE_SIZE=75;
@@ -97,7 +97,6 @@ function cleanChainName(c){let s=String(c||'').trim();if(!s||s==='null'||s==='un
 function chainColor(c){if(CHAIN_COLOR_CACHE[c])return CHAIN_COLOR_CACHE[c];let col=CHAIN_COLORS[c];if(!col){let h=0;for(let ch of c)h=(h*31+ch.charCodeAt(0))%360;col='hsl('+h+',65%,38%)';}CHAIN_COLOR_CACHE[c]=col;return col;}
 function fmt(n){return Number(n).toFixed(2);}
 function has(n,arr){for(let w of arr)if(n.includes(w))return true;return false;}
-function startsWithAny(n,arr){for(let w of arr)if(n.startsWith(w))return true;return false;}
 const POET_ABBR={'אל':'','ח.':'חזה','ט.':'טחון','ב.':'בקר','ע.':'עוף','ק.':'קפוא','מ.':'מועשר','פ.':'פרוס','ש.':'שמן','כ.':'כתף','ד.':'דג','ה.':'הודו','צ.':'צהובה','ל.':'לאבנה','ר.':'רסק','ס.':'סלט','נ.':'נקניק','י.':'יוגורט','א.':'אגודה'};
 const POET_GLUED=[['חזהעוף','חזה עוף'],['גבינהצהובה','גבינה צהובה'],['גבינהלבנה','גבינה לבנה'],['לחםאחיד','לחם אחיד']];
 const DECODE_CACHE=new Map();
@@ -122,12 +121,10 @@ if(DECODE_CACHE.size>80000)DECODE_CACHE.clear();
 DECODE_CACHE.set(orig,res);return res;
 }
 function isAuthenticBarcode(s){if(!/^\d{13}$/.test(s))return false;if(s.startsWith('7290000000')||s.startsWith('72900000')||s.startsWith('00000'))return false;if(/^(\d)\1{12}$/.test(s))return false;let sum=0;for(let i=0;i<12;i++){let d=s.charCodeAt(i)-48;sum+=(i%2===0)?d:d*3;}return ((10-(sum%10))%10)===(s.charCodeAt(12)-48);}
-// === ירקות טריים בלבד - רשימה סגורה ===
+// === FRESH - נשאר STRICT ===
 const FRESH_VEG=['עגבניה','עגבניות','עגבניות שרי','שרי','מלפפון','מלפפונים','חסה','חסה ערבית','חסה אייסברג','תפוחי אדמה','תפוח אדמה','בצל','בצל ירוק','בצל סגול','גזר','גזרים','כרוב','כרוב לבן','כרוב אדום','כרובית','פלפל','פלפל אדום','פלפל צהוב','פלפל ירוק','פלפל חריף','חציל','קישוא','בטטה','תירס','תירס טרי','ברוקולי','כרישה','סלק','צנון','צנונית','שום','גינגר','פטריות','שמפיניון','אבוקדו','דלעת','דלורית','קולורבי','לפת','ארטישוק','אספרגוס','סלרי','פטרוזיליה','כוסברה','שמיר','נענע','בזיליקום','רוקט','תרד','מנגולד','עלי גפן','קייל','אנדיב','עולש','רשאד','בצלצל','כרוב ניצנים'];
 const FRESH_FRUIT=['בננה','בננות','תפוח','תפוחים','תפוח עץ','תפוז','תפוזים','לימון','לימונים','ענבים','מנגו','אפרסק','אפרסקים','אגס','אגסים','קיווי','אננס','מלון','אבטיח','רימון','תות','תותים','תות שדה','דובדבן','דובדבנים','שזיף','שזיפים','משמש','משמשים','אפרסמון','פפאיה','פסיפלורה','קוקוס','פומלה','פומלית','אשכולית','קלמנטינה','מנדרינה','ליצי','קרמבולה'];
 const NOT_FRESH=['מנה','חמה','קוסקוס','נודלס','נודל','מרק','מוקפצ','מוקפץ','קלוי','קלוי על האש','ממולא','ממולאים','קצוץ','קצוצות','קצוצים','מעורב','מעורבים','לקט','תערובת','בסגנון','יכין','שימור','משומר','חמוץ','חמוצים','כבוש','מוחמץ','בצנצנת','בפחית','בקופסה','מרוסק','מרוסקות','קלוף','קלופות','חתוך','חתוכות','במלח','בחומץ','ברוטב','סלט','רוטב','חטיף','במבה','ביסלי','אפרופו','טעם','בטעם','מטוגן','אפוי','מבושל','קפוא','קפואה','גלידה','עוגה','פסטה','פיצה','בורקס','שניצל','קציצות','המבורגר','נקניק','פסטרמה','גבינה','יוגורט','חלב','בשר','עוף','דג'];
-const CANNED_SIGNS=['שימור','משומר','חמוץ','חמוצים','כבוש','מוחמץ','בצנצנת','בפחית','בקופסה','מרוסק','מרוסקות','קלוף','קלופות','חתוך','חתוכות','במלח','בחומץ','ברוטב','יכין'];
-const ALWAYS_CANNED=['זיתים','לבבות דקל','לבבות ארטישוק','כרוב כבוש','סלק כבוש','חמוצים','מלפפון חמוץ','מלפפונים חמוצים','אפונה משומרת','תירס משומר','תירס מתוק','עגבניות מרוסקות','עגבניות קלופות','עגבניות קצוצות','תירס גמדי','גזר גמדי','ארטישוק משומר','פטריות משומרות'];
 const ALLOWED_AFTER=['טרי','טריה','טריים','אורגני','אורגנית','שרי','תמר','מגי','בלאדי','ירוק','ירוקה','אדום','אדומה','צהוב','צהובה','סגול','לבן','לבנה','קטן','קטנה','גדול','גדולה','בינוני','חתוך','שטוף','ארוז','במשקל','ק"ג','גרם','יחידות','יח','מארז','שקית','רשת','חבילה','סלסלה','קילו','חצי'];
 function isFreshProduce(n, list){
  let found=null;
@@ -142,131 +139,138 @@ function isFreshProduce(n, list){
  for(let w of words){ if(!ALLOWED_AFTER.includes(w)) return false; }
  return true;
 }
-// === v8.30 STRICT ALL - "בטעם" / "פירורי" / "ציפוי" זה לא הדבר האמיתי ===
-function isFlavorImitation(n){return n.includes('בטעם')||n.includes('בטעמי');}
-function isSoupOrSauce(n){return has(n,['אבקת מרק','מרק ','מרק עוף','מרק בקר','מרק בצל','מרק ירקות','נמס בכוס','שקדי מרק','רוטב','תבלין','תיבול'])||n.startsWith('מרק ');}
-function isSnackImitation(n){return has(n,['חטיף','ביסלי','במבה','אפרופו','קרקר','בייגלה','פופקורן','ציפס','פריכונים','פריכיות']);}
-function isPlantBasedMeat(n){return has(n,['צמחי','צמחוני','טבעוני','סויה','סייטן','תחליף','מן הצומח']);}
-function isBreadCoating(n){return has(n,['פירורי לחם','פירורי','ציפוי','בציפוי','פירורי']);}
-// פירורי לחם / ציפוי / ממרח / מטבל - זה לא לחם
-function isNotRealBread(n){return has(n,['פירורי','ציפוי','בציפוי','פריכיות','חטיף','אולי','ממרח','מטבל','רוטב','פסטו','סלט','קרקר','בצק','קמח','אבקת']);}
-// חלב סויה / משקה שקדים - זה לא חלב
-function isNotRealMilk(n){return has(n,['סויה','שקדים','שיבולת','אורז','קוקוס','משקה צמחי','תחליף חלב'])&&!n.startsWith('חלב');}
-const OVERRIDES=[
-['רוטב עגבניות','🥣 רטבים ותבלינים'],['רסק עגבניות','🥣 רטבים ותבלינים'],['מיץ עגבניות','🧃 מיצים'],['מיץ גזר','🧃 מיצים'],['מיץ תפוזים','🧃 מיצים'],['מיץ תפוחים','🧃 מיצים'],
-['אבקת מרק','🥣 רטבים ותבלינים'],['מרק עוף','🥣 רטבים ותבלינים'],['מרק בקר','🥣 רטבים ותבלינים'],['מרק בצל','🥣 רטבים ותבלינים'],['מרק ירקות','🥣 רטבים ותבלינים'],['נמס בכוס','🥣 רטבים ותבלינים'],['שקדי מרק','🥣 רטבים ותבלינים'],
-['פירורי לחם','🫒 שמן, קמח וסוכר'],['פירורי','🫒 שמן, קמח וסוכר'],
-['חטיף','🍿 חטיפים מלוחים'],['במבה','🍿 חטיפים מלוחים'],['ביסלי','🍿 חטיפים מלוחים'],['אפרופו','🍿 חטיפים מלוחים'],['פריכונים','🍿 חטיפים מלוחים'],['פריכיות','🍿 חטיפים מלוחים'],['בייגלה','🍿 חטיפים מלוחים'],['קרקר','🍿 חטיפים מלוחים'],['פופקורן','🍿 חטיפים מלוחים'],['ציפס','🍿 חטיפים מלוחים'],
-['אולי שום','🥣 רטבים ותבלינים'],['אולי','🥣 רטבים ותבלינים'],['ממרח','🫘 קטניות וחומוס'],['מטבל','🥣 רטבים ותבלינים'],['פסטו','🥣 רטבים ותבלינים'],
-['סלט חומוס','🫘 קטניות וחומוס'],['סלט חצילים','🥣 רטבים ותבלינים'],['סלט טחינה','🫘 קטניות וחומוס'],
-['ספרינג','🧃 מיצים'],['פריגת','🧃 מיצים'],['ויטמינצ\'יק','🧃 מיצים'],['תפוזינה','🧃 מיצים'],
-['שמפו','🧴 טואלטיקה וטיפוח'],['מרכך','🧴 טואלטיקה וטיפוח'],['סבון','🧴 טואלטיקה וטיפוח'],
-['פתיבר','🍫 ממתקים ושוקולד'],['ממרח אבוקדו','🫘 קטניות וחומוס'],
-['חומוס','🫘 קטניות וחומוס'],['טחינה','🫘 קטניות וחומוס'],
-['דנונה','🍦 יוגורטים ומעדנים'],['יוגורט','🍦 יוגורטים ומעדנים'],['מעדן','🍦 יוגורטים ומעדנים'],
-['שניצל','🍗 עוף'],['חזה עוף','🍗 עוף']
-];
-function isCanned(n){
- for(let a of ALWAYS_CANNED){if(n.includes(a))return true;}
- let hasSign=has(n,CANNED_SIGNS);
- if(!hasSign) return false;
- if(has(n,['עגבנ','מלפפון','תירס','אפונה','שעועית','חומוס','עדשים','זיתים','פטריות','חציל','גמבה','פלפל','גזר','כרוב','סלק','ארטישוק','לבבות']))return true;
- return false;
-}
-function getCategoryRaw(n){
- // 1. מרק / אבקת מרק / נמס - תמיד רטבים
- if(has(n,['אבקת מרק','נמס בכוס','שקדי מרק']))return '🥣 רטבים ותבלינים';
- if(n.startsWith('מרק ')||n.includes(' מרק '))return '🥣 רטבים ותבלינים';
- // 2. פירורי לחם / ציפוי - זה לא לחם, זה ציפוי / קמח
- if(isBreadCoating(n))return '🫒 שמן, קמח וסוכר';
- // 3. ממרח / מטבל / אולי / פסטו - רטבים, לא לחם / לא גבינה
- if(has(n,['אולי שום','אולי ','מטבל','פסטו']))return '🥣 רטבים ותבלינים';
- for(let [kw,cat] of OVERRIDES){if(n.includes(kw))return cat;}
- // 4. חטיפים - לפני הכל, כי "חטיף בטעם עוף / גבינה / לחם" הוא חטיף
- if(isSnackImitation(n))return '🍿 חטיפים מלוחים';
- if(has(n,['חיתולים','מטרנה','סימילאק']))return '👶 תינוקות';
- if(has(n,['מזון כלבים','מזון חתולים']))return '🐱 בעלי חיים';
- if(has(n,['נייר טואלט','אבקת כביסה','נוזל כלים','אקונומיקה','נוזל רצפה','סנו','ניקוי','מנקה']))return '🧹 ניקיון הבית';
- if(has(n,['פלסטר','פלסטרים','תחבושת','תחבושות','פד גזה','גזה','צמר גפן','מקל אוזניים','מברשת שיניים','משחת שיניים','דאודורנט','מגבונים','שמפו','מרכך שיער','סבון','קרם','תחליב','מסכה לפנים','לק','איפור']))return '🧴 טואלטיקה וטיפוח';
- if(has(n,['מים מינרליים','נביעות','עין גדי','מי עדן','סאן בנדטו','סן בנדטו','סן פלגרינו','פרייר','אקווה','מים מינרלים']))return '💧 מים';
- if(n.startsWith('מים '))return '💧 מים';
- if(has(n,['יין','בירה']))return '🍷 יין ובירה';
- if(has(n,['קולה','סודה','מוגז','ספרייט','פאנטה','משקה','לימונדה']))return '🥤 שתייה קלה';
- if(has(n,['מיץ']))return '🧃 מיצים';
- // גבינות - רק גבינה אמיתית
- if(has(n,['גבינה','קוטג','מוצרלה','פרמזן','פטה','בולגרית','לאבנה','ריקוטה'])){
-   if(isFlavorImitation(n)&&!n.startsWith('גבינה')&&!n.startsWith('קוטג'))return '🥣 רטבים ותבלינים';
-   if(has(n,['ממרח','מטבל']))return '🧀 גבינות';
-   return '🧀 גבינות';
+// ============================================================
+// NEW ENGINE v9.0 - SCORING
+// כל קטגוריה מקבלת ניקוד. המנצח = הקטגוריה. לא First-match.
+// מותג חזק = 100 נקודות. מילת מפתח ראשית = 40. מילת מפתח משנית = 15.
+// חסימה = -100. ככה "מטרנה חלב אם" לא נופל לחלב.
+// ============================================================
+const BRAND_TO_CAT={
+ 'מטרנה':'👶 תינוקות','סימילאק':'👶 תינוקות','נוטרילון':'👶 תינוקות','גרבר':'👶 תינוקות','האגיס':'👶 תינוקות','פמפרס':'👶 תינוקות','טיטולים':'👶 תינוקות','ביבי':'👶 תינוקות','גונסון':'👶 תינוקות',
+ 'מי עדן':'💧 מים','נביעות':'💧 מים','עין גדי':'💧 מים','סאן בנדטו':'💧 מים','סן בנדטו':'💧 מים','סן פלגרינו':'💧 מים','פרייר':'💧 מים',
+ 'תנובה':'🥛 חלב','טרה':'🥛 חלב','יטבתה':'🥛 חלב','גד':'🧀 גבינות','משק צוריאל':'🧀 גבינות',
+ 'קוקה':'🥤 שתייה קלה','קוקה קולה':'🥤 שתייה קלה','פפסי':'🥤 שתייה קלה','ספרייט':'🥤 שתייה קלה','פאנטה':'🥤 שתייה קלה',
+ 'נסקפה':'☕ קפה ותה','עלית':'☕ קפה ותה','קפה':'☕ קפה ותה',
+ 'אושר עד':'📦 אחר'
+};
+function scoreCat(n){
+ let scores={};
+ function add(cat,pts){scores[cat]=(scores[cat]||0)+pts;}
+ // 1. מותג חזק קובע מיד - 100 נקודות
+ for(let b in BRAND_TO_CAT){ if(n.includes(b)) add(BRAND_TO_CAT[b],100); }
+ // 2. חסימות גלובליות - "בטעם / מרק / פירורי / ציפוי" מורידות מהקטגוריה הלא נכונה
+ let isFlavor=n.includes('בטעם')||n.includes('בטעמי');
+ let isSoup=n.includes('אבקת מרק')||n.includes('נמס בכוס')||n.includes('שקדי מרק')||n.startsWith('מרק ')||n.includes(' מרק ');
+ let isCoating=n.includes('פירורי')||n.includes('ציפוי')||n.includes('בציפוי');
+ let isDip=n.includes('אולי')||n.includes('מטבל')||n.includes('פסטו')||n.includes('ממרח')&&!n.includes('ממרח חומוס')&&!n.includes('ממרח אבוקדו');
+ let isSnack=n.includes('חטיף')||n.includes('ביסלי')||n.includes('במבה')||n.includes('פריכיות')||n.includes('קרקר')||n.includes('בייגלה');
+ let isPlant=n.includes('צמחי')||n.includes('טבעוני')||n.includes('סויה')||n.includes('תחליף');
+ // 3. כללים לפי קטגוריה - ניקוד
+ // תינוקות - הכי חזק, לפני חלב
+ if(has(n,['חיתולים','חיתול','מטרנה','סימילאק','נוטרילון','גרבר','בקבוק תינוק','מוצץ','דייסה','מחית פירות','מחית תינוק','שלב 1','שלב 2','שלב 3','פורמולה','תחליף חלב אם','חלב אם'])) add('👶 תינוקות',90);
+ if(n.includes('תינוק')||n.includes('תינוקות')||n.includes('ביבי')) add('👶 תינוקות',60);
+ // בעלי חיים
+ if(has(n,['מזון כלבים','מזון חתולים','חטיף כלבים','חטיף חתולים','חול חתולים'])) add('🐱 בעלי חיים',90);
+ // ניקיון
+ if(has(n,['נייר טואלט','אבקת כביסה','נוזל כלים','אקונומיקה','נוזל רצפה','סנו','מרכך כביסה','מסיר כתמים','סבון כלים','מטליות ניקוי'])) add('🧹 ניקיון הבית',80);
+ // טואלטיקה
+ if(has(n,['שמפו','מרכך שיער','סבון','משחת שיניים','דאודורנט','מגבונים','פלסטר','תחבושת','קרם','לק','איפור','מסכה לפנים','מברשת שיניים','צמר גפן','מקל אוזניים','גזה'])) add('🧴 טואלטיקה וטיפוח',80);
+ // מים
+ if(has(n,['מים מינרליים','מים מינרלים','מי עדן','נביעות','עין גדי','סאן בנדטו','סן בנדטו','סן פלגרינו'])) add('💧 מים',90);
+ if(n.startsWith('מים ')) add('💧 מים',70);
+ // יין ובירה
+ if(has(n,['יין','בירה','וודקה','וויסקי','ערק','יין אדום','יין לבן'])) add('🍷 יין ובירה',80);
+ // שתייה קלה
+ if(has(n,['קולה','סודה','מוגז','ספרייט','פאנטה','לימונדה','משקה מוגז','קינלי'])) add('🥤 שתייה קלה',80);
+ if(n.includes('משקה')&&!n.includes('משקה חלב')&&!n.includes('משקה סויה')) add('🥤 שתייה קלה',30);
+ // מיצים
+ if(n.includes('מיץ')) add('🧃 מיצים',80);
+ if(has(n,['פריגת','ספרינג','תפוזינה','ויטמינציק'])) add('🧃 מיצים',70);
+ // חלב - רק אם לא תינוקות ולא צמחי
+ if(has(n,['חלב','שוקו','קפיר','אקטימל','גיל','אשל','רויון'])){
+   if(!isPlant) add('🥛 חלב',60);
+   else add('🥤 שתייה קלה',50);
+   if(n.startsWith('חלב ')||n.startsWith('שוקו ')) add('🥛 חלב',20);
+   if(n.includes('תינוק')||n.includes('מטרנה')) add('🥛 חלב',-100);
  }
- if(has(n,['חמאה','שמנת'])){
-   if(isFlavorImitation(n))return '🧈 חמאה ושמנת';
-   return '🧈 חמאה ושמנת';
+ // גבינות
+ if(has(n,['גבינה','קוטג','מוצרלה','פרמזן','פטה','בולגרית','לאבנה','ריקוטה','קשקבל','גאודה','צפתית'])){
+   add('🧀 גבינות',70);
+   if(n.startsWith('גבינה')||n.startsWith('קוטג')) add('🧀 גבינות',20);
+   if(isFlavor&&!n.startsWith('גבינה')) add('🧀 גבינות',-60);
  }
- if(has(n,['ביצים','ביצה'])){
-   if(has(n,['שוקולד','ממתק','עוגה']))return '🍫 ממתקים ושוקולד';
-   return '🥚 ביצים';
+ // יוגורטים
+ if(has(n,['יוגורט','דנונה','מעדן','גיל','יוגורט'])) add('🍦 יוגורטים ומעדנים',70);
+ // חמאה ושמנת
+ if(has(n,['חמאה','שמנת','חמאת'])) add('🧈 חמאה ושמנת',70);
+ // ביצים
+ if(has(n,['ביצים','ביצה'])){ add('🥚 ביצים',80); if(n.includes('שוקולד')||n.includes('עוגה')) add('🥚 ביצים',-60); }
+ // עוף - אמיתי בלבד
+ if(has(n,['פרגית','שווארמה','חזה עוף','שניצל','כרעיים','שוק עוף','כנפיים','עוף','הודו','גרון עוף','כבד עוף','לבבות עוף'])){
+   add('🍗 עוף',70);
+   if(n.startsWith('עוף')||n.startsWith('חזה')||n.startsWith('פרגית')) add('🍗 עוף',20);
+   if(isFlavor||isSoup) add('🍗 עוף',-100);
+   if(has(n,['רוטב','תבלין','אבקת','מרק','שומן'])) add('🍗 עוף',-80);
  }
- // חלב - רק חלב אמיתי, לא משקה סויה / שקדים
- if(has(n,['חלב','שוקו','קפיר','אקטימל'])){
-   if(isNotRealMilk(n))return '🥤 שתייה קלה';
-   if(n.includes('משקה')&&!n.startsWith('חלב')&&!n.startsWith('שוקו'))return '🥤 שתייה קלה';
-   return '🥛 חלב';
+ // בשר - אמיתי בלבד
+ if(has(n,['בשר','בקר','כבש','סטייק','אנטריקוט','קבב','המבורגר','פסטרמה','נקניק','צלעות','אסאדו','שפונדרה'])){
+   add('🥩 בשר',70);
+   if(isPlant) add('🥩 בשר',-100);
+   if(isFlavor||isSoup) add('🥩 בשר',-100);
+   if(has(n,['רוטב','תבלין','מרק'])) add('🥩 בשר',-80);
  }
- // יוגורט - רק יוגורט אמיתי, לא "מעדן סויה"
- if(has(n,['יוגורט','דנונה','מעדן','גיל','אשל'])){
-   if(isPlantBasedMeat(n))return '🍦 יוגורטים ומעדנים';
-   return '🍦 יוגורטים ומעדנים';
+ // דגים - אמיתי בלבד
+ if(has(n,['סלמון','טונה','דניס','לברק','מושט','סרדין','מקרל','בקלה','פורל','קרפיון','דג'])){
+   add('🐟 דגים',70);
+   if(isFlavor||isSoup) add('🐟 דגים',-100);
  }
- // דגים אמיתיים בלבד
- if(has(n,['סלמון','טונה','דניס','לברק','מושט','סרדין','מקרל','בקלה','פורל','קרפיון'])){
-   if(isFlavorImitation(n)||isSoupOrSauce(n))return '🥣 רטבים ותבלינים';
-   return '🐟 דגים';
- }
- // עוף אמיתי בלבד
- if(has(n,['פרגית','שווארמה','עוף','הודו'])){
-   if(isFlavorImitation(n))return '🥣 רטבים ותבלינים';
-   if(isSoupOrSauce(n))return '🥣 רטבים ותבלינים';
-   if(has(n,['רוטב','תבלין','תיבול','אבקת','נמס','שקדי','מרק','שומן']))return '🥣 רטבים ותבלינים';
-   return '🍗 עוף';
- }
- // בשר אמיתי בלבד
- if(has(n,['בשר','בקר','כבש','סטייק','אנטריקוט','קבב','המבורגר','פסטרמה','נקניק'])){
-   if(isPlantBasedMeat(n))return '📦 אחר';
-   if(isFlavorImitation(n))return '🥣 רטבים ותבלינים';
-   if(isSoupOrSauce(n))return '🥣 רטבים ותבלינים';
-   if(has(n,['רוטב','תבלין','מרק','אבקת']))return '🥣 רטבים ותבלינים';
-   return '🥩 בשר';
- }
- if(isCanned(n))return '🥫 שימורים';
- if(has(n,['שימורי','משומר']))return '🥫 שימורים';
- if(has(n,['קפוא','קפואה','מוקפצ','מוקפץ','לקט','תערובת ירקות']))return '🧊 קפואים';
- if(has(n,['רסק','קטשופ','מיונז','רוטב','תבלין','ריבה','דבש','חרדל','חומץ']))return '🥣 רטבים ותבלינים';
- if(isFreshProduce(n,FRESH_VEG))return '🥕 ירקות';
- if(isFreshProduce(n,FRESH_FRUIT))return '🍎 פירות';
- if(has(n,['מנה חמה','נודלס','קוסקוס','מרק','סלט','חמוצים','קלוי','ממולא']))return '📦 אחר';
- // === לחם - רק לחם אמיתי! זה התיקון שלך מהתמונה ===
+ // רטבים - מרק / אבקת מרק / רוטב / תבלין / אולי / פסטו / מטבל
+ if(isSoup) add('🥣 רטבים ותבלינים',95);
+ if(has(n,['רסק','קטשופ','מיונז','רוטב','תבלין','ריבה','דבש','חרדל','חומץ','אולי','מטבל','פסטו','סחוג','טחינה'])) add('🥣 רטבים ותבלינים',60);
+ if(n.includes('ממרח')&&!n.includes('ממרח חומוס')) add('🥣 רטבים ותבלינים',40);
+ // שימורים
+ if(has(n,['שימור','משומר','כבוש','חמוץ','חמוצים','בפחית','בצנצנת','זיתים','לבבות דקל','עגבניות מרוסקות','תירס משומר'])) add('🥫 שימורים',75);
+ // קפואים
+ if(has(n,['קפוא','קפואה','מוקפצ','מוקפץ','לקט','גלידת'])) add('🧊 קפואים',70);
+ // לחם - רק לחם אמיתי!
  if(has(n,['לחם','לחמני','פיתה','פיתות','חלה','באגט','טורטיה','לאפה'])){
-   if(isNotRealBread(n))return '🫒 שמן, קמח וסוכר';
-   if(has(n,['בציפוי','ציפוי','פירורי','פריכיות','חטיף']))return '🍿 חטיפים מלוחים';
-   return '🍞 לחם';
+   add('🍞 לחם',70);
+   if(isCoating) add('🍞 לחם',-100);
+   if(isDip||isSnack) add('🍞 לחם',-100);
+   if(has(n,['פירורי','ציפוי','פריכיות','חטיף','אולי','ממרח','מטבל','רוטב','פסטו','סלט','קרקר'])) add('🍞 לחם',-90);
+   if(n.startsWith('לחם')||n.startsWith('פיתה')) add('🍞 לחם',20);
  }
- if(has(n,['קרואסון','בורקס','מאפה','עוגה','עוגיות','רוגלך','דניש'])){
-   if(isFlavorImitation(n))return '🥐 מאפים ועוגות';
-   return '🥐 מאפים ועוגות';
- }
- if(has(n,['קורנפלקס','גרנולה','שיבולת','דגני בוקר']))return '🥣 דגני בוקר';
- if(has(n,['גלידה','ארטיק','שלגון']))return '🍦 גלידה';
- if(has(n,['שוקולד','ממתק','סוכריות','מסטיק','קינדר','וופל','סוכריה','טופי','מרשמלו']))return '🍫 ממתקים ושוקולד';
- if(has(n,['חטיף','פופקורן','פרינגלס','דוריטוס']))return '🍿 חטיפים מלוחים';
- if(has(n,['אורז','פסטה','ספגטי','נודלס','אטריות','פתיתים','קוסקוס','בורגול']))return '🍚 אורז ופסטה';
- if(has(n,['אבקת אפיה','אבקת אפייה','סודה לשתיה','סודה לשתייה','שמרים','אבקת סוכר','סוכר וניל','תמצית וניל','קקאו','קמח','סוכר','שמן','מלח','קמח','פירורי']))return '🫒 שמן, קמח וסוכר';
- if(has(n,['קפה','תה','חליטת','קקאו']))return '☕ קפה ותה';
- if(has(n,['עדשים','שעועית','קינואה','בורגול','חומוס','טחינה','זיתים']))return '🫘 קטניות וחומוס';
- if(has(n,['שימורים']))return '🥫 שימורים';
- if(has(n,['דג'])){ if(isFlavorImitation(n)||isSoupOrSauce(n))return '🥣 רטבים ותבלינים'; return '🐟 דגים'; }
- return '📦 אחר';
+ // מאפים
+ if(has(n,['קרואסון','בורקס','מאפה','עוגה','עוגיות','רוגלך','דניש','פאי'])) add('🥐 מאפים ועוגות',70);
+ // דגני בוקר
+ if(has(n,['קורנפלקס','גרנולה','שיבולת','דגני בוקר','כריות'])) add('🥣 דגני בוקר',80);
+ // גלידה
+ if(has(n,['גלידה','ארטיק','שלגון'])) add('🍦 גלידה',80);
+ // ממתקים
+ if(has(n,['שוקולד','ממתק','סוכריות','מסטיק','קינדר','וופל','טופי','מרשמלו','סוכריה','חטיף שוקולד'])) add('🍫 ממתקים ושוקולד',70);
+ // חטיפים מלוחים
+ if(isSnack) add('🍿 חטיפים מלוחים',85);
+ if(has(n,['פופקורן','פרינגלס','דוריטוס','ציפס'])) add('🍿 חטיפים מלוחים',70);
+ // אורז ופסטה
+ if(has(n,['אורז','פסטה','ספגטי','נודלס','אטריות','פתיתים','קוסקוס','בורגול'])) add('🍚 אורז ופסטה',70);
+ // שמן קמח סוכר - כולל פירורי לחם!
+ if(isCoating) add('🫒 שמן, קמח וסוכר',90);
+ if(has(n,['אבקת אפיה','אבקת אפייה','סודה לשתיה','שמרים','אבקת סוכר','סוכר וניל','תמצית וניל','קקאו','קמח','סוכר','שמן','מלח','פירורי'])) add('🫒 שמן, קמח וסוכר',70);
+ // קפה ותה
+ if(has(n,['קפה','תה','חליטת','נסקפה','קפסולות'])) add('☕ קפה ותה',75);
+ // קטניות וחומוס
+ if(has(n,['עדשים','שעועית','קינואה','חומוס','טחינה','זיתים'])) add('🫘 קטניות וחומוס',70);
+ // ירקות / פירות - STRICT, עם ניקוד גבוה אם טרי אמיתי
+ if(isFreshProduce(n,FRESH_VEG)) add('🥕 ירקות',95);
+ if(isFreshProduce(n,FRESH_FRUIT)) add('🍎 פירות',95);
+ // בוחרים מנצח
+ let best='📦 אחר',bestScore=0;
+ for(let c in scores){ if(scores[c]>bestScore){bestScore=scores[c];best=c;} }
+ // סף מינימום - אם אף אחד לא הגיע ל-30, זה אחר
+ if(bestScore<30) return '📦 אחר';
+ return best;
 }
+function getCategoryRaw(n){ return scoreCat(n); }
 function isWeightedName(nl){return nl.includes('במשקל')||nl.includes('מעדני');}
 const JUNK=['מכולת','קופון','סיבוס','שובר','זיכוי','משלוח חינם','שקית ניילון','שקית פלסטיק','תו קניה','כרטיס מתנה','דמי משלוח','פיקדון','מוצר ללא שם','בדיקה','פריט כללי'];
 function isJunk(clean,price){if(!clean||clean.length<=2)return true;if(price<0.5||price>5000)return true;let nl=clean.toLowerCase();for(let j of JUNK){if(nl.includes(j))return true;}if(/^[\d\s\-\_\.\*]+$/.test(clean))return true;if(!/[א-ת]/.test(clean))return true;return false;}
@@ -395,20 +399,46 @@ document.getElementById('stats').textContent='טוען... 60% - בונה רשי�
 let seen=new Set();let cleaned=[];let popTemp=new Map();
 await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+30000,allRaw.length);for(;i<end;i++){let p=allRaw[i];let k=p.barcode+'|'+p.chain+'|'+p.store_id;if(seen.has(k))continue;seen.add(k);let bc=String(p.barcode||'').trim();let clean=canonical.get(bc)||decodePoet(p.name);let price=Number(p.price);if(isJunk(clean,price))continue;p._clean=clean;p._cleanLower=clean.toLowerCase();p.barcodeStr=bc;p._cat=getCategoryRaw(clean.toLowerCase());p._authentic=isAuthenticBarcode(bc);let nl=clean.toLowerCase();p._weighted=isWeightedName(nl)||(!p._authentic&&(nl.includes('ארוז')||nl.includes('ברשת')||nl.includes('במשקל')));cleaned.push(p);let pk=bc+'|'+clean;let d=popTemp.get(pk);if(!d){d={chains:new Set(),stores:new Set()};popTemp.set(pk,d);}d.chains.add(p.chain);d.stores.add(String(p.store_id));}if(i<allRaw.length){document.getElementById('stats').textContent='טוען... '+Math.round(60+i/allRaw.length*20)+'% - בונה רשימה';setTimeout(chunk,0);}else res();}chunk();});
 ALL=cleaned;
+// === NEW ENGINE DEALS - לפי שם נקי, לא רק ברקוד אותנטי. ככה AM:PM מקבל מבצעים ===
 let priceMap=new Map();
-for(let p of ALL){if(!p._authentic)continue;let key=p.barcodeStr+'|'+p._clean;let pr=Number(p.price);let d=priceMap.get(key);if(!d)priceMap.set(key,{max:pr,min:pr,count:1});else{d.max=Math.max(d.max,pr);d.min=Math.min(d.min,pr);d.count++;}}
+for(let p of ALL){
+  // מפתח ראשי: ברקוד אותנטי, אם יש. אם לא - שם נקי.
+  let key=p._authentic ? ('BC|'+p.barcodeStr) : ('NAME|'+p._clean);
+  let pr=Number(p.price);let d=priceMap.get(key);
+  if(!d) priceMap.set(key,{max:pr,min:pr,count:1,prices:[pr]});
+  else{ d.max=Math.max(d.max,pr); d.min=Math.min(d.min,pr); d.count++; d.prices.push(pr); }
+}
+// גם מפת שם נקי לכל המוצרים - להשוואה מול חציון השוק
+let namePriceMap=new Map();
+for(let p of ALL){ let k=p._clean; let d=namePriceMap.get(k); if(!d) namePriceMap.set(k,{prices:[]}); namePriceMap.get(k).prices.push(Number(p.price)); }
 POP_MAP=new Map();for(let [k,d] of popTemp){POP_MAP.set(k,{chainCount:d.chains.size,storeCount:d.stores.size});}
-document.getElementById('stats').textContent='טוען... 85% - מחשב פופולריות';await new Promise(res=>setTimeout(res,10));
+document.getElementById('stats').textContent='טוען... 85% - מחשב פופולריות ומבצעים';await new Promise(res=>setTimeout(res,10));
 CHAIN_COUNTS={};CAT_COUNTS={};DEALS_COUNT=0;
-for(let p of ALL){let key=p.barcodeStr+'|'+p._clean;let pop=POP_MAP.get(key);let chainCount=pop?pop.chainCount:1,storeCount=pop?pop.storeCount:1;p._pop=chainCount*12+Math.min(storeCount,50)*0.5;p._hot=chainCount>=20;p._deal=null;p._dealPct=0;
-if(p._authentic&&!p._weighted){let d=priceMap.get(key);if(d&&d.count>=2&&d.max!==d.min&&Number(p.price)===d.min){let pr=Number(p.price);let s=(d.max-d.min)/d.max*100;if(pr>=2&&s>=10&&s<=60&&d.max<=pr*3){p._deal=d;p._dealPct=s;}}}
-if(p._deal)DEALS_COUNT++;CHAIN_COUNTS[p.chain]=(CHAIN_COUNTS[p.chain]||0)+1;CAT_COUNTS[p._cat]=(CAT_COUNTS[p._cat]||0)+1;
-let c=chainColor(p.chain),bg=c+'1A',price=Number(p.price);let badge=p._cat,badgeStyle='background:'+bg+';color:'+c+';border:1.5px solid '+c;
-if(p._weighted){badge='⚖️ במשקל - מחיר לק"ג';badgeStyle='background:#1565c0;color:#fff;border:1.5px solid #1565c0';}
-else if(p._hot){badge='🔥 הכי נצרך • '+p._cat;badgeStyle='background:#ff5722;color:#fff;border:1.5px solid #ff5722';}
-let saveLine=p._deal?'<div class="save-line">💰 חוסך ₪'+fmt(p._deal.max-price)+' ('+p._dealPct.toFixed(0)+'%) מול הכי יקר</div>':'';
-let unitHtml=parseUnitToHtml(p._clean,price,c,p._weighted);let barcodeLabel=p._authentic?'ברקוד: '+p.barcodeStr:'ברקוד פנימי - במשקל';p._cleanEsc=escapeHtml(p._clean);
-p._html='<div class="card" style="border-top-color:'+c+'"><span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+p._cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price" style="color:'+c+'">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+saveLine+unitHtml+'<div class="meta" style="background:'+bg+';border:1px solid '+c+'33"><span style="color:'+c+'">📍 '+p.chain+'</span><span style="color:#888;font-weight:400">עודכן: '+(p.updated||'')+'</span></div></div>';}
+for(let p of ALL){
+  let key=p.barcodeStr+'|'+p._clean;let pop=POP_MAP.get(key);let chainCount=pop?pop.chainCount:1,storeCount=pop?pop.storeCount:1;p._pop=chainCount*12+Math.min(storeCount,50)*0.5;p._hot=chainCount>=20;p._deal=null;p._dealPct=0;
+  // מבצע חדש: הכי זול בשוק לאותו מוצר, גם ברקוד פנימי, גם AM:PM
+  let pr=Number(p.price);
+  let dealKey=p._authentic ? ('BC|'+p.barcodeStr) : ('NAME|'+p._clean);
+  let d=priceMap.get(dealKey);
+  // אופציה 2: חציון השוק לשם הנקי
+  let nd=namePriceMap.get(p._clean);
+  let median=null; if(nd&&nd.prices.length>=2){ let s=[...nd.prices].sort((a,b)=>a-b); median=s[Math.floor(s.length/2)]; }
+  if(!p._weighted && pr>=1.5){
+    if(d && d.count>=2 && d.max!==d.min && pr===d.min){
+      let s=(d.max-d.min)/d.max*100;
+      if(s>=8 && s<=65 && d.max<=pr*3){ p._deal={max:d.max,min:d.min}; p._dealPct=s; }
+    } else if(median && pr < median){
+      let s=(median-pr)/median*100;
+      if(s>=12 && s<=60){ p._deal={max:median,min:pr}; p._dealPct=s; }
+    }
+  }
+  if(p._deal)DEALS_COUNT++;CHAIN_COUNTS[p.chain]=(CHAIN_COUNTS[p.chain]||0)+1;CAT_COUNTS[p._cat]=(CAT_COUNTS[p._cat]||0)+1;
+  let c=chainColor(p.chain),bg=c+'1A',price=Number(p.price);let badge=p._cat,badgeStyle='background:'+bg+';color:'+c+';border:1.5px solid '+c;
+  if(p._weighted){badge='⚖️ במשקל - מחיר לק"ג';badgeStyle='background:#1565c0;color:#fff;border:1.5px solid #1565c0';}
+  else if(p._hot){badge='🔥 הכי נצרך • '+p._cat;badgeStyle='background:#ff5722;color:#fff;border:1.5px solid #ff5722';}
+  let saveLine=p._deal?'<div class="save-line">💰 חוסך ₪'+fmt(p._deal.max-price)+' ('+p._dealPct.toFixed(0)+'%) מול הכי יקר</div>':'';
+  let unitHtml=parseUnitToHtml(p._clean,price,c,p._weighted);let barcodeLabel=p._authentic?'ברקוד: '+p.barcodeStr:'ברקוד פנימי - במשקל';p._cleanEsc=escapeHtml(p._clean);
+  p._html='<div class="card" style="border-top-color:'+c+'"><span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+p._cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price" style="color:'+c+'">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+saveLine+unitHtml+'<div class="meta" style="background:'+bg+';border:1px solid '+c+'33"><span style="color:'+c+'">📍 '+p.chain+'</span><span style="color:#888;font-weight:400">עודכן: '+(p.updated||'')+'</span></div></div>';}
 ALL.sort((a,b)=>b._pop-a._pop||a._clean.localeCompare(b._clean,'he'));
 let nameSeen=new Set();NAME_INDEX=[];
 for(let p of ALL){if(!nameSeen.has(p._clean)){nameSeen.add(p._clean);NAME_INDEX.push(p);}}
