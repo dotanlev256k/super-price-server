@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#ffffff">
 <title>PriceCheck - השוואת מחירים</title>
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PriceCheck">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:#111;padding:12px 16px;line-height:1.45}
@@ -84,13 +90,12 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v13 MERGED | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v13 MERGED + PWA | מתעדכן כל בוקר</div>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=false,currentPage=1;
 const PAGE_SIZE=75;
 let NAME_INDEX=[],POP_MAP=new Map(),CHAIN_COUNTS={},CAT_COUNTS={},DEALS_COUNT=0;
 let FILTER_CACHE=new Map(),isFiltering=false;
-// v13 - קטגוריות מאוחדות: בשר+עוף+נקניקים, חלב מאוחד, פירות+ירקות
 const CAT_ORDER=['הכל','🥛🧀 מוצרי חלב','🍞 לחם','🥐 מאפים ועוגות','🥣 דגני בוקר','🍎🥕 פירות וירקות','🥗 סלטים','🥩 בשר, עוף ונקניקים','🐟 דגים','🍚 אורז ופסטה','🫒 שמן, קמח וסוכר','☕ קפה ותה','🫘 קטניות וחומוס','🥫 שימורים','🥣 רטבים ותבלינים','🍿 חטיפים מלוחים','🍫 ממתקים ושוקולד','🍦 גלידה','🥤 שתייה קלה','🧃 מיצים','💧 מים','🍷 יין ובירה','🧊 קפואים','🧹 ניקיון הבית','🧴 טואלטיקה וטיפוח','👶 תינוקות','🐱 בעלי חיים','🥚 ביצים','📦 אחר'];
 const CHAIN_COLORS={'שופרסל':'#1a4fa0','רמי לוי':'#0a7a42','ויקטורי':'#d32f2f','יוחננוף':'#7b1fa2','אושר עד':'#ff6f00','חצי חינם':'#00838f','טיב טעם':'#5d4037','AM:PM':'#e91e63','קינג סטור':'#f57c00','מחסני השוק':'#2e7d32','ברקת':'#1565c0','פרש מרקט':'#6a1b9a','קרפור':'#0047bb','קשת טעמים':'#c62828','ח. כהן':'#00695c','סטופ מרקט':'#ef6c00','סאלח דבאח':'#558b2f','סופר יודה':'#283593','מעיין 2000':'#00838f','שפע ברכת השם':'#6a1b9a','שוק העיר':'#ad1457','סופר ספיר':'#0277bd','זול ובגדול':'#f9a825','סיטי מרקט':'#37474f','משנת יוסף':'#4e342e','פוליצר':'#0097a7','אחר':'#666666'};
 const CHAIN_COLOR_CACHE={};
@@ -173,7 +178,6 @@ function scoreCatByList(n){
  let isMilkFromAnimal=hasSub(n,['מחלב בקר','מחלב כבש','מחלב כבשים','מחלב עיזים','מחלב צאן','חלב בקר','חלב כבשים','חלב עיזים','חלומי בקר','חלומי כבשים']);
  let isDairy=hasCheese(n)||hasSub(n,['חלב','רוויון','אשל','שמנת','יוגורט','מוצרלה','לאבנה','בולגרית','פרמזן','פטה','קוטג','יוגורט','דנונה','מעדן','חמאה'])||hasWord(n,'גיל');
  let isMeatFlavor=hasSub(n,['בטעם בשר','בטעם בקר','סעם בקר','סעם בשר','תבלין בשר','מרק בשר','רוטב בשר','חטיף בשר']);
- // בשר מאוחד - בשר + עוף + נקניקים + מעובד - הכל באותה קטגוריה
  let isProcessed=hasSub(n,['פסטרמה','פסטמה','נקניק','נקניקיות','נקניקיה','סלמי','סלאמי','קבנוס','קבאנוס','מרגז','בשר מעושן','נקניקיות קוקטייל','חזה בקר מעושן','מעושן','קבב','בורגר','המבורגר']);
  let isMeatOrChicken=hasSub(n,['פרגית','שווארמה','חזה עוף','שניצל','כרעיים','שוק עוף','כנפיים','עוף','הודו','בשר בקר','בשר כבש','סטייק','אנטריקוט','סינטה','גולש','אוסובוקו','אונטריב','צלעות','אסאדו','שפונדרה','כתף בקר','צוואר בקר','בשר טחון','בשר לחמין','בשר'])||hasWord(n,'בקר');
  let isBacardi=n.includes('בקרדי');
@@ -187,7 +191,6 @@ function scoreCatByList(n){
  let isSaltMeat=hasWord(n,'מלח') && (hasWord(n,'בשר')||n.includes('להמלחה'));
  let isBroth=hasSub(n,['ציר בקר','ציר עוף','קונו ציר','ציר']);
  let isChickenGround=n.includes('בשר עוף')||n.includes('עוף טחון')||n.includes('בשר הודו');
- // מקרים מיוחדים - לפני בשר מאוחד
  if(isPetFood){ add('🐱 בעלי חיים',100); add(MEAT,-100); add('🐟 דגים',-100); }
  if(isTunaSteak){ add('🐟 דגים',100); add(MEAT,-100); }
  if(isPortobello){ add(FRUITVEG,100); add(MEAT,-100); }
@@ -209,14 +212,12 @@ function scoreCatByList(n){
  if(hasSub(n,['פריגת','ספרינג','תפוזינה'])) add('🧃 מיצים',75);
  if(hasWord(n,'סלט')||hasSub(n,['חומוס אחלה','חומוס צבר','חומוסייה','חומוסיה'])) add('🥗 סלטים',100);
  if(n.startsWith('חומוס ')&&!n.includes('גרגרים')) add('🥗 סלטים',85);
- // מוצרי חלב מאוחד - חלב + גבינות + יוגורטים + חמאה - הכל באותה קטגוריה
  if(isDairy || isMilkFromAnimal){
    if(isBabyBrand||n.includes('חלב אם')) add(DAIRY,-100);
    else if(isPlant) add('🥤 שתייה קלה',60);
    else add(DAIRY,95);
  }
  if(has(n,['ביצים','ביצה'])){ add('🥚 ביצים',85); if(hasSub(n,['שוקולד','הפתעה'])) add('🥚 ביצים',-90); }
- // בשר מאוחד - בשר + עוף + נקניקים + קבב + בורגר - הכל באותה קטגוריה, בכל הסופרים
  if(isProcessed || isMeatOrChicken || isChickenGround){
    if(isDairy) add(MEAT,-100);
    else if(isPetFood) add(MEAT,-100);
@@ -464,6 +465,12 @@ for(let p of ALL){if(!nameSeen.has(p._clean)){nameSeen.add(p._clean);NAME_INDEX.
 document.getElementById('stats').textContent='טוען... 100%';renderChains();renderCats();applyFilter();
 }
 loadAllFiles();
+// PWA - רישום Service Worker אם קיים
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
 </script>
 </body>
 </html>
