@@ -71,7 +71,7 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>מתעדכן כל בוקר • מנוע v12.2 - תיקון בכל הסופרים + מהיר</p>
+<p>מתעדכן כל בוקר • מנוע v13 - קטגוריות מאוחדות</p>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="🔍 חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
 <div class="filters">
@@ -84,13 +84,14 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v12.2 FAST + ALL CHAINS | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v13 MERGED | מתעדכן כל בוקר</div>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=false,currentPage=1;
 const PAGE_SIZE=75;
 let NAME_INDEX=[],POP_MAP=new Map(),CHAIN_COUNTS={},CAT_COUNTS={},DEALS_COUNT=0;
 let FILTER_CACHE=new Map(),isFiltering=false;
-const CAT_ORDER=['הכל','🥛 חלב','🧀 גבינות','🍦 יוגורטים ומעדנים','🧈 חמאה ושמנת','🥚 ביצים','🍞 לחם','🥐 מאפים ועוגות','🥣 דגני בוקר','🍎 פירות','🥕 ירקות','🥗 סלטים','🥩 בשר','🥓 נקניקים ופסטרמות','🍗 עוף','🐟 דגים','🍚 אורז ופסטה','🫒 שמן, קמח וסוכר','☕ קפה ותה','🫘 קטניות וחומוס','🥫 שימורים','🥣 רטבים ותבלינים','🍿 חטיפים מלוחים','🍫 ממתקים ושוקולד','🍦 גלידה','🥤 שתייה קלה','🧃 מיצים','💧 מים','🍷 יין ובירה','🧊 קפואים','🧹 ניקיון הבית','🧴 טואלטיקה וטיפוח','👶 תינוקות','🐱 בעלי חיים','📦 אחר'];
+// v13 - קטגוריות מאוחדות: בשר+עוף+נקניקים, חלב מאוחד, פירות+ירקות
+const CAT_ORDER=['הכל','🥛🧀 מוצרי חלב','🍞 לחם','🥐 מאפים ועוגות','🥣 דגני בוקר','🍎🥕 פירות וירקות','🥗 סלטים','🥩 בשר, עוף ונקניקים','🐟 דגים','🍚 אורז ופסטה','🫒 שמן, קמח וסוכר','☕ קפה ותה','🫘 קטניות וחומוס','🥫 שימורים','🥣 רטבים ותבלינים','🍿 חטיפים מלוחים','🍫 ממתקים ושוקולד','🍦 גלידה','🥤 שתייה קלה','🧃 מיצים','💧 מים','🍷 יין ובירה','🧊 קפואים','🧹 ניקיון הבית','🧴 טואלטיקה וטיפוח','👶 תינוקות','🐱 בעלי חיים','🥚 ביצים','📦 אחר'];
 const CHAIN_COLORS={'שופרסל':'#1a4fa0','רמי לוי':'#0a7a42','ויקטורי':'#d32f2f','יוחננוף':'#7b1fa2','אושר עד':'#ff6f00','חצי חינם':'#00838f','טיב טעם':'#5d4037','AM:PM':'#e91e63','קינג סטור':'#f57c00','מחסני השוק':'#2e7d32','ברקת':'#1565c0','פרש מרקט':'#6a1b9a','קרפור':'#0047bb','קשת טעמים':'#c62828','ח. כהן':'#00695c','סטופ מרקט':'#ef6c00','סאלח דבאח':'#558b2f','סופר יודה':'#283593','מעיין 2000':'#00838f','שפע ברכת השם':'#6a1b9a','שוק העיר':'#ad1457','סופר ספיר':'#0277bd','זול ובגדול':'#f9a825','סיטי מרקט':'#37474f','משנת יוסף':'#4e342e','פוליצר':'#0097a7','אחר':'#666666'};
 const CHAIN_COLOR_CACHE={};
 function cleanChainName(c){let s=String(c||'').trim();if(!s||s==='null'||s==='undefined')return 'אחר';return s;}
@@ -155,10 +156,12 @@ function isFreshProduce(n, list){
  for(let w of words){ if(!ALLOWED_AFTER.includes(w)) return false; }
  return true;
 }
-// === v12.2 - חוקים גלובליים לכל הסופרים, ללא if לפי רשת ===
 function scoreCatByList(n){
  let S={};
  function add(c,p){ S[c]=(S[c]||0)+p; }
+ const DAIRY='🥛🧀 מוצרי חלב';
+ const MEAT='🥩 בשר, עוף ונקניקים';
+ const FRUITVEG='🍎🥕 פירות וירקות';
  let isFlavor=hasSub(n,['בטעם','בטעמי','סעם בקר','סעם בשר']);
  let isSoup=hasSub(n,['אבקת מרק','נמס בכוס','שקדי מרק'])||n.startsWith('מרק ')||n.includes(' מרק ');
  let isCoating=hasSub(n,['פירורי','ציפוי','בציפוי']);
@@ -168,32 +171,30 @@ function scoreCatByList(n){
  let isPlant=hasSub(n,['צמחי','טבעוני','סויה','תחליף','מן הצומח']);
  let isBabyBrand=hasSub(n,['מטרנה','סימילאק','נוטרילון','גרבר','האגיס','פמפרס']);
  let isMilkFromAnimal=hasSub(n,['מחלב בקר','מחלב כבש','מחלב כבשים','מחלב עיזים','מחלב צאן','חלב בקר','חלב כבשים','חלב עיזים','חלומי בקר','חלומי כבשים']);
- let isDairy=hasCheese(n)||hasSub(n,['חלב','רוויון','אשל','שמנת','יוגורט','מוצרלה','לאבנה','בולגרית','פרמזן','פטה'])||hasWord(n,'גיל');
+ let isDairy=hasCheese(n)||hasSub(n,['חלב','רוויון','אשל','שמנת','יוגורט','מוצרלה','לאבנה','בולגרית','פרמזן','פטה','קוטג','יוגורט','דנונה','מעדן','חמאה'])||hasWord(n,'גיל');
  let isMeatFlavor=hasSub(n,['בטעם בשר','בטעם בקר','סעם בקר','סעם בשר','תבלין בשר','מרק בשר','רוטב בשר','חטיף בשר']);
+ // בשר מאוחד - בשר + עוף + נקניקים + מעובד - הכל באותה קטגוריה
  let isProcessed=hasSub(n,['פסטרמה','פסטמה','נקניק','נקניקיות','נקניקיה','סלמי','סלאמי','קבנוס','קבאנוס','מרגז','בשר מעושן','נקניקיות קוקטייל','חזה בקר מעושן','מעושן','קבב','בורגר','המבורגר']);
- let isReadyBurger=n.includes('המבורגר')||n.includes('בורגר')||n.includes('קבב');
+ let isMeatOrChicken=hasSub(n,['פרגית','שווארמה','חזה עוף','שניצל','כרעיים','שוק עוף','כנפיים','עוף','הודו','בשר בקר','בשר כבש','סטייק','אנטריקוט','סינטה','גולש','אוסובוקו','אונטריב','צלעות','אסאדו','שפונדרה','כתף בקר','צוואר בקר','בשר טחון','בשר לחמין','בשר'])||hasWord(n,'בקר');
  let isBacardi=n.includes('בקרדי');
  let isSteakChips=n.includes('סטייק צ') || (n.includes('סטייק') && n.includes("צ'יפס"));
- // בעלי חיים - גלובלי, כל המותגים, כל הסופרים
  let isPetFood=hasSub(n,['מזון לכלב','מזון לכלבים','מזון לחתול','מזון לחתולים','אוכל לכלבים','אוכל לחתולים','דוגלי','פורינה','פייכל','בונזו','לה קט','פריסקיז','מזון כלב','מזון חתול','לכלב','לכלבים','לחתול','לחתולים']);
  let isNoodle=hasSub(n,['מנה חמה','נודלס','אטריות','ראמן']);
  let isTunaSteak=hasSub(n,['סטייק טונה','סטייק סלמון','סטייק דג']);
- let isPargitSteak=hasSub(n,['סטייק פרגית','סטייק פרגיות','פרגית']);
  let isPortobello=hasSub(n,['פורטבלה','פורטובלו']);
  let isKube=hasSub(n,['קובה','קובה חמוסטה','קובה בורגול']);
  let isSigarim=hasSub(n,['סיגרים','סיגר בשר']);
  let isSaltMeat=hasWord(n,'מלח') && (hasWord(n,'בשר')||n.includes('להמלחה'));
  let isBroth=hasSub(n,['ציר בקר','ציר עוף','קונו ציר','ציר']);
  let isChickenGround=n.includes('בשר עוף')||n.includes('עוף טחון')||n.includes('בשר הודו');
- if(isPetFood){ add('🐱 בעלי חיים',100); add('🥩 בשר',-100); add('🍗 עוף',-100); add('🐟 דגים',-100); }
- if(isTunaSteak){ add('🐟 דגים',100); add('🥩 בשר',-100); }
- if(isPargitSteak && !isProcessed){ add('🍗 עוף',100); add('🥩 בשר',-100); }
- if(isPortobello){ add('🥕 ירקות',100); add('🥩 בשר',-100); }
- if(isKube || isSigarim){ add('🧊 קפואים',90); add('🥩 בשר',-100); }
- if(isChickenGround){ add('🍗 עוף',100); add('🥩 בשר',-100); }
- if(isNoodle && (isFlavor || isMeatFlavor || n.includes('בקר') || n.includes('בשר'))){ add('🍚 אורז ופסטה',90); add('🥩 בשר',-100); }
- if(isSaltMeat){ add('🫒 שמן, קמח וסוכר',90); add('🥩 בשר',-100); }
- if(isBroth){ add('🥣 רטבים ותבלינים',95); add('🥩 בשר',-100); }
+ // מקרים מיוחדים - לפני בשר מאוחד
+ if(isPetFood){ add('🐱 בעלי חיים',100); add(MEAT,-100); add('🐟 דגים',-100); }
+ if(isTunaSteak){ add('🐟 דגים',100); add(MEAT,-100); }
+ if(isPortobello){ add(FRUITVEG,100); add(MEAT,-100); }
+ if(isKube || isSigarim){ add('🧊 קפואים',90); add(MEAT,-100); }
+ if(isNoodle && (isFlavor || isMeatFlavor || n.includes('בקר') || n.includes('בשר'))){ add('🍚 אורז ופסטה',90); add(MEAT,-100); }
+ if(isSaltMeat){ add('🫒 שמן, קמח וסוכר',90); add(MEAT,-100); }
+ if(isBroth){ add('🥣 רטבים ותבלינים',95); add(MEAT,-100); }
  if(isBabyBrand) add('👶 תינוקות',100);
  if(hasSub(n,['חיתולים','חיתול','בקבוק תינוק','מוצץ','דייסה','מחית תינוק','פורמולה','תחליף חלב אם','חלב אם','שלב 1','שלב 2','שלב 3'])) add('👶 תינוקות',95);
  if(hasSub(n,['מזון כלבים','מזון חתולים','חטיף כלבים','חטיף חתולים'])) add('🐱 בעלי חיים',95);
@@ -202,50 +203,36 @@ function scoreCatByList(n){
  if(hasSub(n,['מים מינרליים','מים מינרלים','מי עדן','נביעות','עין גדי','סאן בנדטו','סן בנדטו','סן פלגרינו','פרייר'])) add('💧 מים',95);
  if(n.startsWith('מים ')) add('💧 מים',75);
  if(has(n,['יין','בירה','וודקה','וויסקי','ערק'])){ add('🍷 יין ובירה',85); if(n.includes('חומץ')) add('🍷 יין ובירה',-80); }
- if(isBacardi){ add('🍷 יין ובירה',100); add('🥩 בשר',-100); }
+ if(isBacardi){ add('🍷 יין ובירה',100); add(MEAT,-100); }
  if(has(n,['קולה','סודה','מוגז','ספרייט','פאנטה','לימונדה'])) add('🥤 שתייה קלה',85);
  if(hasWord(n,'מיץ')) add('🧃 מיצים',85);
  if(hasSub(n,['פריגת','ספרינג','תפוזינה'])) add('🧃 מיצים',75);
  if(hasWord(n,'סלט')||hasSub(n,['חומוס אחלה','חומוס צבר','חומוסייה','חומוסיה'])) add('🥗 סלטים',100);
  if(n.startsWith('חומוס ')&&!n.includes('גרגרים')) add('🥗 סלטים',85);
- if(has(n,['חלב','שוקו','קפיר','אקטימל','אשל','רוויון'])||hasWord(n,'גיל')){
-   if(isBabyBrand||n.includes('חלב אם')) add('🥛 חלב',-100);
+ // מוצרי חלב מאוחד - חלב + גבינות + יוגורטים + חמאה - הכל באותה קטגוריה
+ if(isDairy || isMilkFromAnimal){
+   if(isBabyBrand||n.includes('חלב אם')) add(DAIRY,-100);
    else if(isPlant) add('🥤 שתייה קלה',60);
-   else { add('🥛 חלב',85); if(n.startsWith('חלב')||n.startsWith('שוקו')||n.startsWith('רוויון')||hasWord(n,'גיל')||n.startsWith('אשל')) add('🥛 חלב',20); }
+   else add(DAIRY,95);
  }
- if(hasCheese(n)) add('🧀 גבינות',95);
- if(isMilkFromAnimal) add('🧀 גבינות',90);
- if(has(n,['יוגורט','דנונה','מעדן'])) add('🍦 יוגורטים ומעדנים',75);
- if(has(n,['חמאה','שמנת'])) add('🧈 חמאה ושמנת',75);
  if(has(n,['ביצים','ביצה'])){ add('🥚 ביצים',85); if(hasSub(n,['שוקולד','הפתעה'])) add('🥚 ביצים',-90); }
- if(isProcessed || isReadyBurger){
-   add('🥓 נקניקים ופסטרמות',100);
-   add('🥩 בשר',-100);
-   add('🍗 עוף',-100);
+ // בשר מאוחד - בשר + עוף + נקניקים + קבב + בורגר - הכל באותה קטגוריה, בכל הסופרים
+ if(isProcessed || isMeatOrChicken || isChickenGround){
+   if(isDairy) add(MEAT,-100);
+   else if(isPetFood) add(MEAT,-100);
+   else if(isNoodle) add(MEAT,-100);
+   else if(isKube||isSigarim) add(MEAT,-100);
+   else if(isTunaSteak||isPortobello) add(MEAT,-100);
+   else if(hasWord(n,'מלח')) add(MEAT,-100);
+   else if(isBroth) add(MEAT,-100);
+   else if(isMilkFromAnimal) add(MEAT,-100);
+   else if(isMeatFlavor||isFlavor) add(MEAT,-100);
+   else if(isSoup||isPlant) add(MEAT,-100);
+   else if(hasSub(n,['תבלין','רוטב','מרק','אבקת','חטיף','נמס','ציר'])) add(MEAT,-100);
+   else add(MEAT,90);
  }
- if(has(n,['פרגית','שווארמה','חזה עוף','שניצל','כרעיים','שוק עוף','כנפיים','עוף','הודו'])){
-   add('🍗 עוף',75);
-   if(isFlavor||isSoup||isDairy||isProcessed||isPetFood||isChickenGround) add('🍗 עוף',-100);
-   if(hasSub(n,['רוטב','תבלין','אבקת','מרק'])) add('🍗 עוף',-90);
- }
- if(isChickenGround) add('🍗 עוף',100);
- if(isSteakChips){ add('🧊 קפואים',100); add('🥩 בשר',-100); }
- if(isMilkFromAnimal){ add('🥩 בשר',-100); }
- if(has(n,['בשר בקר','בשר כבש','סטייק','אנטריקוט','סינטה','גולש','אוסובוקו','אונטריב','צלעות','אסאדו','שפונדרה','כתף בקר','צוואר בקר','בשר טחון','בשר לחמין','בשר']) || (hasWord(n,'בקר') && !isMilkFromAnimal && !isBacardi && !isPetFood && !isTunaSteak && !isPargitSteak && !isPortobello && !isChickenGround)){
-   if(isDairy) add('🥩 בשר',-100);
-   if(isProcessed) add('🥩 בשר',-100);
-   if(isPetFood) add('🥩 בשר',-100);
-   if(isNoodle) add('🥩 בשר',-100);
-   if(isKube||isSigarim) add('🥩 בשר',-100);
-   if(isTunaSteak||isPargitSteak||isPortobello||isChickenGround) add('🥩 בשר',-100);
-   if(hasWord(n,'מלח')) add('🥩 בשר',-100);
-   if(isBroth) add('🥩 בשר',-100);
-   if(isMilkFromAnimal) add('🥩 בשר',-100);
-   if(isMeatFlavor||isFlavor) add('🥩 בשר',-100);
-   if(isSoup||isPlant) add('🥩 בשר',-100);
-   if(hasSub(n,['תבלין','רוטב','מרק','אבקת','חטיף','נמס','ציר'])) add('🥩 בשר',-100);
-   if(!isDairy && !isProcessed && !isPetFood && !isNoodle && !isKube && !isSigarim && !isTunaSteak && !isPargitSteak && !isPortobello && !isChickenGround && !hasWord(n,'מלח') && !isBroth && !isMilkFromAnimal && !isMeatFlavor && !isFlavor && !isSoup && !isPlant) add('🥩 בשר',80);
- }
+ if(isSteakChips){ add('🧊 קפואים',100); add(MEAT,-100); }
+ if(isMilkFromAnimal){ add(MEAT,-100); }
  if(has(n,['סלמון','טונה','דניס','לברק','מושט','סרדין','מקרל','בקלה','פורל','קרפיון','דג'])){
    add('🐟 דגים',75);
    if(isFlavor||isSoup||isDairy||isPetFood) add('🐟 דגים',-100);
@@ -273,9 +260,9 @@ function scoreCatByList(n){
  if(has(n,['קפה','תה','חליטת','נסקפה','קפסולות'])) add('☕ קפה ותה',80);
  if(has(n,['עדשים','שעועית','קינואה','טחינה','זיתים'])) add('🫘 קטניות וחומוס',75);
  if(n.includes('חומוס')&&n.includes('גרגרים')) add('🫘 קטניות וחומוס',85);
- if(hasSub(n,['פורטבלה'])) add('🥕 ירקות',100);
- if(isFreshProduce(n,FRESH_VEG)) add('🥕 ירקות',95);
- if(isFreshProduce(n,FRESH_FRUIT)) add('🍎 פירות',95);
+ if(hasSub(n,['פורטבלה'])) add(FRUITVEG,100);
+ if(isFreshProduce(n,FRESH_VEG)) add(FRUITVEG,95);
+ if(isFreshProduce(n,FRESH_FRUIT)) add(FRUITVEG,95);
  let best='📦 אחר',bestScore=0;
  for(let c in S){ if(S[c]>bestScore){bestScore=S[c];best=c;} }
  if(bestScore<30) return '📦 אחר';
@@ -295,7 +282,6 @@ if(unit==='מ"ל')return '<div class="unit" style="background:'+c+'14;border:1.5
 if(unit==='ליטר')return '<div class="unit" style="background:'+c+'14;border:1.5px solid '+c+'33">⚖️ '+val+' ליטר | <b>₪'+fmt(price/val)+' לליטר</b></div>';
 return '<div class="unit" style="background:'+c+'14;border:1.5px solid '+c+'33">⚖️ '+val+' יחידות | <b>₪'+fmt(price/val)+' ליחידה</b></div>';
 }
-// v12.2 FAST: בונים HTML רק ל-75 המוצגים, לא ל-220K
 function buildCard(p){
   let c=chainColor(p.chain),bg=c+'1A',price=Number(p.price);let badge=p._cat,badgeStyle='background:'+bg+';color:'+c+';border:1.5px solid '+c;
   if(p._weighted){badge='⚖️ במשקל - מחיר לק"ג';badgeStyle='background:#1565c0;color:#fff;border:1.5px solid #1565c0';}
@@ -430,7 +416,6 @@ for(let [bc,m] of byBarcode){
   canonical.set(bc,best);
 }
 document.getElementById('stats').textContent='טוען... 60% - בונה רשימה';
-// v12.2 FAST: שומרים רק הכי זול לכל ברקוד+רשת, לא כל חנות
 let bestByKey=new Map();
 let popTemp=new Map();
 await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+30000,allRaw.length);for(;i<end;i++){let p=allRaw[i];let bc=String(p.barcode||'').trim();let clean=canonical.get(bc)||decodePoet(p.name);let price=Number(p.price);if(isJunk(clean,price))continue;let key=bc+'|'+p.chain;let cur=bestByKey.get(key);if(!cur||price<Number(cur.price)){let np={barcode:bc,barcodeStr:bc,name:clean,_clean:clean,_cleanLower:clean.toLowerCase(),price:price,chain:p.chain,store_id:p.store_id,updated:p.updated};bestByKey.set(key,np);}let pk=bc+'|'+clean;let d=popTemp.get(pk);if(!d){d={chains:new Set(),stores:new Set()};popTemp.set(pk,d);}d.chains.add(p.chain);d.stores.add(String(p.store_id));}if(i<allRaw.length){document.getElementById('stats').textContent='טוען... '+Math.round(60+i/allRaw.length*20)+'% - בונה רשימה';setTimeout(chunk,0);}else res();}chunk();});
