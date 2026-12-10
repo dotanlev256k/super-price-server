@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PriceCheck">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-512.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:#111;padding:12px 16px;line-height:1.45}
@@ -77,7 +77,7 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>מתעדכן כל בוקר • מנוע v13 - קטגוריות מאוחדות</p>
+<p>מתעדכן כל בוקר • מנוע v13 - קטגוריות מאוחדות + אפליקציה</p>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="🔍 חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
 <div class="filters">
@@ -465,7 +465,6 @@ for(let p of ALL){if(!nameSeen.has(p._clean)){nameSeen.add(p._clean);NAME_INDEX.
 document.getElementById('stats').textContent='טוען... 100%';renderChains();renderCats();applyFilter();
 }
 loadAllFiles();
-// PWA - רישום Service Worker אם קיים
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(()=>{});
