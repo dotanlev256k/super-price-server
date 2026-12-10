@@ -20,6 +20,14 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 .header p{color:#666;font-size:11px;margin-top:2px}
 .live-badge{background:#e8f5e9;color:#2e7d32;font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;white-space:nowrap}
 .header-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+/* v15 - כפתור הורדת אפליקציה */
+.install-bar{display:none;background:#111;color:#fff;border-radius:12px;padding:10px 12px;margin-top:10px;align-items:center;justify-content:space-between;gap:8px}
+.install-bar.show{display:flex}
+.install-bar b{font-size:13px}
+.install-bar small{display:block;font-size:11px;color:#ccc;font-weight:400}
+.install-btn{background:#0a7a42;color:#fff;border:0;padding:10px 14px;border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.install-btn:active{transform:scale(.96)}
+.install-close{background:transparent;color:#aaa;border:0;font-size:16px;cursor:pointer;padding:4px 6px}
 .search-wrap{position:relative;margin-top:8px}
 .search-box{display:flex;gap:8px}
 .search-box input{flex:1;padding:12px 13px;border:2px solid #ddd;border-radius:12px;font-size:15px;background:#fbfbfb;min-width:0}
@@ -30,7 +38,6 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 .suggest-item:hover{background:#f0f2f5}
 .suggest-item small{color:#888;white-space:nowrap;font-size:11px}
 .suggest-head{padding:9px 11px;font-size:12px;background:#fafafa;border-bottom:1px solid #eee;font-weight:700;position:sticky;top:0;z-index:1}
-/* v14 - שורת סופרים בגלילה אופקית - לא תופסת את כל המסך */
 .chains{display:flex;flex-wrap:nowrap;gap:6px;margin-top:10px;overflow-x:auto;overflow-y:hidden;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .chains::-webkit-scrollbar{display:none}
 .chain-btn{padding:7px 13px;border:2px solid #ddd;background:#fff;color:#111;border-radius:999px;cursor:pointer;font-size:12.5px;font-weight:700;white-space:nowrap;transition:all .12s;flex-shrink:0}
@@ -79,7 +86,8 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>מתעדכן כל בוקר • v14 - מותאם לפלאפון</p>
+<p>מתעדכן כל בוקר • v15 - עם הורדת אפליקציה</p>
+<div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="🔍 חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
 <div class="filters">
@@ -92,12 +100,25 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v14 MOBILE + PWA | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v15 + הורדת אפליקציה | מתעדכן כל בוקר</div>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=false,currentPage=1;
 const PAGE_SIZE=75;
 let NAME_INDEX=[],POP_MAP=new Map(),CHAIN_COUNTS={},CAT_COUNTS={},DEALS_COUNT=0;
 let FILTER_CACHE=new Map(),isFiltering=false;
+// v15 - התקנת PWA
+let deferredPrompt=null;
+function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
+function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;}
+function dismissInstall(){document.getElementById('installBar').classList.remove('show');localStorage.setItem('pc_dismiss_install','1');}
+async function doInstall(){
+  if(deferredPrompt){deferredPrompt.prompt();let r=await deferredPrompt.userChoice;if(r.outcome==='accepted'){document.getElementById('installBar').classList.remove('show');}deferredPrompt=null;return;}
+  if(isIOS()){alert('באייפון:\n1. לחץ על כפתור השיתוף למטה (חץ למעלה)\n2. גלול למטה ולחץ "הוסף למסך הבית"\n3. לחץ "הוסף"\n\nיופיע לך אייקון PriceCheck על מסך הבית!');return;}
+  alert('בפלאפון:\nלחץ על 3 נקודות ⋮ למעלה בדפדפן\nולחץ "הוסף למסך הבית" / "Install app"');
+}
+window.addEventListener('beforeinstallprompt', (e)=>{e.preventDefault();deferredPrompt=e;if(!isStandalone() && localStorage.getItem('pc_dismiss_install')!=='1'){document.getElementById('installBar').classList.add('show');}});
+window.addEventListener('appinstalled', ()=>{document.getElementById('installBar').classList.remove('show');deferredPrompt=null;});
+setTimeout(()=>{if(!isStandalone() && !deferredPrompt && localStorage.getItem('pc_dismiss_install')!=='1'){document.getElementById('installBar').classList.add('show');}},3000);
 const CAT_ORDER=['הכל','🥛🧀 מוצרי חלב','🍞 לחם','🥐 מאפים ועוגות','🥣 דגני בוקר','🍎🥕 פירות וירקות','🥗 סלטים','🥩 בשר, עוף ונקניקים','🐟 דגים','🍚 אורז ופסטה','🫒 שמן, קמח וסוכר','☕ קפה ותה','🫘 קטניות וחומוס','🥫 שימורים','🥣 רטבים ותבלינים','🍿 חטיפים מלוחים','🍫 ממתקים ושוקולד','🍦 גלידה','🥤 שתייה קלה','🧃 מיצים','💧 מים','🍷 יין ובירה','🧊 קפואים','🧹 ניקיון הבית','🧴 טואלטיקה וטיפוח','👶 תינוקות','🐱 בעלי חיים','🥚 ביצים','📦 אחר'];
 const CHAIN_COLORS={'שופרסל':'#1a4fa0','רמי לוי':'#0a7a42','ויקטורי':'#d32f2f','יוחננוף':'#7b1fa2','אושר עד':'#ff6f00','חצי חינם':'#00838f','טיב טעם':'#5d4037','AM:PM':'#e91e63','קינג סטור':'#f57c00','מחסני השוק':'#2e7d32','ברקת':'#1565c0','פרש מרקט':'#6a1b9a','קרפור':'#0047bb','קשת טעמים':'#c62828','ח. כהן':'#00695c','סטופ מרקט':'#ef6c00','סאלח דבאח':'#558b2f','סופר יודה':'#283593','מעיין 2000':'#00838f','שפע ברכת השם':'#6a1b9a','שוק העיר':'#ad1457','סופר ספיר':'#0277bd','זול ובגדול':'#f9a825','סיטי מרקט':'#37474f','משנת יוסף':'#4e342e','פוליצר':'#0097a7','אחר':'#666666'};
 const CHAIN_COLOR_CACHE={};
