@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#7c3aed">
 <title>PriceCheck - השוואת מחירים</title>
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,80 +13,80 @@
 <link rel="apple-touch-icon" href="icon-512.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:#111;padding:10px;line-height:1.45}
-.header{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-bottom:8px;border-top:5px solid #111;position:sticky;top:0;z-index:100}
-.header h1{font-size:24px}
-.header h1 span{color:#0a7a42}
-.header p{color:#666;font-size:11px;margin-top:2px}
-.live-badge{background:#e8f5e9;color:#2e7d32;font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;white-space:nowrap}
+body{font-family:"Segoe UI",system-ui,Arial,sans-serif;color:#111;padding:10px;line-height:1.45;
+background:linear-gradient(135deg,#fef3c7 0%,#dbeafe 25%,#dcfce7 50%,#fce7f3 75%,#ede9fe 100%);
+background-attachment:fixed;min-height:100vh}
+.header{background:linear-gradient(135deg,#ffffff 0%,#fef9c3 100%);border-radius:20px;padding:14px;box-shadow:0 8px 25px rgba(124,58,237,.18);margin-bottom:10px;border:3px solid #7c3aed;position:sticky;top:0;z-index:100}
+.header h1{font-size:26px;background:linear-gradient(90deg,#ea580c,#db2777,#7c3aed,#059669);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header p{color:#6b21a8;font-size:12px;margin-top:2px;font-weight:700}
+.live-badge{background:linear-gradient(90deg,#059669,#10b981);color:#fff;font-size:11px;font-weight:900;padding:5px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 8px rgba(5,150,105,.4)}
 .header-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-/* v15 - כפתור הורדת אפליקציה */
-.install-bar{display:none;background:#111;color:#fff;border-radius:12px;padding:10px 12px;margin-top:10px;align-items:center;justify-content:space-between;gap:8px}
+.install-bar{display:none;background:linear-gradient(90deg,#111827,#7c3aed);color:#fff;border-radius:14px;padding:11px 12px;margin-top:10px;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 4px 15px rgba(124,58,237,.35)}
 .install-bar.show{display:flex}
-.install-bar b{font-size:13px}
-.install-bar small{display:block;font-size:11px;color:#ccc;font-weight:400}
-.install-btn{background:#0a7a42;color:#fff;border:0;padding:10px 14px;border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.install-bar b{font-size:14px}
+.install-bar small{display:block;font-size:11px;color:#ddd;font-weight:400}
+.install-btn{background:linear-gradient(90deg,#22c55e,#16a34a);color:#fff;border:0;padding:11px 16px;border-radius:999px;font-size:14px;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(34,197,94,.5)}
 .install-btn:active{transform:scale(.96)}
-.install-close{background:transparent;color:#aaa;border:0;font-size:16px;cursor:pointer;padding:4px 6px}
-.search-wrap{position:relative;margin-top:8px}
+.install-close{background:transparent;color:#ddd;border:0;font-size:16px;cursor:pointer;padding:4px 6px}
+.search-wrap{position:relative;margin-top:10px}
 .search-box{display:flex;gap:8px}
-.search-box input{flex:1;padding:12px 13px;border:2px solid #ddd;border-radius:12px;font-size:15px;background:#fbfbfb;min-width:0}
-.search-box input:focus{border-color:#111;outline:none;background:#fff}
-.search-box button{padding:0 16px;border:0;background:#111;color:#fff;border-radius:12px;font-size:14px;cursor:pointer;font-weight:800;min-width:64px}
-.suggest{position:absolute;top:100%;right:0;left:0;background:#fff;border:1px solid #ddd;border-top:0;border-radius:0 0 14px 14px;box-shadow:0 12px 28px rgba(0,0,0,.15);z-index:200;max-height:55vh;overflow-y:auto;display:none}
+.search-box input{flex:1;padding:13px;border:3px solid #7c3aed;border-radius:14px;font-size:15px;background:#fff;min-width:0;box-shadow:0 2px 10px rgba(124,58,237,.15)}
+.search-box input:focus{border-color:#db2777;outline:none}
+.search-box button{padding:0 18px;border:0;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border-radius:14px;font-size:15px;cursor:pointer;font-weight:900;min-width:70px;box-shadow:0 3px 10px rgba(219,39,119,.4)}
+.suggest{position:absolute;top:100%;right:0;left:0;background:#fff;border:2px solid #7c3aed;border-top:0;border-radius:0 0 14px 14px;box-shadow:0 12px 28px rgba(0,0,0,.2);z-index:200;max-height:55vh;overflow-y:auto;display:none}
 .suggest-item{padding:11px;cursor:pointer;font-size:14px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;gap:10px;align-items:center}
-.suggest-item:hover{background:#f0f2f5}
+.suggest-item:hover{background:#fdf4ff}
 .suggest-item small{color:#888;white-space:nowrap;font-size:11px}
-.suggest-head{padding:9px 11px;font-size:12px;background:#fafafa;border-bottom:1px solid #eee;font-weight:700;position:sticky;top:0;z-index:1}
-.chains{display:flex;flex-wrap:nowrap;gap:6px;margin-top:10px;overflow-x:auto;overflow-y:hidden;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.suggest-head{padding:9px 11px;font-size:12px;background:#fdf4ff;border-bottom:1px solid #eee;font-weight:800;position:sticky;top:0;z-index:1;color:#7c3aed}
+.chains{display:flex;flex-wrap:nowrap;gap:7px;margin-top:12px;overflow-x:auto;overflow-y:hidden;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .chains::-webkit-scrollbar{display:none}
-.chain-btn{padding:7px 13px;border:2px solid #ddd;background:#fff;color:#111;border-radius:999px;cursor:pointer;font-size:12.5px;font-weight:700;white-space:nowrap;transition:all .12s;flex-shrink:0}
-.chain-btn:active{transform:scale(.96)}
-.chain-btn.active{color:#fff!important}
+.chain-btn{padding:8px 14px;border:2.5px solid #ddd;background:#fff;color:#111;border-radius:999px;cursor:pointer;font-size:13px;font-weight:800;white-space:nowrap;transition:all .12s;flex-shrink:0;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.chain-btn:active{transform:scale(.95)}
+.chain-btn.active{color:#fff!important;box-shadow:0 4px 12px rgba(0,0,0,.25);transform:scale(1.05)}
 .chain-btn.loading{opacity:.6;pointer-events:none}
-.filters{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:flex-end}
+.filters{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end}
 .filter-box{flex:1;min-width:200px}
-.filter-box label{font-size:12px;font-weight:800;color:#555;display:block;margin-bottom:4px}
-.filter-box select{width:100%;padding:11px 12px;border:2px solid #ddd;border-radius:12px;font-size:14px;font-weight:700;background:#fff;color:#111;cursor:pointer}
-.filter-box select:focus{border-color:#0a7a42;outline:none}
+.filter-box label{font-size:12px;font-weight:900;color:#7c3aed;display:block;margin-bottom:4px}
+.filter-box select{width:100%;padding:12px;border:3px solid #f59e0b;border-radius:14px;font-size:14px;font-weight:800;background:#fffbeb;color:#111;cursor:pointer}
+.filter-box select:focus{border-color:#ea580c;outline:none}
 .filter-box select:disabled{opacity:.6}
-.deals-btn{padding:11px 14px;border:2px solid #ff9800;background:#fff3e0;color:#e65100;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;transition:all .12s}
+.deals-btn{padding:12px 15px;border:3px solid #f97316;background:linear-gradient(135deg,#fff7ed,#ffedd5);color:#c2410c;border-radius:14px;font-size:14px;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(249,115,22,.3)}
 .deals-btn:active{transform:scale(.96)}
-.deals-btn.active{background:#ff9800;color:#fff}
+.deals-btn.active{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff}
 .deals-btn.loading{opacity:.6;pointer-events:none}
-.stats{margin-top:6px;font-size:12px;color:#555;font-weight:600;min-height:18px}
+.stats{margin-top:8px;font-size:12px;color:#6b21a8;font-weight:800;min-height:18px;background:#fff;padding:6px 10px;border-radius:999px;display:inline-block;box-shadow:0 2px 8px rgba(0,0,0,.07)}
 .stats.loading{color:#0a7a42}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-top:9px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:10px}
 .grid.loading{opacity:.45;pointer-events:none}
 @media(max-width:1400px){.grid{grid-template-columns:repeat(5,1fr)}}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:800px){.grid{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:600px){.grid{grid-template-columns:repeat(2,1fr)}body{padding:8px}.header{padding:10px 12px}.header h1{font-size:20px}.filters{flex-direction:column}.filter-box{min-width:100%}}
-@media(max-width:420px){.grid{grid-template-columns:repeat(2,1fr);gap:7px}body{padding:6px}}
-.card{background:#fff;border-radius:12px;padding:9px;box-shadow:0 1px 6px rgba(0,0,0,.06);border-top:4px solid #ddd;overflow:hidden}
-.card h3{font-size:13px;font-weight:700;margin:6px 0 3px;line-height:1.35;min-height:36px}
-.card .cat{font-size:10.5px;color:#777}
-.card .price{font-size:18px;font-weight:900;margin-top:6px}
-.card .meta{font-size:11px;margin-top:6px;font-weight:700;display:flex;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:8px}
-.card .unit{font-size:11px;padding:6px 8px;border-radius:7px;margin-top:6px;font-weight:600}
-.card .unit b{font-weight:800}
-.card .unit-weighted{background:#e3f2fd!important;border:1.5px solid #90caf9!important;color:#0d47a1!important}
-.card .badge{font-size:10px;padding:3px 8px;border-radius:999px;display:inline-block;font-weight:700}
-.card .save-line{font-size:10.5px;color:#2e7d32;font-weight:700;margin-top:5px;background:#e8f5e9;padding:4px 6px;border-radius:6px;display:inline-block}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,1fr)}body{padding:8px}.header{padding:11px}.header h1{font-size:22px}.filters{flex-direction:column}.filter-box{min-width:100%}}
+@media(max-width:420px){.grid{grid-template-columns:repeat(2,1fr);gap:8px}body{padding:6px}}
+.card{background:#fff;border-radius:16px;padding:10px;box-shadow:0 4px 14px rgba(0,0,0,.09);border:2px solid #e9d5ff;border-top:5px solid #7c3aed;overflow:hidden}
+.card h3{font-size:13.5px;font-weight:800;margin:6px 0 3px;line-height:1.35;min-height:36px}
+.card .cat{font-size:11px;color:#7c3aed;font-weight:700}
+.card .price{font-size:21px;font-weight:900;margin-top:6px}
+.card .meta{font-size:11px;margin-top:7px;font-weight:800;display:flex;justify-content:space-between;gap:6px;padding:7px 8px;border-radius:10px}
+.card .unit{font-size:11px;padding:7px 8px;border-radius:8px;margin-top:6px;font-weight:700;background:#fef9c3!important;border:2px solid #facc15!important;color:#713f12!important}
+.card .unit b{font-weight:900}
+.card .unit-weighted{background:#dbeafe!important;border:2px solid #3b82f6!important;color:#1e40af!important}
+.card .badge{font-size:10.5px;padding:4px 9px;border-radius:999px;display:inline-block;font-weight:800}
+.card .save-line{font-size:11px;color:#fff;font-weight:800;margin-top:5px;background:linear-gradient(90deg,#059669,#10b981);padding:5px 7px;border-radius:8px;display:inline-block}
 .pages{display:flex;gap:8px;justify-content:center;align-items:center;margin:16px 0;flex-wrap:wrap}
-.pages button{padding:10px 15px;border:1px solid #ddd;background:#fff;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700;min-height:40px}
-.pages button.active{background:#111;color:#fff;border-color:#111}
+.pages button{padding:11px 16px;border:2px solid #7c3aed;background:#fff;border-radius:999px;cursor:pointer;font-size:13px;font-weight:800;min-height:42px;color:#7c3aed}
+.pages button.active{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border-color:transparent}
 .pages button:disabled{opacity:.4}
-.pages span{font-size:12px;color:#555}
-.empty{background:#fff;padding:18px;border-radius:12px;text-align:center;color:#666;margin-top:10px}
-.footer{margin-top:10px;text-align:center;color:#888;font-size:11px}
-.popular-note{background:#fff3e0;border:1.5px solid #ffcc80;border-radius:10px;padding:7px 11px;margin-top:9px;font-size:12px;color:#5d4037;font-weight:600}
+.pages span{font-size:12px;color:#6b21a8;font-weight:700}
+.empty{background:#fff;padding:18px;border-radius:14px;text-align:center;color:#666;margin-top:10px;border:2px solid #e9d5ff}
+.footer{margin-top:10px;text-align:center;color:#6b21a8;font-size:12px;font-weight:700}
+.popular-note{background:linear-gradient(90deg,#fff7ed,#fef3c7);border:2px solid #f59e0b;border-radius:12px;padding:8px 11px;margin-top:10px;font-size:12px;color:#92400e;font-weight:800}
 </style>
 </head>
 <body>
 <div class="header">
-<div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>מתעדכן כל בוקר • v15 - עם הורדת אפליקציה</p>
+<div class="header-top"><h1>🛒 PriceCheck</h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
+<p>✨ השוואת מחירים צבעונית • v16</p>
 <div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="🔍 חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
@@ -100,13 +100,12 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef1f5;color:
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v15 + הורדת אפליקציה | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v16 🎨 צבעוני ובולט | מתעדכן כל בוקר</div>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=false,currentPage=1;
 const PAGE_SIZE=75;
 let NAME_INDEX=[],POP_MAP=new Map(),CHAIN_COUNTS={},CAT_COUNTS={},DEALS_COUNT=0;
 let FILTER_CACHE=new Map(),isFiltering=false;
-// v15 - התקנת PWA
 let deferredPrompt=null;
 function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
 function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;}
@@ -298,31 +297,31 @@ const JUNK=['מכולת','קופון','סיבוס','שובר','זיכוי','מש
 function isJunk(clean,price){if(!clean||clean.length<=2)return true;if(price<0.5||price>5000)return true;let nl=clean.toLowerCase();for(let j of JUNK){if(nl.includes(j))return true;}if(/^[\d\s\-\_\.\*]+$/.test(clean))return true;if(!/[א-ת]/.test(clean))return true;return false;}
 function parseUnitToHtml(name,price,c,weighted){
 if(weighted)return '<div class="unit unit-weighted">⚖️ במשקל | <b>₪'+fmt(price)+' לק"ג</b></div>';
-let n=name.toLowerCase();let m=n.match(/(\d+(?:[.,]\d+)?)\s*(ק"ג|גרם|מ"ל|ליטר|יחידות|יח')/);if(!m)return '<div class="unit" style="background:'+c+'14;border:1.5px solid '+c+'33">⚖️ מחיר ליחידה | ₪'+fmt(price)+'</div>';
+let n=name.toLowerCase();let m=n.match(/(\d+(?:[.,]\d+)?)\s*(ק"ג|גרם|מ"ל|ליטר|יחידות|יח')/);if(!m)return '<div class="unit" style="background:#fef9c3;border:2px solid #facc15;color:#713f12">⚖️ מחיר ליחידה | ₪'+fmt(price)+'</div>';
 let val=parseFloat(m[1].replace(',','.'));let unit=m[2];if(!val)return '<div class="unit">⚖️ ₪'+fmt(price)+'</div>';
-if(unit==='ק"ג')return '<div class="unit" style="background:'+c+'14;border:1.5px solid '+c+'33">⚖️ '+val+' ק"ג | <b>₪'+fmt(price/val/10)+' ל-100 גרם</b></div>';
-if(unit==='גרם')return '<div class="unit" style="background:'+c+'14;border:1.5px solid '+c+'33">⚖️ '+val+' גרם | <b>₪'+fmt(price/val*100)+' ל-100 גרם</b></div>';
-if(unit==='מ"ל')return '<div class="unit" style="background:'+c+'14;border:1.5px solid '+c+'33">⚖️ '+val+' מ"ל | <b>₪'+fmt(price/val*1000)+' לליטר</b></div>';
-if(unit==='ליטר')return '<div class="unit" style="background:'+c+'14;border:1.5px solid '+c+'33">⚖️ '+val+' ליטר | <b>₪'+fmt(price/val)+' לליטר</b></div>';
-return '<div class="unit" style="background:'+c+'14;border:1.5px solid '+c+'33">⚖️ '+val+' יחידות | <b>₪'+fmt(price/val)+' ליחידה</b></div>';
+if(unit==='ק"ג')return '<div class="unit">⚖️ '+val+' ק"ג | <b>₪'+fmt(price/val/10)+' ל-100 גרם</b></div>';
+if(unit==='גרם')return '<div class="unit">⚖️ '+val+' גרם | <b>₪'+fmt(price/val*100)+' ל-100 גרם</b></div>';
+if(unit==='מ"ל')return '<div class="unit">⚖️ '+val+' מ"ל | <b>₪'+fmt(price/val*1000)+' לליטר</b></div>';
+if(unit==='ליטר')return '<div class="unit">⚖️ '+val+' ליטר | <b>₪'+fmt(price/val)+' לליטר</b></div>';
+return '<div class="unit">⚖️ '+val+' יחידות | <b>₪'+fmt(price/val)+' ליחידה</b></div>';
 }
 function buildCard(p){
-  let c=chainColor(p.chain),bg=c+'1A',price=Number(p.price);let badge=p._cat,badgeStyle='background:'+bg+';color:'+c+';border:1.5px solid '+c;
-  if(p._weighted){badge='⚖️ במשקל - מחיר לק"ג';badgeStyle='background:#1565c0;color:#fff;border:1.5px solid #1565c0';}
-  else if(p._hot){badge='🔥 הכי נצרך • '+p._cat;badgeStyle='background:#ff5722;color:#fff;border:1.5px solid #ff5722';}
+  let c=chainColor(p.chain),bg=c+'1A',price=Number(p.price);let badge=p._cat,badgeStyle='background:'+bg+';color:'+c+';border:2px solid '+c;
+  if(p._weighted){badge='⚖️ במשקל - מחיר לק"ג';badgeStyle='background:#2563eb;color:#fff;border:2px solid #2563eb';}
+  else if(p._hot){badge='🔥 הכי נצרך • '+p._cat;badgeStyle='background:linear-gradient(90deg,#f97316,#ef4444);color:#fff;border:2px solid transparent';}
   let saveLine=p._deal?'<div class="save-line">💰 חוסך ₪'+fmt(p._deal.max-price)+' ('+p._dealPct.toFixed(0)+'%) מול הכי יקר</div>':'';
   let unitHtml=parseUnitToHtml(p._clean,price,c,p._weighted);let barcodeLabel=p._authentic?'ברקוד: '+p.barcodeStr:'ברקוד פנימי - במשקל';let cleanEsc=escapeHtml(p._clean);
   return '<div class="card" style="border-top-color:'+c+'"><span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price" style="color:'+c+'">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+saveLine+unitHtml+'<div class="meta" style="background:'+bg+';border:1px solid '+c+'33"><span style="color:'+c+'">📍 '+p.chain+'</span><span style="color:#888;font-weight:400">עודכן: '+(p.updated||'')+'</span></div></div>';
 }
 function renderChains(){
-let html='<button class="chain-btn '+(activeChain==='הכל'?'active':'')+'" data-chain="הכל" onclick="setChain(\'הכל\')" style="'+(activeChain==='הכל'?'background:#111;border-color:#111;color:#fff':'')+'">הכל</button>';
-for(let ch of Object.keys(CHAIN_COUNTS).sort()){let c=chainColor(ch);let a=activeChain===ch;html+='<button class="chain-btn '+(a?'active':'')+'" data-chain="'+ch+'" onclick="setChain(\''+ch+'\')" style="'+(a?'background:'+c+';border-color:'+c+';color:#fff':'border-color:'+c+';color:'+c+';background:'+c+'0D')+'">'+ch+'</button>';}
+let html='<button class="chain-btn '+(activeChain==='הכל'?'active':'')+'" data-chain="הכל" onclick="setChain(\'הכל\')" style="'+(activeChain==='הכל'?'background:linear-gradient(135deg,#7c3aed,#db2777);border-color:transparent;color:#fff':'')+'">הכל</button>';
+for(let ch of Object.keys(CHAIN_COUNTS).sort()){let c=chainColor(ch);let a=activeChain===ch;html+='<button class="chain-btn '+(a?'active':'')+'" data-chain="'+ch+'" onclick="setChain(\''+ch+'\')" style="'+(a?'background:'+c+';border-color:'+c+';color:#fff':'border-color:'+c+';color:'+c+';background:#fff')+'">'+ch+'</button>';}
 document.getElementById('chains').innerHTML=html;
 }
 function updateChainActiveOnly(){
 document.querySelectorAll('.chain-btn').forEach(b=>{
-let ch=b.getAttribute('data-chain');let a=ch===activeChain;let c=ch==='הכל'?'#111':chainColor(ch);
-b.className='chain-btn'+(a?' active':'');b.style.cssText=a?('background:'+c+';border-color:'+c+';color:#fff'):('border-color:'+c+';color:'+c+';background:'+c+'0D');
+let ch=b.getAttribute('data-chain');let a=ch===activeChain;let c=ch==='הכל'?'#7c3aed':chainColor(ch);
+b.className='chain-btn'+(a?' active':'');b.style.cssText=a?('background:'+c+';border-color:'+c+';color:#fff'):('border-color:'+c+';color:'+c+';background:#fff');
 });
 }
 function renderCats(){
