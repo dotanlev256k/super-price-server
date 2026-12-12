@@ -57,8 +57,8 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 .deals-btn.active{background:#f59e0b;color:#fff;border-color:#f59e0b}
 .deals-btn.inactive{background:#fffbeb;color:#92400e;border-color:#f59e0b}
 .deals-btn.loading{opacity:.6;pointer-events:none}
-.all-btn{padding:12px 15px;border:2px solid #d1d5db;background:#fff;color:#374151;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
-.all-btn.active{background:#111827;color:#fff;border-color:#111827}
+.all-btn-small{margin-top:6px;padding:7px 12px;border:1.5px solid #d1d5db;background:#fff;color:#374151;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+.all-btn-small.active{background:#111827;color:#fff;border-color:#111827}
 .fav-btn{padding:12px 15px;border:2px solid #fbbf24;background:#fffbeb;color:#92400e;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
 .fav-btn:active{transform:scale(.96)}
 .fav-btn.active{background:#f59e0b;color:#fff;border-color:#f59e0b}
@@ -119,13 +119,13 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>השוואת מחירים • v27 - נפתח על מבצעים + מהיר</p>
+<p>השוואת מחירים • v28 - משמאל רק מבצעים ושמורים</p>
 <div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
 <div class="filters">
-<div class="filter-box"><label>קטגוריית מוצרים - בחר מהחלון</label><select id="catSelect" onchange="onCatSelect(this.value)"><option value="הכל">הכל - כל המוצרים</option></select></div>
-<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><button class="deals-btn active" id="dealsBtn" onclick="toggleDeals()">🔥 מבצעים</button><button class="all-btn" id="allBtn" onclick="showAllProducts()">🛒 כל המוצרים</button><button class="fav-btn" id="favBtn" onclick="toggleFavs()">⭐ השמורים שלי (0)</button></div>
+<div class="filter-box"><label>קטגוריית מוצרים - בחר מהחלון</label><select id="catSelect" onchange="onCatSelect(this.value)"><option value="הכל">הכל - כל המוצרים</option></select><button class="all-btn-small" id="allBtn" onclick="showAllProducts()">🛒 כל המוצרים</button></div>
+<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><button class="deals-btn active" id="dealsBtn" onclick="toggleDeals()">🔥 מבצעים</button><button class="fav-btn" id="favBtn" onclick="toggleFavs()">⭐ השמורים שלי (0)</button></div>
 </div>
 <div class="stats" id="stats">טוען מבצעים... 0%</div>
 </div>
@@ -135,7 +135,7 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v27 | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v28 | מתעדכן כל בוקר</div>
 <button class="top-btn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=true,showFavsOnly=false,currentPage=1;
@@ -168,10 +168,9 @@ function toggleFavs(){
 }
 function syncButtons(){
   let b=document.getElementById('dealsBtn'); if(b){ b.className='deals-btn'+(showDealsOnly?' active':' inactive'); b.textContent='🔥 מבצעים'; }
-  let ab=document.getElementById('allBtn'); if(ab){ ab.className='all-btn'+(!showDealsOnly&&!showFavsOnly?' active':''); }
+  let ab=document.getElementById('allBtn'); if(ab){ ab.className='all-btn-small'+(!showDealsOnly&&!showFavsOnly?' active':''); ab.textContent='🛒 כל המוצרים'; }
 }
 function toggleDeals(){
-  // כפתור מאוחד - מבצעים
   showDealsOnly=true; showFavsOnly=false; updateFavBtn(); syncButtons(); currentPage=1;
   setLoadingState('🔥 טוען מבצעים מכל הסופרים...');
   requestAnimationFrame(()=>{setTimeout(()=>{applyFilter();},10);});
