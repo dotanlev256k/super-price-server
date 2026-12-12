@@ -1,4 +1,4 @@
-const CACHE = 'pricecheck-v26';
+const CACHE = 'pricecheck-v27';
 const CORE = ['./', './index.html', './manifest.json', './products1.json', './products2.json', './products3.json', './products4.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(()=>{})));
@@ -17,15 +17,19 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
     return;
   }
-  // קבצי מוצרים - קודם מהזיכרון (מהיר), ברקע מעדכן
   if (e.request.url.includes('products') && e.request.url.includes('.json')) {
     e.respondWith(
       caches.match(e.request).then(cached => {
-        let fetchP = fetch(e.request).then(res => {
+        if (cached) {
+          fetch(e.request).then(res => {
+            if (res.ok) { let clone = res.clone(); caches.open(CACHE).then(c => c.put(e.request, clone)); }
+          }).catch(()=>{});
+          return cached;
+        }
+        return fetch(e.request).then(res => {
           if (res.ok) { let clone = res.clone(); caches.open(CACHE).then(c => c.put(e.request, clone)); }
           return res;
-        }).catch(()=>cached);
-        return cached || fetchP;
+        });
       })
     );
     return;
