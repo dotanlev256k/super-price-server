@@ -1,4 +1,4 @@
-const CACHE = 'pricecheck-v19';
+const CACHE = 'pricecheck-v22';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.json'])));
   self.skipWaiting();
