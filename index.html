@@ -15,7 +15,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#f2f4f7;color:#111827;padding:10px;line-height:1.5;-webkit-font-smoothing:antialiased}
-.header{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:10px;border:1px solid #e5e7eb;position:sticky;top:0;z-index:100}
+.header{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:10px;border:1px solid #e5e7eb}
 .header h1{font-size:26px;font-weight:900;color:#111827;letter-spacing:-.5px}
 .header h1 span{color:#0a7a42}
 .header p{color:#6b7280;font-size:12px;margin-top:2px;font-weight:500}
@@ -79,10 +79,11 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#f2f4f7;color:#1
 .card .unit-weighted{background:#eff6ff!important;border:1px solid #bfdbfe!important;color:#1e40af!important}
 .card .badge{font-size:11px;padding:4px 9px;border-radius:999px;display:inline-block;font-weight:700;background:#f3f4f6;color:#374151;border:1px solid #e5e7eb}
 .card .save-line{font-size:12px;color:#065f46;font-weight:700;margin-top:6px;background:#ecfdf5;padding:5px 7px;border-radius:7px;display:inline-block;border:1px solid #a7f3d0}
-/* כוכבית - פינה שמאלית עליונה */
 .star-btn{position:absolute;top:8px;left:8px;width:38px;height:38px;border-radius:50%;border:2px solid #e5e7eb;background:#fff;font-size:21px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;z-index:10;box-shadow:0 2px 6px rgba(0,0,0,.12);color:#9ca3af}
 .star-btn.active{background:#f59e0b;border-color:#f59e0b;color:#fff;box-shadow:0 2px 8px rgba(245,158,11,.45)}
 .star-btn:active{transform:scale(.9)}
+.chain-tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;color:#fff;margin-top:7px}
+.chain-dot{width:8px;height:8px;border-radius:50%;background:#fff;display:inline-block}
 .pages{display:flex;gap:8px;justify-content:center;align-items:center;margin:16px 0;flex-wrap:wrap}
 .pages button{padding:11px 16px;border:1.5px solid #d1d5db;background:#fff;border-radius:999px;cursor:pointer;font-size:14px;font-weight:700;min-height:42px;color:#374151}
 .pages button.active{background:#111827;color:#fff;border-color:#111827}
@@ -93,12 +94,14 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#f2f4f7;color:#1
 .footer{margin-top:10px;text-align:center;color:#9ca3af;font-size:12px}
 .popular-note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 11px;margin-top:10px;font-size:13px;color:#92400e;font-weight:600}
 .fav-note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 11px;margin-top:10px;font-size:13px;color:#92400e;font-weight:700}
+.top-btn{position:fixed;bottom:18px;left:18px;width:48px;height:48px;border-radius:50%;background:#111827;color:#fff;border:0;font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:300;display:none;align-items:center;justify-content:center}
+.top-btn.show{display:flex}
 </style>
 </head>
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>השוואת מחירים • v22 - כוכבית בפינה שמאלית עליונה</p>
+<p>השוואת מחירים • v23 - גלילה חופשית + 80 לדף + צבע סופר + חיפוש 70</p>
 <div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
@@ -113,10 +116,11 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#f2f4f7;color:#1
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v22 | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v23 | מתעדכן כל בוקר</div>
+<button class="top-btn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=false,showFavsOnly=false,currentPage=1;
-const PAGE_SIZE=75;
+const PAGE_SIZE=80;
 let NAME_INDEX=[],POP_MAP=new Map(),CHAIN_COUNTS={},CAT_COUNTS={},DEALS_COUNT=0;
 let FILTER_CACHE=new Map(),isFiltering=false;
 let deferredPrompt=null;
@@ -159,6 +163,7 @@ async function doInstall(){
 window.addEventListener('beforeinstallprompt', (e)=>{e.preventDefault();deferredPrompt=e;if(!isStandalone() && localStorage.getItem('pc_dismiss_install')!=='1'){document.getElementById('installBar').classList.add('show');}});
 window.addEventListener('appinstalled', ()=>{document.getElementById('installBar').classList.remove('show');deferredPrompt=null;});
 setTimeout(()=>{if(!isStandalone() && !deferredPrompt && localStorage.getItem('pc_dismiss_install')!=='1'){document.getElementById('installBar').classList.add('show');}},3000);
+window.addEventListener('scroll',()=>{let b=document.getElementById('topBtn');if(window.scrollY>600)b.classList.add('show');else b.classList.remove('show');},{passive:true});
 const CAT_ORDER=['הכל','🥛🧀 מוצרי חלב','🍞 לחם','🥐 מאפים ועוגות','🥣 דגני בוקר','🍎🥕 פירות וירקות','🥗 סלטים','🥩 בשר, עוף ונקניקים','🐟 דגים','🫘 קטניות','🫒 שמן, קמח וסוכר','☕ קפה ותה','🥫 שימורים','🥣 רטבים ותבלינים','🍫 ממתקים','🥤 שתייה קלה','🍷 יין ובירה','🧊 קפואים','🧹 ניקיון הבית','🧴 טואלטיקה וטיפוח','👶 תינוקות','🐱 בעלי חיים','🥚 ביצים','📦 אחר'];
 const CHAIN_COLORS={'שופרסל':'#1a4fa0','רמי לוי':'#0a7a42','ויקטורי':'#d32f2f','יוחננוף':'#7b1fa2','אושר עד':'#ff6f00','חצי חינם':'#00838f','טיב טעם':'#5d4037','AM:PM':'#e91e63','קינג סטור':'#f57c00','מחסני השוק':'#2e7d32','ברקת':'#1565c0','פרש מרקט':'#6a1b9a','קרפור':'#0047bb','קשת טעמים':'#c62828','ח. כהן':'#00695c','סטופ מרקט':'#ef6c00','סאלח דבאח':'#558b2f','סופר יודה':'#283593','מעיין 2000':'#00838f','שפע ברכת השם':'#6a1b9a','שוק העיר':'#ad1457','סופר ספיר':'#0277bd','זול ובגדול':'#f9a825','סיטי מרקט':'#37474f','משנת יוסף':'#4e342e','פוליצר':'#0097a7','אחר':'#666666'};
 const CHAIN_COLOR_CACHE={};
@@ -354,7 +359,9 @@ function buildCard(p){
   let unitHtml=parseUnitToHtml(p._clean,price,'#111827',p._weighted);let barcodeLabel=p._authentic?'ברקוד: '+p.barcodeStr:'ברקוד פנימי - במשקל';let cleanEsc=escapeHtml(p._clean);
   let key=favKey(p); let isFav=FAVS.has(key);
   let star='<button class="star-btn '+(isFav?'active':'')+'" onclick="event.stopPropagation();toggleFav(\''+key.replace(/'/g,"\\'")+'\', this)">'+(isFav?'★':'☆')+'</button>';
-  return '<div class="card '+(isFav?'fav':'')+'">'+star+'<span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+saveLine+unitHtml+'<div class="meta"><span>📍 '+p.chain+'</span><span style="color:#9ca3af;font-weight:400">עודכן: '+(p.updated||'')+'</span></div></div>';
+  let cColor=chainColor(p.chain);
+  let chainTag='<div class="chain-tag" style="background:'+cColor+'"><span class="chain-dot"></span>📍 '+escapeHtml(p.chain)+'</div>';
+  return '<div class="card '+(isFav?'fav':'')+'" style="border-top:4px solid '+cColor+'">'+star+'<span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+saveLine+unitHtml+chainTag+'<div class="meta"><span>📍 '+escapeHtml(p.chain)+'</span><span style="color:#9ca3af;font-weight:400">עודכן: '+(p.updated||'')+'</span></div></div>';
 }
 function renderChains(){
 let html='<button class="chain-btn '+(activeChain==='הכל'?'active':'')+'" data-chain="הכל" onclick="setChain(\'הכל\')" style="'+(activeChain==='הכל'?'background:#111827;border-color:#111827;color:#fff':'border-color:#111827;color:#111827;background:#fff')+'">הכל</button>';
@@ -470,10 +477,12 @@ pagesEl.innerHTML=totalPages>1?html:'';
 let suggestTimer=null,suggestList=[];
 function updateSuggest(){
 let box=document.getElementById('suggest'),q=document.getElementById('q').value.trim().toLowerCase();if(q.length<2){box.style.display='none';return;}
-let matched=[];for(let i=0;i<NAME_INDEX.length&&matched.length<75;i++){let p=NAME_INDEX[i];if(p._cleanLower.includes(q))matched.push(p);}
+let starts=[],contains=[];
+for(let i=0;i<NAME_INDEX.length;i++){let p=NAME_INDEX[i];if(!p._cleanLower.includes(q))continue;if(p._cleanLower.startsWith(q))starts.push(p);else contains.push(p);if(starts.length+contains.length>400)break;}
+let matched=starts.concat(contains).slice(0,70);
 suggestList=matched;if(!matched.length){box.style.display='none';return;}
-let html='<div class="suggest-head">75 הכי נצרכים קודם:</div>';
-for(let i=0;i<matched.length;i++){let p=matched[i];html+='<div class="suggest-item" onclick="pickSuggest('+i+')"><span>'+escapeHtml(matched[i]._clean)+'</span><small>'+matched[i]._cat+' • ₪'+fmt(matched[i].price)+'</small></div>';}
+let html='<div class="suggest-head">70 הכי קרובים מכל המוצרים:</div>';
+for(let i=0;i<matched.length;i++){let p=matched[i];let cc=chainColor(p.chain);html+='<div class="suggest-item" onclick="pickSuggest('+i+')"><span>'+escapeHtml(matched[i]._clean)+'</span><small style="display:flex;gap:6px;align-items:center"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+cc+'"></span>'+escapeHtml(matched[i].chain)+' • '+matched[i]._cat+' • ₪'+fmt(matched[i].price)+'</small></div>';}
 box.innerHTML=html;box.style.display='block';
 }
 function pickSuggest(i){let p=suggestList[i];if(!p)return;document.getElementById('q').value=p._clean;document.getElementById('suggest').style.display='none';activeCat='הכל';renderCats();applyFilter();}
