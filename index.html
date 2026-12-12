@@ -39,13 +39,11 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#f2f4f7;color:#1
 .suggest-item:hover{background:#f9fafb}
 .suggest-item small{color:#6b7280;white-space:nowrap;font-size:12px}
 .suggest-head{padding:9px 12px;font-size:12px;background:#f9fafb;border-bottom:1px solid #eee;font-weight:800;position:sticky;top:0;z-index:1;color:#111827}
-/* v18 - במחשב: כל הסופרים מוצגים ביחד, עטופים, כל אחד בצבע שלו */
 .chains{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-bottom:2px}
 .chain-btn{padding:8px 15px;border:2px solid #d1d5db;background:#fff;color:#374151;border-radius:999px;cursor:pointer;font-size:14px;font-weight:700;white-space:nowrap;flex-shrink:0;transition:all .12s}
 .chain-btn:active{transform:scale(.96)}
 .chain-btn.active{color:#fff!important;transform:scale(1.03);box-shadow:0 3px 10px rgba(0,0,0,.2)}
 .chain-btn.loading{opacity:.6;pointer-events:none}
-/* בפלאפון בלבד: חוזר לשורה אחת עם גלילה */
 @media(max-width:800px){.chains{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.chains::-webkit-scrollbar{display:none}}
 .filters{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end}
 .filter-box{flex:1;min-width:200px}
@@ -89,7 +87,7 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#f2f4f7;color:#1
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>השוואת מחירים • v18 - סופרים בצבעים במחשב</p>
+<p>השוואת מחירים • v19 - קטגוריות מאוחדות</p>
 <div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
@@ -103,7 +101,7 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#f2f4f7;color:#1
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v18 | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v19 | מתעדכן כל בוקר</div>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=false,currentPage=1;
 const PAGE_SIZE=75;
@@ -121,7 +119,7 @@ async function doInstall(){
 window.addEventListener('beforeinstallprompt', (e)=>{e.preventDefault();deferredPrompt=e;if(!isStandalone() && localStorage.getItem('pc_dismiss_install')!=='1'){document.getElementById('installBar').classList.add('show');}});
 window.addEventListener('appinstalled', ()=>{document.getElementById('installBar').classList.remove('show');deferredPrompt=null;});
 setTimeout(()=>{if(!isStandalone() && !deferredPrompt && localStorage.getItem('pc_dismiss_install')!=='1'){document.getElementById('installBar').classList.add('show');}},3000);
-const CAT_ORDER=['הכל','🥛🧀 מוצרי חלב','🍞 לחם','🥐 מאפים ועוגות','🥣 דגני בוקר','🍎🥕 פירות וירקות','🥗 סלטים','🥩 בשר, עוף ונקניקים','🐟 דגים','🍚 אורז ופסטה','🫒 שמן, קמח וסוכר','☕ קפה ותה','🫘 קטניות וחומוס','🥫 שימורים','🥣 רטבים ותבלינים','🍿 חטיפים מלוחים','🍫 ממתקים ושוקולד','🍦 גלידה','🥤 שתייה קלה','🧃 מיצים','💧 מים','🍷 יין ובירה','🧊 קפואים','🧹 ניקיון הבית','🧴 טואלטיקה וטיפוח','👶 תינוקות','🐱 בעלי חיים','🥚 ביצים','📦 אחר'];
+const CAT_ORDER=['הכל','🥛🧀 מוצרי חלב','🍞 לחם','🥐 מאפים ועוגות','🥣 דגני בוקר','🍎🥕 פירות וירקות','🥗 סלטים','🥩 בשר, עוף ונקניקים','🐟 דגים','🫘 קטניות','🫒 שמן, קמח וסוכר','☕ קפה ותה','🥫 שימורים','🥣 רטבים ותבלינים','🍫 ממתקים','🥤 שתייה קלה','🍷 יין ובירה','🧊 קפואים','🧹 ניקיון הבית','🧴 טואלטיקה וטיפוח','👶 תינוקות','🐱 בעלי חיים','🥚 ביצים','📦 אחר'];
 const CHAIN_COLORS={'שופרסל':'#1a4fa0','רמי לוי':'#0a7a42','ויקטורי':'#d32f2f','יוחננוף':'#7b1fa2','אושר עד':'#ff6f00','חצי חינם':'#00838f','טיב טעם':'#5d4037','AM:PM':'#e91e63','קינג סטור':'#f57c00','מחסני השוק':'#2e7d32','ברקת':'#1565c0','פרש מרקט':'#6a1b9a','קרפור':'#0047bb','קשת טעמים':'#c62828','ח. כהן':'#00695c','סטופ מרקט':'#ef6c00','סאלח דבאח':'#558b2f','סופר יודה':'#283593','מעיין 2000':'#00838f','שפע ברכת השם':'#6a1b9a','שוק העיר':'#ad1457','סופר ספיר':'#0277bd','זול ובגדול':'#f9a825','סיטי מרקט':'#37474f','משנת יוסף':'#4e342e','פוליצר':'#0097a7','אחר':'#666666'};
 const CHAIN_COLOR_CACHE={};
 function cleanChainName(c){let s=String(c||'').trim();if(!s||s==='null'||s==='undefined')return 'אחר';return s;}
@@ -220,7 +218,7 @@ function scoreCatByList(n){
  if(isTunaSteak){ add('🐟 דגים',100); add(MEAT,-100); }
  if(isPortobello){ add(FRUITVEG,100); add(MEAT,-100); }
  if(isKube || isSigarim){ add('🧊 קפואים',90); add(MEAT,-100); }
- if(isNoodle && (isFlavor || isMeatFlavor || n.includes('בקר') || n.includes('בשר'))){ add('🍚 אורז ופסטה',90); add(MEAT,-100); }
+ if(isNoodle && (isFlavor || isMeatFlavor || n.includes('בקר') || n.includes('בשר'))){ add('🫘 קטניות',90); add(MEAT,-100); }
  if(isSaltMeat){ add('🫒 שמן, קמח וסוכר',90); add(MEAT,-100); }
  if(isBroth){ add('🥣 רטבים ותבלינים',95); add(MEAT,-100); }
  if(isBabyBrand) add('👶 תינוקות',100);
@@ -228,13 +226,13 @@ function scoreCatByList(n){
  if(hasSub(n,['מזון כלבים','מזון חתולים','חטיף כלבים','חטיף חתולים'])) add('🐱 בעלי חיים',95);
  if(hasSub(n,['נייר טואלט','אבקת כביסה','נוזל כלים','אקונומיקה','נוזל רצפה','מרכך כביסה','מסיר כתמים','סבון כלים'])) add('🧹 ניקיון הבית',85);
  if(hasSub(n,['שמפו','מרכך שיער','סבון גוף','סבון','משחת שיניים','דאודורנט','מגבונים לחים','פלסטר','תחבושת','קרם','לק','איפור','מסכה לפנים','מברשת שיניים','צמר גפן'])) add('🧴 טואלטיקה וטיפוח',85);
- if(hasSub(n,['מים מינרליים','מים מינרלים','מי עדן','נביעות','עין גדי','סאן בנדטו','סן בנדטו','סן פלגרינו','פרייר'])) add('💧 מים',95);
- if(n.startsWith('מים ')) add('💧 מים',75);
+ if(hasSub(n,['מים מינרליים','מים מינרלים','מי עדן','נביעות','עין גדי','סאן בנדטו','סן בנדטו','סן פלגרינו','פרייר'])) add('🥤 שתייה קלה',95);
+ if(n.startsWith('מים ')) add('🥤 שתייה קלה',75);
  if(has(n,['יין','בירה','וודקה','וויסקי','ערק'])){ add('🍷 יין ובירה',85); if(n.includes('חומץ')) add('🍷 יין ובירה',-80); }
  if(isBacardi){ add('🍷 יין ובירה',100); add(MEAT,-100); }
  if(has(n,['קולה','סודה','מוגז','ספרייט','פאנטה','לימונדה'])) add('🥤 שתייה קלה',85);
- if(hasWord(n,'מיץ')) add('🧃 מיצים',85);
- if(hasSub(n,['פריגת','ספרינג','תפוזינה'])) add('🧃 מיצים',75);
+ if(hasWord(n,'מיץ')) add('🥤 שתייה קלה',85);
+ if(hasSub(n,['פריגת','ספרינג','תפוזינה'])) add('🥤 שתייה קלה',75);
  if(hasWord(n,'סלט')||hasSub(n,['חומוס אחלה','חומוס צבר','חומוסייה','חומוסיה'])) add('🥗 סלטים',100);
  if(n.startsWith('חומוס ')&&!n.includes('גרגרים')) add('🥗 סלטים',85);
  if(isDairy || isMilkFromAnimal){
@@ -276,16 +274,16 @@ function scoreCatByList(n){
  }
  if(has(n,['קרואסון','בורקס','מאפה','עוגה','עוגיות','רוגלך','דניש'])) add('🥐 מאפים ועוגות',75);
  if(has(n,['קורנפלקס','גרנולה','שיבולת','דגני בוקר'])) add('🥣 דגני בוקר',85);
- if(has(n,['גלידה','ארטיק','שלגון'])) add('🍦 גלידה',85);
- if(has(n,['שוקולד','ממתק','סוכריות','מסטיק','קינדר','וופל','טופי'])) add('🍫 ממתקים ושוקולד',75);
- if(isSnack) add('🍿 חטיפים מלוחים',90);
- if(hasSub(n,['פופקורן','פרינגלס','דוריטוס'])) add('🍿 חטיפים מלוחים',75);
- if(has(n,['אורז','פסטה','ספגטי','נודלס','אטריות','פתיתים','קוסקוס','בורגול'])) add('🍚 אורז ופסטה',75);
+ if(has(n,['גלידה','ארטיק','שלגון'])) add('🍫 ממתקים',85);
+ if(has(n,['שוקולד','ממתק','סוכריות','מסטיק','קינדר','וופל','טופי'])) add('🍫 ממתקים',75);
+ if(isSnack) add('🍫 ממתקים',90);
+ if(hasSub(n,['פופקורן','פרינגלס','דוריטוס'])) add('🍫 ממתקים',75);
+ if(has(n,['אורז','פסטה','ספגטי','נודלס','אטריות','פתיתים','קוסקוס','בורגול'])) add('🫘 קטניות',75);
  if(isCoating) add('🫒 שמן, קמח וסוכר',95);
  if(has(n,['אבקת אפיה','אבקת אפייה','סודה לשתיה','שמרים','אבקת סוכר','סוכר וניל','תמצית וניל','קקאו','קמח','סוכר','שמן','מלח'])) add('🫒 שמן, קמח וסוכר',75);
  if(has(n,['קפה','תה','חליטת','נסקפה','קפסולות'])) add('☕ קפה ותה',80);
- if(has(n,['עדשים','שעועית','קינואה','טחינה','זיתים'])) add('🫘 קטניות וחומוס',75);
- if(n.includes('חומוס')&&n.includes('גרגרים')) add('🫘 קטניות וחומוס',85);
+ if(has(n,['עדשים','שעועית','קינואה','טחינה','זיתים'])) add('🫘 קטניות',75);
+ if(n.includes('חומוס')&&n.includes('גרגרים')) add('🫘 קטניות',85);
  if(hasSub(n,['פורטבלה'])) add(FRUITVEG,100);
  if(isFreshProduce(n,FRESH_VEG)) add(FRUITVEG,95);
  if(isFreshProduce(n,FRESH_FRUIT)) add(FRUITVEG,95);
