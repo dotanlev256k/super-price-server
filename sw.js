@@ -1,4 +1,4 @@
-const CACHE = 'pricecheck-v27';
+const CACHE = 'pricecheck-v28';
 const CORE = ['./', './index.html', './manifest.json', './products1.json', './products2.json', './products3.json', './products4.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(()=>{})));
