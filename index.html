@@ -96,12 +96,24 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 .fav-note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 11px;margin-top:10px;font-size:13px;color:#92400e;font-weight:700}
 .top-btn{position:fixed;bottom:18px;left:18px;width:48px;height:48px;border-radius:50%;background:#111827;color:#fff;border:0;font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:300;display:none;align-items:center;justify-content:center}
 .top-btn.show{display:flex}
+/* --- פלאפון בלבד: כרטיס מינימלי - רק שם + קטגוריה + ברקוד + מחיר + השוואה + רשת --- */
+@media(max-width:600px){
+  .card{padding:11px}
+  .card h3{font-size:14px;min-height:38px;padding-left:40px}
+  .card .unit{display:none!important}
+  .card .meta .updated{display:none!important}
+  .card .meta{justify-content:flex-start}
+  .card .badge{font-size:10px;padding:3px 8px}
+  .card .price{font-size:20px}
+  .card .save-line{font-size:11px}
+  .chain-tag{font-size:11px}
+}
 </style>
 </head>
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>השוואת מחירים • v24 - רקע קרם + חיפוש משולב + תיקון טעמים</p>
+<p>השוואת מחירים • v25 - כרטיס מינימלי בפלאפון</p>
 <div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
@@ -116,7 +128,7 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v24 | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v25 | מתעדכן כל בוקר</div>
 <button class="top-btn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=false,showFavsOnly=false,currentPage=1;
@@ -238,26 +250,21 @@ function scoreCatByList(n){
  const SAUCE='🥣 רטבים ותבלינים';
  const BAKERY='🥐 מאפים ועוגות';
  const DRINK='🥤 שתייה קלה';
- // --- תיקון v24: בטעם לא קובע ---
  let isFlavor=hasSub(n,['בטעם','בטעמי','בטעם של']);
  let flavorPart='';
  if(isFlavor){ let idx=n.indexOf('בטעם'); flavorPart=n.slice(idx); }
- // אם זה בטעם - הטעם לא יקבע קטגוריה של פירות / חלב / בשר
  let isFlavorDrink = isFlavor && (n.startsWith('מים')||n.startsWith('משקה')||n.startsWith('מיץ')||hasWord(n,'סודה'));
  let isFlavorMilkChoc = isFlavor && hasSub(n,['חלב']) && (flavorPart.includes('שוקולד')||flavorPart.includes('קקאו')||flavorPart.includes('וניל')||flavorPart.includes('תות')||flavorPart.includes('בננה'));
  let isFlavorMeatSnack = isFlavor && hasSub(n,['חטיף','ביסלי','במבה','קרקר','בייגלה','פופקורן']) && (flavorPart.includes('בשר')||flavorPart.includes('בקר')||flavorPart.includes('עוף')||flavorPart.includes('גבינה')||flavorPart.includes('פיצה'));
  if(isFlavorDrink){ add(DRINK,100); return DRINK; }
  if(isFlavorMilkChoc){ add(SNACK,90); add(DAIRY,30); }
  if(isFlavorMeatSnack){ add(SNACK,100); add(MEAT,-100); }
- // --- תיקון v24: מוצר מעובד גובר על המילה שבתוכו ---
  let isProcessedName = hasSub(n,['מרק ','אבקת מרק','תבלין','רוטב','פירורי','ציפוי','בציפוי','עוגת','עוגה','בורקס','פיצה','חטיף','מרק עוף','מרק בשר','נמס בכוס']);
  if(isProcessedName){
    if(hasSub(n,['מרק','תבלין','רוטב','אבקת'])){ add(SAUCE,100); add(MEAT,-100); add(DAIRY,-100); add('🍞 לחם',-100); }
    if(hasSub(n,['פירורי','ציפוי'])){ add('🫒 שמן, קמח וסוכר',100); add('🍞 לחם',-100); }
    if(hasSub(n,['עוגת','עוגה','בורקס','פיצה'])){ add(BAKERY,100); add(DAIRY,-100); add(MEAT,-100); }
    if(hasSub(n,['חטיף'])){ add(SNACK,100); add(MEAT,-100); add(DAIRY,-100); }
-   // אם כבר זיהינו מעובד חזק - לא נמשיך לבלבל עם המילה הפנימית
-   // אבל נמשיך לאסוף ניקוד נמוך לשאר, והמעובד ינצח
  }
  let isSoup=hasSub(n,['אבקת מרק','נמס בכוס','שקדי מרק'])||n.startsWith('מרק ')||n.includes(' מרק ');
  let isCoating=hasSub(n,['פירורי','ציפוי','בציפוי']);
@@ -267,7 +274,6 @@ function scoreCatByList(n){
  let isPlant=hasSub(n,['צמחי','טבעוני','סויה','תחליף','מן הצומח']);
  let isBabyBrand=hasSub(n,['מטרנה','סימילאק','נוטרילון','גרבר','האגיס','פמפרס']);
  let isMilkFromAnimal=hasSub(n,['מחלב בקר','מחלב כבש','מחלב כבשים','מחלב עיזים','מחלב צאן','חלב בקר','חלב כבשים','חלב עיזים','חלומי בקר','חלומי כבשים']);
- // חלב אמיתי - רק אם לא בטעם שוקולד חזק ולא מעובד
  let isDairy=hasCheese(n)||hasSub(n,['חלב','רוויון','אשל','שמנת','יוגורט','מוצרלה','לאבנה','בולגרית','פרמזן','פטה','קוטג','דנונה','מעדן','חמאה'])||hasWord(n,'גיל');
  if(isFlavorMilkChoc) isDairy=false;
  let isMeatFlavor=hasSub(n,['בטעם בשר','בטעם בקר','סעם בקר','סעם בשר','תבלין בשר','מרק בשר','רוטב בשר','חטיף בשר']);
@@ -358,12 +364,10 @@ function scoreCatByList(n){
  if(has(n,['עדשים','שעועית','קינואה','טחינה','זיתים'])) add('🫘 קטניות',75);
  if(n.includes('חומוס')&&n.includes('גרגרים')) add('🫘 קטניות',85);
  if(hasSub(n,['פורטבלה'])) add(FRUITVEG,100);
- // פירות / ירקות - לא אם זה בטעם
  if(!isFlavor){
    if(isFreshProduce(n,FRESH_VEG)) add(FRUITVEG,95);
    if(isFreshProduce(n,FRESH_FRUIT)) add(FRUITVEG,95);
  } else {
-   // בטעם פרי - לא פרי אמיתי
    add(FRUITVEG,-100);
  }
  let best='📦 אחר',bestScore=0;
@@ -395,7 +399,7 @@ function buildCard(p){
   let star='<button class="star-btn '+(isFav?'active':'')+'" onclick="event.stopPropagation();toggleFav(\''+key.replace(/'/g,"\\'")+'\', this)">'+(isFav?'★':'☆')+'</button>';
   let cColor=chainColor(p.chain);
   let chainTag='<div class="chain-tag" style="background:'+cColor+'"><span class="chain-dot"></span>📍 '+escapeHtml(p.chain)+'</div>';
-  return '<div class="card '+(isFav?'fav':'')+'" style="border-top:4px solid '+cColor+'">'+star+'<span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+saveLine+unitHtml+chainTag+'<div class="meta"><span>📍 '+escapeHtml(p.chain)+'</span><span style="color:#9ca3af;font-weight:400">עודכן: '+(p.updated||'')+'</span></div></div>';
+  return '<div class="card '+(isFav?'fav':'')+'" style="border-top:4px solid '+cColor+'">'+star+'<span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+saveLine+unitHtml+chainTag+'<div class="meta"><span>📍 '+escapeHtml(p.chain)+'</span><span class="updated" style="color:#9ca3af;font-weight:400">עודכן: '+(p.updated||'')+'</span></div></div>';
 }
 function renderChains(){
 let html='<button class="chain-btn '+(activeChain==='הכל'?'active':'')+'" data-chain="הכל" onclick="setChain(\'הכל\')" style="'+(activeChain==='הכל'?'background:#111827;border-color:#111827;color:#fff':'border-color:#111827;color:#111827;background:#fff')+'">הכל</button>';
@@ -462,7 +466,6 @@ if(activeCat!=='הכל'&&p._cat!==activeCat)continue;
 if(showDealsOnly&&!p._deal)continue;
 if(searching){if(!p._cleanLower.includes(q)&&!p.barcodeStr.includes(q))continue;}
 filtered.push(p);}
-// כשלא מחפשים ובוחרים "הכל" - איחוד למוצר אחד הכי זול
 if(!searching&&activeChain==='הכל'&&!showFavsOnly){let byKey=new Map();for(let p of filtered){let key=p.barcodeStr+'|'+p._clean;let cur=byKey.get(key);if(!cur||Number(p.price)<Number(cur.price))byKey.set(key,p);}filtered=[...byKey.values()];filtered.sort((a,b)=>b._pop-a._pop||a._clean.localeCompare(b._clean,'he'));}
 if(showFavsOnly) filtered.sort((a,b)=> (b._deal?1:0)-(a._deal?1:0) || a._clean.localeCompare(b._clean,'he'));
 if(showDealsOnly&&!searching)filtered.sort((a,b)=>b._dealPct-a._dealPct);
