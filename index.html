@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="PriceCheck">
 <link rel="apple-touch-icon" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -51,13 +52,13 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 .filter-box select{width:100%;padding:12px;border:2px solid #d1d5db;border-radius:12px;font-size:15px;font-weight:600;background:#fff;color:#111827;cursor:pointer}
 .filter-box select:focus{border-color:#0a7a42;outline:none}
 .filter-box select:disabled{opacity:.6}
-.deals-btn{padding:12px 15px;border:2px solid #d1d5db;background:#fff;color:#374151;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
+.deals-btn{padding:12px 16px;border:2px solid #f59e0b;background:#f59e0b;color:#fff;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
 .deals-btn:active{transform:scale(.96)}
-.deals-btn.active{background:#111827;color:#fff;border-color:#111827}
+.deals-btn.active{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.deals-btn.inactive{background:#fffbeb;color:#92400e;border-color:#f59e0b}
 .deals-btn.loading{opacity:.6;pointer-events:none}
-.deals-page-btn{padding:12px 15px;border:2px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
-.deals-page-btn:active{transform:scale(.96)}
-.deals-page-btn.active{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.all-btn{padding:12px 15px;border:2px solid #d1d5db;background:#fff;color:#374151;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
+.all-btn.active{background:#111827;color:#fff;border-color:#111827}
 .fav-btn{padding:12px 15px;border:2px solid #fbbf24;background:#fffbeb;color:#92400e;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
 .fav-btn:active{transform:scale(.96)}
 .fav-btn.active{background:#f59e0b;color:#fff;border-color:#f59e0b}
@@ -118,15 +119,15 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>השוואת מחירים • v26 - מהיר + מבצעי היום</p>
+<p>השוואת מחירים • v27 - נפתח על מבצעים + מהיר</p>
 <div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
 <div class="filters">
 <div class="filter-box"><label>קטגוריית מוצרים - בחר מהחלון</label><select id="catSelect" onchange="onCatSelect(this.value)"><option value="הכל">הכל - כל המוצרים</option></select></div>
-<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><button class="deals-page-btn" id="dealsPageBtn" onclick="toggleDealsPage()">🔥 מבצעי היום</button><button class="deals-btn" id="dealsBtn" onclick="toggleDeals()">🔥 מבצעים בלבד</button><button class="fav-btn" id="favBtn" onclick="toggleFavs()">⭐ השמורים שלי (0)</button></div>
+<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><button class="deals-btn active" id="dealsBtn" onclick="toggleDeals()">🔥 מבצעים</button><button class="all-btn" id="allBtn" onclick="showAllProducts()">🛒 כל המוצרים</button><button class="fav-btn" id="favBtn" onclick="toggleFavs()">⭐ השמורים שלי (0)</button></div>
 </div>
-<div class="stats" id="stats">טוען... 0%</div>
+<div class="stats" id="stats">טוען מבצעים... 0%</div>
 </div>
 <div class="popular-note" id="popularNote" style="display:none"></div>
 <div class="fav-note" id="favNote" style="display:none"></div>
@@ -134,10 +135,10 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v26 | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v27 | מתעדכן כל בוקר</div>
 <button class="top-btn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
-let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=false,showFavsOnly=false,showDealsPage=false,currentPage=1;
+let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=true,showFavsOnly=false,currentPage=1;
 const PAGE_SIZE=80;
 let NAME_INDEX=[],POP_MAP=new Map(),CHAIN_COUNTS={},CAT_COUNTS={},DEALS_COUNT=0;
 let FILTER_CACHE=new Map(),isFiltering=false;
@@ -160,21 +161,25 @@ function toggleFav(key, el){
   if(showFavsOnly){ applyFilter(); }
 }
 function toggleFavs(){
-  showFavsOnly=!showFavsOnly; if(showFavsOnly){showDealsPage=false;showDealsOnly=false;syncDealsButtons();} currentPage=1;
+  showFavsOnly=!showFavsOnly; if(showFavsOnly){showDealsOnly=false;} syncButtons(); currentPage=1;
   updateFavBtn();
   setLoadingState(showFavsOnly?'⭐ טוען שמורים...':'⏳ טוען...');
   requestAnimationFrame(()=>{setTimeout(()=>{applyFilter();},10);});
 }
-function syncDealsButtons(){
-  let b=document.getElementById('dealsBtn'); if(b){ b.className='deals-btn'+(showDealsOnly?' active':''); b.textContent=showDealsOnly?'🔥 מבצעים בלבד ✓':'🔥 מבצעים בלבד'; }
-  let pb=document.getElementById('dealsPageBtn'); if(pb){ pb.className='deals-page-btn'+(showDealsPage?' active':''); }
+function syncButtons(){
+  let b=document.getElementById('dealsBtn'); if(b){ b.className='deals-btn'+(showDealsOnly?' active':' inactive'); b.textContent='🔥 מבצעים'; }
+  let ab=document.getElementById('allBtn'); if(ab){ ab.className='all-btn'+(!showDealsOnly&&!showFavsOnly?' active':''); }
 }
-function toggleDealsPage(){
-  showDealsPage=!showDealsPage;
-  if(showDealsPage){ showDealsOnly=true; showFavsOnly=false; updateFavBtn(); document.getElementById('q').value=''; }
-  else { showDealsOnly=false; }
-  syncDealsButtons(); currentPage=1;
-  setLoadingState(showDealsPage?'🔥 טוען מבצעי היום מכל הסופרים...':'⏳ טוען...');
+function toggleDeals(){
+  // כפתור מאוחד - מבצעים
+  showDealsOnly=true; showFavsOnly=false; updateFavBtn(); syncButtons(); currentPage=1;
+  setLoadingState('🔥 טוען מבצעים מכל הסופרים...');
+  requestAnimationFrame(()=>{setTimeout(()=>{applyFilter();},10);});
+}
+function showAllProducts(){
+  showDealsOnly=false; showFavsOnly=false; updateFavBtn(); syncButtons(); currentPage=1;
+  document.getElementById('q').value='';
+  setLoadingState('⏳ טוען כל המוצרים...');
   requestAnimationFrame(()=>{setTimeout(()=>{applyFilter();},10);});
 }
 function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
@@ -409,13 +414,13 @@ function buildCard(p){
   else if(p._hot){badge='🔥 הכי נצרך • '+p._cat;badgeStyle='background:#111827;color:#fff;border:1px solid #111827';}
   let saveLine=p._deal?'<div class="save-line">💰 חוסך ₪'+fmt(p._deal.max-price)+' ('+p._dealPct.toFixed(0)+'%) מול הכי יקר</div>':'';
   let dealBig='';
-  if(showDealsPage && p._deal){ dealBig='<div class="deal-big">🔥 מבצע היום! ₪'+fmt(price)+' במקום ₪'+fmt(p._deal.max)+' • חיסכון '+p._dealPct.toFixed(0)+'%</div>'; }
+  if(showDealsOnly && p._deal){ dealBig='<div class="deal-big">🔥 מבצע היום! ₪'+fmt(price)+' במקום ₪'+fmt(p._deal.max)+' • חיסכון '+p._dealPct.toFixed(0)+'%</div>'; }
   let unitHtml=parseUnitToHtml(p._clean,price,'#111827',p._weighted);let barcodeLabel=p._authentic?'ברקוד: '+p.barcodeStr:'ברקוד פנימי - במשקל';let cleanEsc=escapeHtml(p._clean);
   let key=favKey(p); let isFav=FAVS.has(key);
   let star='<button class="star-btn '+(isFav?'active':'')+'" onclick="event.stopPropagation();toggleFav(\''+key.replace(/'/g,"\\'")+'\', this)">'+(isFav?'★':'☆')+'</button>';
   let cColor=chainColor(p.chain);
   let chainTag='<div class="chain-tag" style="background:'+cColor+'"><span class="chain-dot"></span>📍 '+escapeHtml(p.chain)+'</div>';
-  return '<div class="card '+(isFav?'fav':'')+' '+(showDealsPage?'deal-card':'')+'" style="border-top:4px solid '+cColor+'">'+star+'<span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+dealBig+saveLine+unitHtml+chainTag+'<div class="meta"><span>📍 '+escapeHtml(p.chain)+'</span><span class="updated" style="color:#9ca3af;font-weight:400">עודכן: '+(p.updated||'')+'</span></div></div>';
+  return '<div class="card '+(isFav?'fav':'')+' '+(showDealsOnly?'deal-card':'')+'" style="border-top:4px solid '+cColor+'">'+star+'<span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+dealBig+saveLine+unitHtml+chainTag+'<div class="meta"><span>📍 '+escapeHtml(p.chain)+'</span><span class="updated" style="color:#9ca3af;font-weight:400">עודכן: '+(p.updated||'')+'</span></div></div>';
 }
 function renderChains(){
 let html='<button class="chain-btn '+(activeChain==='הכל'?'active':'')+'" data-chain="הכל" onclick="setChain(\'הכל\')" style="'+(activeChain==='הכל'?'background:#111827;border-color:#111827;color:#fff':'border-color:#111827;color:#111827;background:#fff')+'">הכל</button>';
@@ -432,7 +437,7 @@ function renderCats(){
 let s=document.getElementById('catSelect');let h='<option value="הכל">הכל - כל המוצרים</option>';
 for(let c of CAT_ORDER){if(c==='הכל')continue;let cnt=CAT_COUNTS[c]||0;if(!cnt)continue;h+='<option value="'+c+'" '+(activeCat===c?'selected':'')+'>'+c+'</option>';}
 s.innerHTML=h;
-syncDealsButtons();
+syncButtons();
 updateFavBtn();
 }
 function setLoadingState(msg){
@@ -460,17 +465,12 @@ activeChain=c;currentPage=1;updateChainActiveOnly();
 setLoadingState('⏳ טוען '+c+'...');
 requestAnimationFrame(()=>{setTimeout(()=>{applyFilter();},10);});
 }
-function toggleDeals(){
-showDealsOnly=!showDealsOnly; if(showDealsOnly) showDealsPage=false; syncDealsButtons(); currentPage=1;
-setLoadingState(showDealsOnly?'⏳ טוען מבצעים...':'⏳ טוען...');
-requestAnimationFrame(()=>{setTimeout(()=>{applyFilter();},10);});
-}
 function goPage(p){let t=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));currentPage=Math.min(Math.max(1,p),t);render();window.scrollTo({top:0,behavior:'smooth'});}
 function applyFilter(){
 if(isFiltering)return;isFiltering=true;
 let q=document.getElementById('q').value.trim().toLowerCase();let searching=q.length>0;
-let cacheKey=activeChain+'|'+activeCat+'|'+showDealsOnly+'|'+showDealsPage+'|'+showFavsOnly+'|'+q;
-if(FILTER_CACHE.has(cacheKey)&&!searching&&!showFavsOnly&&!showDealsPage){
+let cacheKey=activeChain+'|'+activeCat+'|'+showDealsOnly+'|'+showFavsOnly+'|'+q;
+if(FILTER_CACHE.has(cacheKey)&&!searching&&!showFavsOnly&&!showDealsOnly){
 filtered=FILTER_CACHE.get(cacheKey);currentPage=1;isFiltering=false;clearLoadingState();render();updateNote();return;
 }
 filtered=[];
@@ -481,42 +481,41 @@ if(activeCat!=='הכל'&&p._cat!==activeCat)continue;
 if(showDealsOnly&&!p._deal)continue;
 if(searching){if(!p._cleanLower.includes(q)&&!p.barcodeStr.includes(q))continue;}
 filtered.push(p);}
-if(!searching&&activeChain==='הכל'&&!showFavsOnly&&!showDealsPage){let byKey=new Map();for(let p of filtered){let key=p.barcodeStr+'|'+p._clean;let cur=byKey.get(key);if(!cur||Number(p.price)<Number(cur.price))byKey.set(key,p);}filtered=[...byKey.values()];filtered.sort((a,b)=>b._pop-a._pop||a._clean.localeCompare(b._clean,'he'));}
+if(!searching&&activeChain==='הכל'&&!showFavsOnly&&!showDealsOnly){let byKey=new Map();for(let p of filtered){let key=p.barcodeStr+'|'+p._clean;let cur=byKey.get(key);if(!cur||Number(p.price)<Number(cur.price))byKey.set(key,p);}filtered=[...byKey.values()];filtered.sort((a,b)=>b._pop-a._pop||a._clean.localeCompare(b._clean,'he'));}
 if(showFavsOnly) filtered.sort((a,b)=> (b._deal?1:0)-(a._deal?1:0) || a._clean.localeCompare(b._clean,'he'));
-if(showDealsPage||showDealsOnly) filtered.sort((a,b)=>b._dealPct-a._dealPct||b._pop-a._pop);
-if(!searching&&!showFavsOnly&&!showDealsPage){if(FILTER_CACHE.size>40)FILTER_CACHE.clear();FILTER_CACHE.set(cacheKey,filtered.slice());}
+if(showDealsOnly) filtered.sort((a,b)=>b._dealPct-a._dealPct||b._pop-a._pop);
+if(!searching&&!showFavsOnly&&!showDealsOnly){if(FILTER_CACHE.size>40)FILTER_CACHE.clear();FILTER_CACHE.set(cacheKey,filtered.slice());}
 currentPage=1;isFiltering=false;clearLoadingState();render();updateNote();
 }
 function updateNote(){
 let q=document.getElementById('q').value.trim();let note=document.getElementById('popularNote');let favNote=document.getElementById('favNote');let dealsNote=document.getElementById('dealsPageNote');
 favNote.style.display='none'; note.style.display='none'; dealsNote.style.display='none';
-if(showDealsPage){
+if(showDealsOnly){
   let totalSave=filtered.reduce((s,p)=>s+(p._deal?(p._deal.max-Number(p.price)):0),0);
-  dealsNote.style.display='block'; dealsNote.textContent='🔥 מבצעי היום - '+filtered.length+' מבצעים מכל הסופרים • ממוין מהחיסכון הגדול לקטן • סה"כ חיסכון פוטנציאלי ₪'+totalSave.toFixed(0)+' אם קונים אחד מכל מבצע';
+  dealsNote.style.display='block'; dealsNote.textContent='🔥 מבצעים - '+filtered.length+' מבצעים מכל הסופרים • ממוין מהחיסכון הגדול לקטן • סה"כ חיסכון פוטנציאלי ₪'+totalSave.toFixed(0);
   return;
 }
 if(showFavsOnly){
   if(FAVS.size===0){ favNote.style.display='block'; favNote.textContent='⭐ עוד לא שמרת מוצרים - לחץ על ☆ בפינה השמאלית העליונה של כל מוצר כדי לעקוב אחריו'; }
   else { favNote.style.display='block'; let dealsInFav=filtered.filter(p=>p._deal).length; favNote.textContent='⭐ יש לך '+FAVS.size+' מוצרים שמורים • '+dealsInFav+' מהם עכשיו במבצע!'; }
 } else {
-  if(!q&&!showDealsOnly){note.style.display='block';note.textContent=activeChain==='הכל'?'🔥 מוצג לפי פופולריות - מוצר פעם אחת, במחיר הכי זול':'🔥 מוצג לפי פופולריות ב-'+activeChain;}
+  if(!q){note.style.display='block';note.textContent=activeChain==='הכל'?'🔥 מוצג לפי פופולריות - מוצר פעם אחת, במחיר הכי זול':'🔥 מוצג לפי פופולריות ב-'+activeChain;}
 }
 }
 function render(){
 let grid=document.getElementById('grid'),stats=document.getElementById('stats'),pagesEl=document.getElementById('pages');
 let totalPages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));if(currentPage>totalPages)currentPage=totalPages;
 let start=(currentPage-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);let q=document.getElementById('q').value.trim();
-if(showDealsPage)stats.textContent='🔥 מבצעי היום - '+(start+1)+'-'+end+' מתוך '+filtered.length+' מבצעים מכל הסופרים | דף '+currentPage+'/'+totalPages+' | ממוין לפי חיסכון';
+if(showDealsOnly)stats.textContent='🔥 מבצעים - '+(start+1)+'-'+end+' מתוך '+filtered.length+' מבצעים מכל הסופרים | דף '+currentPage+'/'+totalPages+' | ממוין לפי חיסכון';
 else if(showFavsOnly)stats.textContent='⭐ השמורים שלי - '+(start+1)+'-'+end+' מתוך '+filtered.length+' מוצרים שמורים | דף '+currentPage+'/'+totalPages;
-else if(showDealsOnly&&!q)stats.textContent='🔥 מציג '+(start+1)+'-'+end+' מתוך '+filtered.length+' מבצעים | דף '+currentPage+'/'+totalPages;
 else if(q)stats.textContent='🔍 "'+q+'" - '+(start+1)+'-'+end+' מתוך '+filtered.length+' | דף '+currentPage+'/'+totalPages+' | '+activeChain+' | '+activeCat;
 else stats.textContent='מציג '+(filtered.length?start+1:0)+'-'+end+' מתוך '+filtered.length+' מוצרים שונים | דף '+currentPage+'/'+totalPages+' | '+activeChain+' | '+activeCat;
 if(!filtered.length){
   grid.innerHTML='';
   pagesEl.innerHTML='';
   let empty=document.getElementById('empty');
-  if(showDealsPage){
-    empty.innerHTML='אין מבצעים בסופר / קטגוריה הזו היום.<br><span style="font-size:13px">נסה לבחור "הכל" למעלה</span><br><button onclick="toggleDealsPage()">חזור לכל המוצרים</button>';
+  if(showDealsOnly){
+    empty.innerHTML='אין מבצעים בסופר / קטגוריה הזו היום.<br><span style="font-size:13px">נסה לבחור "הכל" למעלה</span><br><button onclick="showAllProducts()">כל המוצרים</button>';
   } else if(showFavsOnly && FAVS.size===0){
     empty.innerHTML='עוד לא שמרת מוצרים ⭐<br><span style="font-size:13px">לחץ על ☆ בפינה השמאלית העליונה של כל מוצר שאתה קונה קבוע, והוא יופיע כאן למעקב מחיר</span><br><button onclick="toggleFavs()">חזור לכל המוצרים</button>';
   } else if(showFavsOnly){
@@ -547,19 +546,19 @@ box.innerHTML=html;box.style.display='block';
 }
 function pickSuggest(i){let p=suggestList[i];if(!p)return;document.getElementById('q').value=p._clean;document.getElementById('suggest').style.display='none';applyFilter();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
-function doSearch(){document.getElementById('suggest').style.display='none';showFavsOnly=false;showDealsPage=false;syncDealsButtons();updateFavBtn();applyFilter();}
+function doSearch(){document.getElementById('suggest').style.display='none';showFavsOnly=false;updateFavBtn();syncButtons();applyFilter();}
 let qInput=document.getElementById('q');
 qInput.addEventListener('input',()=>{clearTimeout(suggestTimer);suggestTimer=setTimeout(()=>{updateSuggest();},200);});
 qInput.addEventListener('keydown',(e)=>{if(e.key==='Enter'){if(suggestList[0]&&document.getElementById('suggest').style.display==='block')pickSuggest(0);else doSearch();}else if(e.key==='Escape')document.getElementById('suggest').style.display='none';});
 document.addEventListener('click',(e)=>{if(!e.target.closest('.search-wrap'))document.getElementById('suggest').style.display='none';});
 async function loadAllFiles(){
-document.getElementById('stats').textContent='טוען... 10% - טעינה מהירה';
-let results=await Promise.all(['products1.json','products2.json','products3.json','products4.json'].map(async f=>{try{let r=await fetch(f);if(!r.ok)return[];let d=await r.json();return Array.isArray(d)?d:(d.products||[]);}catch(e){return[];}}));
+document.getElementById('stats').textContent='🔥 טוען מבצעים... 10%';
+let results=await Promise.all(['products1.json','products2.json','products3.json','products4.json'].map(async f=>{try{let r=await fetch(f,{cache:'force-cache'});if(!r.ok)return[];let d=await r.json();return Array.isArray(d)?d:(d.products||[]);}catch(e){return[];}}));
 let allRaw=[].concat(...results);
 if(!allRaw.length){document.getElementById('stats').textContent='שגיאה בטעינת products1-4.json';return;}
-document.getElementById('stats').textContent='טוען... 30% - בונה שם מלא לכל ברקוד';
+document.getElementById('stats').textContent='🔥 טוען מבצעים... 30%';
 let byBarcode=new Map();
-await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+30000,allRaw.length);for(;i<end;i++){let p=allRaw[i];p.chain=cleanChainName(p.chain);let bc=String(p.barcode||'').trim();if(!bc)continue;let decoded=decodePoet(p.name);if(!decoded||decoded.length<3)continue;let m=byBarcode.get(bc);if(!m){m=new Map();byBarcode.set(bc,m);}m.set(decoded,(m.get(decoded)||0)+1);}if(i<allRaw.length){document.getElementById('stats').textContent='טוען... '+Math.round(30+i/allRaw.length*20)+'% - בונה שם מלא';setTimeout(chunk,0);}else res();}chunk();});
+await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+40000,allRaw.length);for(;i<end;i++){let p=allRaw[i];p.chain=cleanChainName(p.chain);let bc=String(p.barcode||'').trim();if(!bc)continue;let decoded=decodePoet(p.name);if(!decoded||decoded.length<3)continue;let m=byBarcode.get(bc);if(!m){m=new Map();byBarcode.set(bc,m);}m.set(decoded,(m.get(decoded)||0)+1);}if(i<allRaw.length){setTimeout(chunk,0);}else res();}chunk();});
 let canonical=new Map();
 for(let [bc,m] of byBarcode){
   let best='',bestScore=-999;
@@ -576,10 +575,10 @@ for(let [bc,m] of byBarcode){
   }
   canonical.set(bc,best);
 }
-document.getElementById('stats').textContent='טוען... 60% - בונה רשימה';
+document.getElementById('stats').textContent='🔥 טוען מבצעים... 60%';
 let bestByKey=new Map();
 let popTemp=new Map();
-await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+30000,allRaw.length);for(;i<end;i++){let p=allRaw[i];let bc=String(p.barcode||'').trim();let clean=canonical.get(bc)||decodePoet(p.name);let price=Number(p.price);if(isJunk(clean,price))continue;let key=bc+'|'+p.chain;let cur=bestByKey.get(key);if(!cur||price<Number(cur.price)){let np={barcode:bc,barcodeStr:bc,name:clean,_clean:clean,_cleanLower:clean.toLowerCase(),price:price,chain:p.chain,store_id:p.store_id,updated:p.updated};bestByKey.set(key,np);}let pk=bc+'|'+clean;let d=popTemp.get(pk);if(!d){d={chains:new Set(),stores:new Set()};popTemp.set(pk,d);}d.chains.add(p.chain);d.stores.add(String(p.store_id));}if(i<allRaw.length){document.getElementById('stats').textContent='טוען... '+Math.round(60+i/allRaw.length*20)+'% - בונה רשימה';setTimeout(chunk,0);}else res();}chunk();});
+await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+40000,allRaw.length);for(;i<end;i++){let p=allRaw[i];let bc=String(p.barcode||'').trim();let clean=canonical.get(bc)||decodePoet(p.name);let price=Number(p.price);if(isJunk(clean,price))continue;let key=bc+'|'+p.chain;let cur=bestByKey.get(key);if(!cur||price<Number(cur.price)){let np={barcode:bc,barcodeStr:bc,name:clean,_clean:clean,_cleanLower:clean.toLowerCase(),price:price,chain:p.chain,store_id:p.store_id,updated:p.updated};bestByKey.set(key,np);}let pk=bc+'|'+clean;let d=popTemp.get(pk);if(!d){d={chains:new Set(),stores:new Set()};popTemp.set(pk,d);}d.chains.add(p.chain);d.stores.add(String(p.store_id));}if(i<allRaw.length){setTimeout(chunk,0);}else res();}chunk();});
 let cleaned=[...bestByKey.values()];
 for(let p of cleaned){
   p._cat=getCategoryRaw(p._cleanLower);p._authentic=isAuthenticBarcode(p.barcodeStr);let nl=p._cleanLower;p._weighted=isWeightedName(nl)||(!p._authentic&&(nl.includes('ארוז')||nl.includes('ברשת')||nl.includes('במשקל')));
@@ -595,7 +594,7 @@ for(let p of ALL){
 let namePriceMap=new Map();
 for(let p of ALL){ let k=p._clean; let d=namePriceMap.get(k); if(!d) namePriceMap.set(k,{prices:[]}); namePriceMap.get(k).prices.push(Number(p.price)); }
 POP_MAP=new Map();for(let [k,d] of popTemp){POP_MAP.set(k,{chainCount:d.chains.size,storeCount:d.stores.size});}
-document.getElementById('stats').textContent='טוען... 85% - מחשב פופולריות ומבצעים';await new Promise(res=>setTimeout(res,10));
+document.getElementById('stats').textContent='🔥 טוען מבצעים... 85%';await new Promise(res=>setTimeout(res,10));
 CHAIN_COUNTS={};CAT_COUNTS={};DEALS_COUNT=0;
 let counted=new Set();
 for(let p of ALL){
@@ -622,7 +621,7 @@ for(let p of ALL){
 ALL.sort((a,b)=>b._pop-a._pop||a._clean.localeCompare(b._clean,'he'));
 let nameSeen=new Set();NAME_INDEX=[];
 for(let p of ALL){if(!nameSeen.has(p._clean)){nameSeen.add(p._clean);NAME_INDEX.push(p);}}
-document.getElementById('stats').textContent='טוען... 100%';renderChains();renderCats();updateFavBtn();applyFilter();
+document.getElementById('stats').textContent='🔥 טוען מבצעים... 100%';renderChains();renderCats();updateFavBtn();syncButtons();applyFilter();
 }
 loadAllFiles();
 if ('serviceWorker' in navigator) {
