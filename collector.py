@@ -53,22 +53,62 @@ CHAINS = {
     "פרי חדש":       {"slugs": ["pri-chadash"], "code": "7290001100000"},
 }
 
+def _to_list(stores):
+    """ממיר כל סוג חזרה של get_stores לרשימה רגילה"""
+    if stores is None:
+        return []
+    if isinstance(stores, list):
+        return stores
+    if hasattr(stores, "stores"):
+        try:
+            return list(stores.stores)
+        except Exception:
+            pass
+    if hasattr(stores, "data"):
+        try:
+            return list(stores.data)
+        except Exception:
+            pass
+    try:
+        return list(stores)
+    except Exception:
+        return []
+
+def _to_list_prices(prices):
+    """ממיר כל סוג חזרה של get_prices לרשימה"""
+    if prices is None:
+        return []
+    if isinstance(prices, list):
+        return prices
+    if hasattr(prices, "prices"):
+        try:
+            return list(prices.prices)
+        except Exception:
+            pass
+    if hasattr(prices, "data"):
+        try:
+            return list(prices.data)
+        except Exception:
+            pass
+    try:
+        return list(prices)
+    except Exception:
+        return []
+
 def fetch_chain(name, info):
     """מוריד מחירים לרשת אחת - מנסה slug ואז code"""
     stores = []
-    # נסה לפי slug
     for slug in info["slugs"]:
         try:
-            s = get_stores(chain=slug)
+            s = _to_list(get_stores(chain=slug))
             if s:
                 stores = s
                 break
         except Exception as e:
             log.warning(f"{name} slug {slug} failed: {e}")
-    # אם לא עבד - נסה לפי code
     if not stores:
         try:
-            stores = get_stores(chain=info["code"])
+            stores = _to_list(get_stores(chain=info["code"]))
         except Exception as e:
             log.warning(f"{name} code failed: {e}")
 
@@ -76,13 +116,13 @@ def fetch_chain(name, info):
         log.warning(f"❌ {name}: 0 סניפים")
         return name, []
 
-    # קח סניף אחד מייצג - הראשון
     store = stores[0]
+    prices = []
     try:
-        prices = get_prices(chain=info["slugs"][0], store=store)
+        prices = _to_list_prices(get_prices(chain=info["slugs"][0], store=store))
     except Exception:
         try:
-            prices = get_prices(chain=info["code"], store=store)
+            prices = _to_list_prices(get_prices(chain=info["code"], store=store))
         except Exception as e:
             log.warning(f"❌ {name}: prices failed: {e}")
             return name, []
@@ -90,15 +130,20 @@ def fetch_chain(name, info):
     items = []
     for p in prices:
         try:
-            barcode = str(p.get("ItemCode") or p.get("item_code") or p.get("barcode") or "").strip()
-            if not barcode:
-                continue
-            price = p.get("ItemPrice") or p.get("item_price") or p.get("price")
-            if price is None:
+            # p יכול להיות dict או אובייקט
+            if isinstance(p, dict):
+                barcode = str(p.get("ItemCode") or p.get("item_code") or p.get("barcode") or "").strip()
+                price = p.get("ItemPrice") or p.get("item_price") or p.get("price")
+                pname = str(p.get("ItemName") or p.get("item_name") or "").strip()
+            else:
+                barcode = str(getattr(p, "ItemCode", "") or getattr(p, "item_code", "") or getattr(p, "barcode", "") or "").strip()
+                price = getattr(p, "ItemPrice", None) or getattr(p, "item_price", None) or getattr(p, "price", None)
+                pname = str(getattr(p, "ItemName", "") or getattr(p, "item_name", "") or "").strip()
+            if not barcode or price is None:
                 continue
             items.append({
                 "barcode": barcode,
-                "name": str(p.get("ItemName") or p.get("item_name") or "").strip(),
+                "name": pname,
                 "price": float(price),
                 "chain": name,
                 "store": str(getattr(store, "name", "") or ""),
@@ -114,15 +159,18 @@ def main():
     all_items = []
     results = {}
 
-    # ריצה מקבילית - 5 רשתות במקביל
     with ThreadPoolExecutor(max_workers=5) as ex:
         futures = {ex.submit(fetch_chain, name, info): name for name, info in CHAINS.items()}
         for fut in as_completed(futures):
-            name, items = fut.result()
+            try:
+                name, items = fut.result()
+            except Exception as e:
+                log.warning(f"❌ {futures[fut]} קרס: {e}")
+                results[futures[fut]] = 0
+                continue
             results[name] = len(items)
             all_items.extend(items)
 
-    # הסרת כפילויות - אותו ברקוד + אותה רשת = שמור את הזול ביותר
     best = {}
     for it in all_items:
         key = (it["barcode"], it["chain"])
@@ -132,18 +180,15 @@ def main():
     final = list(best.values())
     log.info(f"סה״כ אחרי ניקוי: {len(final)} מוצרים")
 
-    # פיצול ל-4 קבצים
     final.sort(key=lambda x: x["barcode"])
     n = len(final)
     chunk = (n + 3) // 4
-    os.makedirs(".", exist_ok=True)
     for i in range(4):
         part = final[i*chunk:(i+1)*chunk]
         with open(f"products{i+1}.json", "w", encoding="utf-8") as f:
             json.dump(part, f, ensure_ascii=False)
         log.info(f"products{i+1}.json: {len(part)} מוצרים")
 
-    # קובץ מטא
     with open("meta.json", "w", encoding="utf-8") as f:
         json.dump({
             "updated": time.strftime("%Y-%m-%d %H:%M"),
