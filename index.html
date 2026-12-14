@@ -117,7 +117,7 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>השוואת מחירים • v29 - עיצוב נקי</p>
+<p>השוואת מחירים • v30 - מבצעים רק ברקוד אחיד</p>
 <div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
@@ -132,7 +132,7 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v29 | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v30 | מתעדכן כל בוקר</div>
 <button class="top-btn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=true,showFavsOnly=false,currentPage=1;
@@ -167,7 +167,6 @@ function syncButtons(){
   let b=document.getElementById('dealsBtn'); if(b){ b.className='deals-btn'+(showDealsOnly?' active':' inactive'); b.textContent=showDealsOnly?'🔥 מבצעים':'🛒 כל המוצרים'; }
 }
 function toggleDeals(){
-  // טוגל: אם כבר במבצעים -> עובר לכל המוצרים, אחרת -> חוזר למבצעים
   if(showDealsOnly && !showFavsOnly){ showAllProducts(); return; }
   showDealsOnly=true; showFavsOnly=false; updateFavBtn(); syncButtons(); currentPage=1;
   setLoadingState('🔥 טוען מבצעים מכל הסופרים...');
@@ -499,7 +498,7 @@ function render(){
 let grid=document.getElementById('grid'),stats=document.getElementById('stats'),pagesEl=document.getElementById('pages');
 let totalPages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));if(currentPage>totalPages)currentPage=totalPages;
 let start=(currentPage-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);let q=document.getElementById('q').value.trim();
-if(showDealsOnly)stats.textContent='🔥 מבצעים - '+(start+1)+'-'+end+' מתוך '+filtered.length+' מבצעים מכל הסופרים | דף '+currentPage+'/'+totalPages+' | ממוין לפי חיסכון';
+if(showDealsOnly)stats.textContent='🔥 מבצעים - '+(start+1)+'-'+end+' מתוך '+filtered.length+' מבצעים אמיתיים (ברקוד אחיד) | דף '+currentPage+'/'+totalPages+' | ממוין לפי חיסכון';
 else if(showFavsOnly)stats.textContent='⭐ השמורים שלי - '+(start+1)+'-'+end+' מתוך '+filtered.length+' מוצרים שמורים | דף '+currentPage+'/'+totalPages;
 else if(q)stats.textContent='🔍 "'+q+'" - '+(start+1)+'-'+end+' מתוך '+filtered.length+' | דף '+currentPage+'/'+totalPages+' | '+activeChain+' | '+activeCat;
 else stats.textContent='מציג '+(filtered.length?start+1:0)+'-'+end+' מתוך '+filtered.length+' מוצרים שונים | דף '+currentPage+'/'+totalPages+' | '+activeChain+' | '+activeCat;
@@ -508,7 +507,7 @@ if(!filtered.length){
   pagesEl.innerHTML='';
   let empty=document.getElementById('empty');
   if(showDealsOnly){
-    empty.innerHTML='אין מבצעים בסופר / קטגוריה הזו היום.<br><span style="font-size:13px">נסה לבחור "הכל" למעלה</span><br><button onclick="toggleDeals()">כל המוצרים</button>';
+    empty.innerHTML='אין מבצעים אמיתיים בסופר / קטגוריה הזו היום.<br><span style="font-size:13px">נסה לבחור "הכל" למעלה - רק ברקוד אחיד ב-2 רשתות ומעלה נחשב מבצע</span><br><button onclick="toggleDeals()">כל המוצרים</button>';
   } else if(showFavsOnly && FAVS.size===0){
     empty.innerHTML='עוד לא שמרת מוצרים ⭐<br><span style="font-size:13px">לחץ על ☆ בפינה השמאלית העליונה של כל מוצר שאתה קונה קבוע, והוא יופיע כאן למעקב מחיר</span><br><button onclick="toggleFavs()">חזור לכל המוצרים</button>';
   } else if(showFavsOnly){
@@ -577,15 +576,18 @@ for(let p of cleaned){
   p._cat=getCategoryRaw(p._cleanLower);p._authentic=isAuthenticBarcode(p.barcodeStr);let nl=p._cleanLower;p._weighted=isWeightedName(nl)||(!p._authentic&&(nl.includes('ארוז')||nl.includes('ברשת')||nl.includes('במשקל')));
 }
 ALL=cleaned;
+// === v30: מבצעים רק ברקוד אחיד אמיתי, אותו ברקוד ב-2 רשתות לפחות ===
 let priceMap=new Map();
+let barcodeChainsMap=new Map();
 for(let p of ALL){
-  let key=p._authentic ? ('BC|'+p.barcodeStr) : ('NAME|'+p._clean);
+  if(!p._authentic || p._weighted) continue;
+  let key='BC|'+p.barcodeStr;
   let pr=Number(p.price);let d=priceMap.get(key);
-  if(!d) priceMap.set(key,{max:pr,min:pr,count:1,prices:[pr]});
-  else{ d.max=Math.max(d.max,pr); d.min=Math.min(d.min,pr); d.count++; d.prices.push(pr); }
+  if(!d) priceMap.set(key,{max:pr,min:pr,count:1});
+  else{ d.max=Math.max(d.max,pr); d.min=Math.min(d.min,pr); d.count++; }
+  if(!barcodeChainsMap.has(key)) barcodeChainsMap.set(key,new Set());
+  barcodeChainsMap.get(key).add(p.chain);
 }
-let namePriceMap=new Map();
-for(let p of ALL){ let k=p._clean; let d=namePriceMap.get(k); if(!d) namePriceMap.set(k,{prices:[]}); namePriceMap.get(k).prices.push(Number(p.price)); }
 POP_MAP=new Map();for(let [k,d] of popTemp){POP_MAP.set(k,{chainCount:d.chains.size,storeCount:d.stores.size});}
 document.getElementById('stats').textContent='🔥 טוען מבצעים... 85%';await new Promise(res=>setTimeout(res,10));
 CHAIN_COUNTS={};CAT_COUNTS={};DEALS_COUNT=0;
@@ -593,17 +595,15 @@ let counted=new Set();
 for(let p of ALL){
   let key=p.barcodeStr+'|'+p._clean;let pop=POP_MAP.get(key);let chainCount=pop?pop.chainCount:1,storeCount=pop?pop.storeCount:1;p._pop=chainCount*12+Math.min(storeCount,50)*0.5;p._hot=chainCount>=20;p._deal=null;p._dealPct=0;
   let pr=Number(p.price);
-  let dealKey=p._authentic ? ('BC|'+p.barcodeStr) : ('NAME|'+p._clean);
-  let d=priceMap.get(dealKey);
-  let nd=namePriceMap.get(p._clean);
-  let median=null; if(nd&&nd.prices.length>=2){ let s=[...nd.prices].sort((a,b)=>a-b); median=s[Math.floor(s.length/2)]; }
-  if(!p._weighted && pr>=1.5){
-    if(d && d.count>=2 && d.max!==d.min && pr===d.min){
+  // מבצע אמיתי בלבד: ברקוד אחיד + לא במשקל + אותו ברקוד ב-2 רשתות לפחות + מחיר מינימום
+  if(p._authentic && !p._weighted && pr>=1.5){
+    let dealKey='BC|'+p.barcodeStr;
+    let d=priceMap.get(dealKey);
+    let chainsForBarcode=barcodeChainsMap.get(dealKey);
+    let chainCnt=chainsForBarcode?chainsForBarcode.size:0;
+    if(d && chainCnt>=2 && d.count>=2 && d.max!==d.min && pr===d.min){
       let s=(d.max-d.min)/d.max*100;
-      if(s>=8 && s<=65 && d.max<=pr*3){ p._deal={max:d.max,min:d.min}; p._dealPct=s; }
-    } else if(median && pr < median){
-      let s=(median-pr)/median*100;
-      if(s>=12 && s<=60){ p._deal={max:median,min:pr}; p._dealPct=s; }
+      if(s>=8 && s<=50 && d.max<=pr*2.5){ p._deal={max:d.max,min:d.min}; p._dealPct=s; }
     }
   }
   if(p._deal)DEALS_COUNT++;
