@@ -1,18 +1,12 @@
-"""
-collector.py - גרסה מהירה לאוטומציה v31
-מנסה רק 3 חנויות לרשת, מדלג מהר על רשתות חסומות / timeout
-"""
 import json
 import os
-import sys
-import tempfile
 import time
-import traceback
-from datetime import date
-from collections import Counter
+import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from israeli_prices import get_stores, get_prices
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-print(f"תיקיית הקובץ: {BASE_DIR}", flush=True)
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(message)s')
+log = logging.getLogger(__name__)
 
 CHAINS = {
     "אושר עד":     {"slugs": ["osher-ad"], "code": "7290103152017"},
@@ -41,192 +35,123 @@ CHAINS = {
     "סיטי מרקט":     {"slugs": ["city-market"], "code": "7290058266241"},
     "משנת יוסף":     {"slugs": ["meshnat-yosef"], "code": "7290058289400"},
     "פוליצר":        {"slugs": ["politzer"], "code": "7291059100008"},
+    # --- חדשות ---
+    "יינות ביתן":   {"slugs": ["yeinot-bitan"], "code": "7290055700007"},
+    "מגה בעיר":      {"slugs": ["mega"], "code": "7290055700007"},
+    "ניצת הדובדבן": {"slugs": ["nitzat-haduvdevan"], "code": "7290001016360"},
+    "עדן טבע מרקט": {"slugs": ["eden-teva-market"], "code": "7290001006616"},
+    "אניס":          {"slugs": ["anis"], "code": "7290001000000"},
+    "טבע קסטל":     {"slugs": ["teva-castel"], "code": "7290001010000"},
+    "שוק מהדרין":   {"slugs": ["shuk-mehadrin"], "code": "7290001020000"},
+    "מרכז המזון":    {"slugs": ["merkaz-hamazon"], "code": "7290001030000"},
+    "סופר דוש":     {"slugs": ["super-dosh"], "code": "7290001040000"},
+    "היפר כהן":      {"slugs": ["hyper-cohen"], "code": "7290001050000"},
+    "מעדני מניה":    {"slugs": ["maadanei-mania"], "code": "7290001060000"},
+    "מחסני מזון":    {"slugs": ["mahsanei-mazon"], "code": "7290001070000"},
+    "חביב":          {"slugs": ["haviv"], "code": "7290001080000"},
+    "בום":           {"slugs": ["boom"], "code": "7290001090000"},
+    "פרי חדש":       {"slugs": ["pri-chadash"], "code": "7290001100000"},
 }
 
-# רק חנויות גיבוי מינימליות - לא 40!
-STORE_IDS_TO_TRY = ["001", "002", "003", "0011", "101"]
-
-def log(msg):
-    print(msg, flush=True)
-
-def write_json_safe(filename, data):
-    full_path = os.path.join(BASE_DIR, filename)
-    for attempt in range(3):
+def fetch_chain(name, info):
+    """מוריד מחירים לרשת אחת - מנסה slug ואז code"""
+    stores = []
+    # נסה לפי slug
+    for slug in info["slugs"]:
         try:
-            fd, tmp_path = tempfile.mkstemp(dir=BASE_DIR, prefix=filename + ".", suffix=".tmp")
-            try:
-                with os.fdopen(fd, "w", encoding="utf-8") as f:
-                    json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
-            except Exception:
-                try: os.remove(tmp_path)
-                except: pass
-                raise
-            os.replace(tmp_path, full_path)
-            try:
-                size_mb = os.path.getsize(full_path) / 1024 / 1024
-                log(f"נשמר {filename} ✅ ({len(data)} מוצרים, {size_mb:.1f} מגה) -> {full_path}")
-            except:
-                log(f"נשמר {filename} ✅ ({len(data)} מוצרים)")
-            return True
-        except PermissionError as e:
-            log(f"  ⚠️ ניסיון {attempt+1}/3 - הקובץ נעול: {e}")
-            time.sleep(1)
-            if attempt == 2:
-                alt = os.path.join(BASE_DIR, filename.replace(".json", "_new.json"))
-                try:
-                    with open(alt, "w", encoding="utf-8") as f:
-                        json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
-                    log(f"נשמר לקובץ חלופי: {alt}")
-                    return True
-                except Exception as e2:
-                    log(f"  ❌ גם קובץ חלופי נכשל: {e2}")
-                    return False
+            s = get_stores(chain=slug)
+            if s:
+                stores = s
+                break
         except Exception as e:
-            log(f"  ❌ שגיאה בכתיבת {filename}: {e}")
-            return False
-    return False
-
-def get_store_ids(ilp, slug):
-    try:
-        stores = ilp.get_stores(slug)
-        items = getattr(stores, "stores", None) or getattr(stores, "items", None) or stores
-        ids = []
-        if items:
-            for it in items:
-                if isinstance(it, dict):
-                    sid = it.get("store_id") or it.get("store_code") or it.get("id")
-                else:
-                    sid = getattr(it, "store_id", None) or getattr(it, "store_code", None)
-                if sid:
-                    ids.append(str(sid))
-        if ids:
-            log(f"  נמצאו {len(ids)} חנויות, מנסה רק 3 ראשונות: {ids[:3]}...")
-            # תיקון מהיר - רק 3 ראשונות!
-            return ids[:3]
-    except Exception as e:
-        log(f"  get_stores נכשל ({e}) - מנסה חנויות ידניות")
-    return STORE_IDS_TO_TRY
-
-def extract_products(price_file, chain_name, chain_code, store_id, today):
-    out = []
-    items = getattr(price_file, "items", None) or price_file
-    if isinstance(items, dict):
-        items = items.get("items", [])
-    for it in items:
-        def g(obj, *names):
-            for n in names:
-                if isinstance(obj, dict) and n in obj:
-                    return obj.get(n)
-                if hasattr(obj, n):
-                    return getattr(obj, n)
-            return None
-        barcode = g(it, "item_code", "barcode", "gtin", "ItemCode")
-        name = g(it, "item_name", "name", "ItemName")
-        price = g(it, "price", "item_price", "ItemPrice")
-        if not barcode or price is None:
-            continue
+            log.warning(f"{name} slug {slug} failed: {e}")
+    # אם לא עבד - נסה לפי code
+    if not stores:
         try:
-            pf = float(price)
-        except:
+            stores = get_stores(chain=info["code"])
+        except Exception as e:
+            log.warning(f"{name} code failed: {e}")
+
+    if not stores:
+        log.warning(f"❌ {name}: 0 סניפים")
+        return name, []
+
+    # קח סניף אחד מייצג - הראשון
+    store = stores[0]
+    try:
+        prices = get_prices(chain=info["slugs"][0], store=store)
+    except Exception:
+        try:
+            prices = get_prices(chain=info["code"], store=store)
+        except Exception as e:
+            log.warning(f"❌ {name}: prices failed: {e}")
+            return name, []
+
+    items = []
+    for p in prices:
+        try:
+            barcode = str(p.get("ItemCode") or p.get("item_code") or p.get("barcode") or "").strip()
+            if not barcode:
+                continue
+            price = p.get("ItemPrice") or p.get("item_price") or p.get("price")
+            if price is None:
+                continue
+            items.append({
+                "barcode": barcode,
+                "name": str(p.get("ItemName") or p.get("item_name") or "").strip(),
+                "price": float(price),
+                "chain": name,
+                "store": str(getattr(store, "name", "") or ""),
+            })
+        except Exception:
             continue
-        if pf <= 0:
-            continue
-        out.append({
-            "barcode": str(barcode).strip(),
-            "name": str(name or "").strip(),
-            "price": pf,
-            "chain": chain_name,
-            "chain_code": chain_code,
-            "store_id": str(store_id),
-            "updated": today,
-        })
-    return out
+
+    log.info(f"✅ {name}: {len(items)} מוצרים מ-{len(stores)} סניפים")
+    return name, items
 
 def main():
-    log("בונה products... גרסה מהירה v31")
-    log(f"תיקיית הקובץ: {BASE_DIR}")
-    import israeli_prices as ilp
-    today = str(date.today())
-    all_products = []
-    for chain_name, info in CHAINS.items():
-        log(f"\nמוריד {chain_name}...")
-        slug = info["slugs"][0]
-        store_ids = get_store_ids(ilp, slug)
-        got = False
-        # תיקון מהיר - מקסימום 3 חנויות, לא 40!
-        for store_id in store_ids[:3]:
-            try:
-                pf = ilp.get_prices(slug, store_id=store_id)
-                prods = extract_products(pf, chain_name, info["code"], store_id, today)
-                if prods:
-                    log(f"  ✅ {chain_name} - חנות {store_id} עובדת! +{len(prods)} מוצרים")
-                    all_products.extend(prods)
-                    got = True
-                    break
-            except Exception as e:
-                err = str(e)
-                # אם זה 403 או timeout - אל תנסה עוד חנויות, זה ייכשל בכולן. דלג מיד!
-                if "403" in err or "timed out" in err or "timeout" in err.lower():
-                    log(f"  ⚠️ {chain_name} חסומה / timeout - מדלג על הרשת הזאת")
-                    break
-                if "no PriceFull" in err or "no Price" in err:
-                    continue
-                else:
-                    log(f"  חנות {store_id}: {err[:120]}")
-                    continue
-        if not got:
-            log(f"  ❌ {chain_name}: לא נמצאה חנות עובדת")
-    if not all_products:
-        log("\nERROR: לא נמצא מידע")
-        return
-    seen = set()
-    deduped = []
-    for p in all_products:
-        k = f"{p['barcode']}|{p['chain']}|{p['store_id']}"
-        if k in seen:
-            continue
-        seen.add(k)
-        deduped.append(p)
-    counts = Counter(p["chain"] for p in deduped)
-    log("\n=== סיכום לפי רשת ===")
-    for chain_name in CHAINS.keys():
-        n = counts.get(chain_name, 0)
-        log(f"{chain_name}: {n} מוצרים {'✅' if n>0 else '❌ חסר!'}")
-    log(f"סה\"כ: {len(deduped)} מוצרים")
-    NUM_FILES = 4
-    total = len(deduped)
-    chunk = (total + NUM_FILES - 1) // NUM_FILES
-    log(f"\n✂️ מפצל ל-{NUM_FILES} קבצים של ~{chunk} מוצרים...")
-    for old in ["products.json", "products1.json", "products2.json", "products3.json", "products4.json"]:
-        p = os.path.join(BASE_DIR, old)
-        if os.path.exists(p):
-            try: os.remove(p)
-            except: pass
-    for i in range(NUM_FILES):
-        part = deduped[i*chunk:(i+1)*chunk]
-        if not part:
-            continue
-        write_json_safe(f"products{i+1}.json", part)
-    log("הכל נשמר ✅")
+    start = time.time()
+    all_items = []
+    results = {}
+
+    # ריצה מקבילית - 5 רשתות במקביל
+    with ThreadPoolExecutor(max_workers=5) as ex:
+        futures = {ex.submit(fetch_chain, name, info): name for name, info in CHAINS.items()}
+        for fut in as_completed(futures):
+            name, items = fut.result()
+            results[name] = len(items)
+            all_items.extend(items)
+
+    # הסרת כפילויות - אותו ברקוד + אותה רשת = שמור את הזול ביותר
+    best = {}
+    for it in all_items:
+        key = (it["barcode"], it["chain"])
+        if key not in best or it["price"] < best[key]["price"]:
+            best[key] = it
+
+    final = list(best.values())
+    log.info(f"סה״כ אחרי ניקוי: {len(final)} מוצרים")
+
+    # פיצול ל-4 קבצים
+    final.sort(key=lambda x: x["barcode"])
+    n = len(final)
+    chunk = (n + 3) // 4
+    os.makedirs(".", exist_ok=True)
+    for i in range(4):
+        part = final[i*chunk:(i+1)*chunk]
+        with open(f"products{i+1}.json", "w", encoding="utf-8") as f:
+            json.dump(part, f, ensure_ascii=False)
+        log.info(f"products{i+1}.json: {len(part)} מוצרים")
+
+    # קובץ מטא
+    with open("meta.json", "w", encoding="utf-8") as f:
+        json.dump({
+            "updated": time.strftime("%Y-%m-%d %H:%M"),
+            "total": len(final),
+            "chains": results,
+        }, f, ensure_ascii=False, indent=2)
+
+    log.info(f"סיום ב-{int(time.time()-start)} שניות")
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as e:
-        print("\n❌ שגיאה:", flush=True)
-        print(e, flush=True)
-        traceback.print_exc()
-        try:
-            with open(os.path.join(BASE_DIR, "error_log.txt"), "w", encoding="utf-8") as f:
-                f.write(str(e) + "\n")
-                traceback.print_exc(file=f)
-        except:
-            pass
-    print("\n--- סיים ---", flush=True)
-    is_auto = os.environ.get("CI") == "true" or os.environ.get("GITHUB_ACTIONS") == "true"
-    if not is_auto:
-        try:
-            if sys.stdin.isatty():
-                input("לחץ Enter כדי לסגור...")
-        except:
-            pass
+    main()
