@@ -1,5 +1,4 @@
 import json
-import os
 import time
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -35,7 +34,6 @@ CHAINS = {
     "סיטי מרקט":     {"slugs": ["city-market"], "code": "7290058266241"},
     "משנת יוסף":     {"slugs": ["meshnat-yosef"], "code": "7290058289400"},
     "פוליצר":        {"slugs": ["politzer"], "code": "7291059100008"},
-    # --- חדשות ---
     "יינות ביתן":   {"slugs": ["yeinot-bitan"], "code": "7290055700007"},
     "מגה בעיר":      {"slugs": ["mega"], "code": "7290055700007"},
     "ניצת הדובדבן": {"slugs": ["nitzat-haduvdevan"], "code": "7290001016360"},
@@ -53,92 +51,63 @@ CHAINS = {
     "פרי חדש":       {"slugs": ["pri-chadash"], "code": "7290001100000"},
 }
 
-def _to_list(stores):
-    """ממיר כל סוג חזרה של get_stores לרשימה רגילה"""
-    if stores is None:
-        return []
-    if isinstance(stores, list):
-        return stores
-    if hasattr(stores, "stores"):
-        try:
-            return list(stores.stores)
-        except Exception:
-            pass
-    if hasattr(stores, "data"):
-        try:
-            return list(stores.data)
-        except Exception:
-            pass
-    try:
-        return list(stores)
-    except Exception:
-        return []
+def _get(obj, *names):
+    for n in names:
+        if isinstance(obj, dict) and n in obj:
+            return obj[n]
+        if hasattr(obj, n):
+            return getattr(obj, n)
+    return None
 
-def _to_list_prices(prices):
-    """ממיר כל סוג חזרה של get_prices לרשימה"""
-    if prices is None:
+def _to_list(x):
+    if x is None:
         return []
-    if isinstance(prices, list):
-        return prices
-    if hasattr(prices, "prices"):
-        try:
-            return list(prices.prices)
-        except Exception:
-            pass
-    if hasattr(prices, "data"):
-        try:
-            return list(prices.data)
-        except Exception:
-            pass
+    if isinstance(x, list):
+        return x
+    for attr in ("stores", "items", "data"):
+        v = getattr(x, attr, None)
+        if isinstance(v, list):
+            return v
     try:
-        return list(prices)
+        return list(x)
     except Exception:
         return []
 
 def fetch_chain(name, info):
-    """מוריד מחירים לרשת אחת - מנסה slug ואז code"""
+    # 1. סניפים - נסה slug ואז code
     stores = []
-    for slug in info["slugs"]:
+    used_chain = None
+    for cand in info["slugs"] + [info["code"]]:
         try:
-            s = _to_list(get_stores(chain=slug))
+            s = _to_list(get_stores(cand))
             if s:
                 stores = s
+                used_chain = cand
                 break
         except Exception as e:
-            log.warning(f"{name} slug {slug} failed: {e}")
-    if not stores:
-        try:
-            stores = _to_list(get_stores(chain=info["code"]))
-        except Exception as e:
-            log.warning(f"{name} code failed: {e}")
-
+            log.warning(f"{name} get_stores({cand}) failed: {e}")
     if not stores:
         log.warning(f"❌ {name}: 0 סניפים")
         return name, []
 
     store = stores[0]
+    store_id = str(_get(store, "store_id", "StoreId", "storeId", "id") or "001")
+    store_name = str(_get(store, "name", "StoreName", "store_name") or "")
+
+    # 2. מחירים - עם store_id, לא store=
     prices = []
     try:
-        prices = _to_list_prices(get_prices(chain=info["slugs"][0], store=store))
-    except Exception:
-        try:
-            prices = _to_list_prices(get_prices(chain=info["code"], store=store))
-        except Exception as e:
-            log.warning(f"❌ {name}: prices failed: {e}")
-            return name, []
+        prices = _to_list(get_prices(used_chain, store_id=store_id))
+    except Exception as e:
+        log.warning(f"❌ {name}: prices failed: {e}")
+        return name, []
 
     items = []
     for p in prices:
         try:
-            # p יכול להיות dict או אובייקט
-            if isinstance(p, dict):
-                barcode = str(p.get("ItemCode") or p.get("item_code") or p.get("barcode") or "").strip()
-                price = p.get("ItemPrice") or p.get("item_price") or p.get("price")
-                pname = str(p.get("ItemName") or p.get("item_name") or "").strip()
-            else:
-                barcode = str(getattr(p, "ItemCode", "") or getattr(p, "item_code", "") or getattr(p, "barcode", "") or "").strip()
-                price = getattr(p, "ItemPrice", None) or getattr(p, "item_price", None) or getattr(p, "price", None)
-                pname = str(getattr(p, "ItemName", "") or getattr(p, "item_name", "") or "").strip()
+            barcode = str(_get(p, "item_code", "ItemCode", "barcode", "gtin") or "").strip()
+            price = _get(p, "price", "ItemPrice", "item_price")
+            pname = str(_get(p, "item_name", "ItemName", "name") or "").strip()
             if not barcode or price is None:
                 continue
             items.append({
@@ -146,19 +115,18 @@ def fetch_chain(name, info):
                 "name": pname,
                 "price": float(price),
                 "chain": name,
-                "store": str(getattr(store, "name", "") or ""),
+                "store": store_name,
             })
         except Exception:
             continue
 
-    log.info(f"✅ {name}: {len(items)} מוצרים מ-{len(stores)} סניפים")
+    log.info(f"✅ {name}: {len(items)} מוצרים מ-{len(stores)} סניפים (סניף {store_id})")
     return name, items
 
 def main():
     start = time.time()
     all_items = []
     results = {}
-
     with ThreadPoolExecutor(max_workers=5) as ex:
         futures = {ex.submit(fetch_chain, name, info): name for name, info in CHAINS.items()}
         for fut in as_completed(futures):
@@ -179,7 +147,6 @@ def main():
 
     final = list(best.values())
     log.info(f"סה״כ אחרי ניקוי: {len(final)} מוצרים")
-
     final.sort(key=lambda x: x["barcode"])
     n = len(final)
     chunk = (n + 3) // 4
@@ -190,11 +157,7 @@ def main():
         log.info(f"products{i+1}.json: {len(part)} מוצרים")
 
     with open("meta.json", "w", encoding="utf-8") as f:
-        json.dump({
-            "updated": time.strftime("%Y-%m-%d %H:%M"),
-            "total": len(final),
-            "chains": results,
-        }, f, ensure_ascii=False, indent=2)
+        json.dump({"updated": time.strftime("%Y-%m-%d %H:%M"), "total": len(final), "chains": results}, f, ensure_ascii=False, indent=2)
 
     log.info(f"סיום ב-{int(time.time()-start)} שניות")
 
