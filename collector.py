@@ -1,8 +1,6 @@
 """
-collector.py - מלא - 26 סופרים
-תיקון סופי: שומר תמיד ליד הקובץ עצמו, לא לפי תיקיית ה-CMD
-הרצה: python collector.py
-מתוקן ל-v30 - עובד גם באוטומציה (GitHub Actions)
+collector.py - גרסה מהירה לאוטומציה v31
+מנסה רק 3 חנויות לרשת, מדלג מהר על רשתות חסומות / timeout
 """
 import json
 import os
@@ -13,9 +11,7 @@ import traceback
 from datetime import date
 from collections import Counter
 
-# === התיקון החשוב - שומר ליד הקובץ עצמו ===
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-# אם הרצת מ-System32, זה עדיין ישמור ליד collector.py על הדסקטופ
 print(f"תיקיית הקובץ: {BASE_DIR}", flush=True)
 
 CHAINS = {
@@ -47,20 +43,13 @@ CHAINS = {
     "פוליצר":        {"slugs": ["politzer"], "code": "7291059100008"},
 }
 
-STORE_IDS_TO_TRY = [
-    "001", "002", "003", "004", "005", "006", "007", "008", "009", "010",
-    "011", "012", "013", "014", "015", "016", "017", "018", "019", "020",
-    "021", "022", "023", "024", "025", "026", "027", "028", "029", "030",
-    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12",
-    "101", "102", "103", "104", "105", "106", "107", "108", "109", "110",
-    "1001", "1002", "0001", "0002", "0011", "0012", "501", "502",
-]
+# רק חנויות גיבוי מינימליות - לא 40!
+STORE_IDS_TO_TRY = ["001", "002", "003", "0011", "101"]
 
 def log(msg):
     print(msg, flush=True)
 
 def write_json_safe(filename, data):
-    # תמיד שומר ליד collector.py - לא ב-System32
     full_path = os.path.join(BASE_DIR, filename)
     for attempt in range(3):
         try:
@@ -111,8 +100,9 @@ def get_store_ids(ilp, slug):
                 if sid:
                     ids.append(str(sid))
         if ids:
-            log(f"  נמצאו {len(ids)} חנויות: {ids[:10]}...")
-            return ids + STORE_IDS_TO_TRY
+            log(f"  נמצאו {len(ids)} חנויות, מנסה רק 3 ראשונות: {ids[:3]}...")
+            # תיקון מהיר - רק 3 ראשונות!
+            return ids[:3]
     except Exception as e:
         log(f"  get_stores נכשל ({e}) - מנסה חנויות ידניות")
     return STORE_IDS_TO_TRY
@@ -153,9 +143,8 @@ def extract_products(price_file, chain_name, chain_code, store_id, today):
     return out
 
 def main():
-    log("בונה products...")
-    log(f"תיקיית הקובץ (שם ישמרו 4 הקבצים): {BASE_DIR}")
-    log(f"תיקיית ה-CMD (מתעלמים ממנה): {os.getcwd()}")
+    log("בונה products... גרסה מהירה v31")
+    log(f"תיקיית הקובץ: {BASE_DIR}")
     import israeli_prices as ilp
     today = str(date.today())
     all_products = []
@@ -164,11 +153,8 @@ def main():
         slug = info["slugs"][0]
         store_ids = get_store_ids(ilp, slug)
         got = False
-        tried = 0
-        for store_id in store_ids:
-            tried += 1
-            if tried > 40:
-                break
+        # תיקון מהיר - מקסימום 3 חנויות, לא 40!
+        for store_id in store_ids[:3]:
             try:
                 pf = ilp.get_prices(slug, store_id=store_id)
                 prods = extract_products(pf, chain_name, info["code"], store_id, today)
@@ -179,10 +165,14 @@ def main():
                     break
             except Exception as e:
                 err = str(e)
+                # אם זה 403 או timeout - אל תנסה עוד חנויות, זה ייכשל בכולן. דלג מיד!
+                if "403" in err or "timed out" in err or "timeout" in err.lower():
+                    log(f"  ⚠️ {chain_name} חסומה / timeout - מדלג על הרשת הזאת")
+                    break
                 if "no PriceFull" in err or "no Price" in err:
                     continue
                 else:
-                    log(f"  חנות {store_id}: {err}")
+                    log(f"  חנות {store_id}: {err[:120]}")
                     continue
         if not got:
             log(f"  ❌ {chain_name}: לא נמצאה חנות עובדת")
@@ -217,7 +207,7 @@ def main():
         if not part:
             continue
         write_json_safe(f"products{i+1}.json", part)
-    log("הכל נשמר ✅ - תעלה את products1.json + products2.json + products3.json + products4.json ל-GitHub")
+    log("הכל נשמר ✅")
 
 if __name__ == "__main__":
     try:
@@ -233,13 +223,9 @@ if __name__ == "__main__":
         except:
             pass
     print("\n--- סיים ---", flush=True)
-    # === תיקון לאוטומציה ===
-    # במחשב רגיל - מבקש Enter כמו קודם
-    # ב-GitHub Actions - אין מי שילחץ Enter, אז מדלגים ולא נתקעים
     is_auto = os.environ.get("CI") == "true" or os.environ.get("GITHUB_ACTIONS") == "true"
     if not is_auto:
         try:
-            # רק אם יש טרמינל אינטראקטיבי באמת
             if sys.stdin.isatty():
                 input("לחץ Enter כדי לסגור...")
         except:
