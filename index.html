@@ -29,6 +29,10 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 .install-btn{background:#0a7a42;color:#fff;border:0;padding:11px 16px;border-radius:999px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
 .install-btn:active{transform:scale(.96)}
 .install-close{background:transparent;color:#9ca3af;border:0;font-size:16px;cursor:pointer;padding:4px 6px}
+.manual-bar{display:flex;gap:8px;align-items:center;margin-top:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px}
+.manual-bar b{font-size:13px;color:#92400e}
+.manual-bar small{display:block;font-size:12px;color:#92400e}
+.manual-btn{background:#f59e0b;color:#fff;border:0;padding:10px 14px;border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
 .search-wrap{position:relative;margin-top:10px}
 .search-box{display:flex;gap:8px}
 .search-box input{flex:1;padding:13px;border:2px solid #d1d5db;border-radius:12px;font-size:16px;font-weight:500;background:#fff;min-width:0;color:#111827}
@@ -116,9 +120,10 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 </head>
 <body>
 <div class="header">
-<div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge">● מתעדכן כל בוקר</span></div>
-<p>השוואת מחירים • v30 - מבצעים רק ברקוד אחיד</p>
+<div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge" id="liveBadge">● מתעדכן כל בוקר</span></div>
+<p id="headerSub">השוואת מחירים • v31 ידני - מבצעים רק ברקוד אחיד</p>
 <div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
+<div class="manual-bar"><div><b>📤 עדכון ידני - בדיקה לפני העלאה לגיטהאב</b><small id="manualHint">בחר את products1-4.json מהמחשב כדי לראות אם העדכון טוב, לפני שמעלים לכולם</small></div><button class="manual-btn" onclick="document.getElementById('manualFiles').click()">בחר קבצים</button><input type="file" id="manualFiles" accept=".json" multiple style="display:none" onchange="handleManualFiles(this.files)"></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
 <div class="filters">
@@ -132,7 +137,7 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v30 | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v31 ידני | מתעדכן כל בוקר ידנית</div>
 <button class="top-btn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=true,showFavsOnly=false,currentPage=1;
@@ -140,6 +145,7 @@ const PAGE_SIZE=80;
 let NAME_INDEX=[],POP_MAP=new Map(),CHAIN_COUNTS={},CAT_COUNTS={},DEALS_COUNT=0;
 let FILTER_CACHE=new Map(),isFiltering=false;
 let deferredPrompt=null;
+let META={updated:'',total:0,chains:{}};
 let FAVS=new Set();
 try{ let saved=JSON.parse(localStorage.getItem('pc_favs')||'[]'); FAVS=new Set(saved); }catch(e){ FAVS=new Set(); }
 function favKey(p){ return p.barcodeStr+'|'+p._clean; }
@@ -191,7 +197,7 @@ window.addEventListener('appinstalled', ()=>{document.getElementById('installBar
 setTimeout(()=>{if(!isStandalone() && !deferredPrompt && localStorage.getItem('pc_dismiss_install')!=='1'){document.getElementById('installBar').classList.add('show');}},3000);
 window.addEventListener('scroll',()=>{let b=document.getElementById('topBtn');if(window.scrollY>600)b.classList.add('show');else b.classList.remove('show');},{passive:true});
 const CAT_ORDER=['הכל','🥛🧀 מוצרי חלב','🍞 לחם','🥐 מאפים ועוגות','🥣 דגני בוקר','🍎🥕 פירות וירקות','🥗 סלטים','🥩 בשר, עוף ונקניקים','🐟 דגים','🫘 קטניות','🫒 שמן, קמח וסוכר','☕ קפה ותה','🥫 שימורים','🥣 רטבים ותבלינים','🍫 ממתקים','🥤 שתייה קלה','🍷 יין ובירה','🧊 קפואים','🧹 ניקיון הבית','🧴 טואלטיקה וטיפוח','👶 תינוקות','🐱 בעלי חיים','🥚 ביצים','📦 אחר'];
-const CHAIN_COLORS={'שופרסל':'#1a4fa0','רמי לוי':'#0a7a42','ויקטורי':'#d32f2f','יוחננוף':'#7b1fa2','אושר עד':'#ff6f00','חצי חינם':'#00838f','טיב טעם':'#5d4037','AM:PM':'#e91e63','קינג סטור':'#f57c00','מחסני השוק':'#2e7d32','ברקת':'#1565c0','פרש מרקט':'#6a1b9a','קרפור':'#0047bb','קשת טעמים':'#c62828','ח. כהן':'#00695c','סטופ מרקט':'#ef6c00','סאלח דבאח':'#558b2f','סופר יודה':'#283593','מעיין 2000':'#00838f','שפע ברכת השם':'#6a1b9a','שוק העיר':'#ad1457','סופר ספיר':'#0277bd','זול ובגדול':'#f9a825','סיטי מרקט':'#37474f','משנת יוסף':'#4e342e','פוליצר':'#0097a7','אחר':'#666666'};
+const CHAIN_COLORS={'שופרסל':'#1a4fa0','רמי לוי':'#0a7a42','ויקטורי':'#d32f2f','יוחננוף':'#7b1fa2','אושר עד':'#ff6f00','חצי חינם':'#00838f','טיב טעם':'#5d4037','AM:PM':'#e91e63','קינג סטור':'#f57c00','מחסני השוק':'#2e7d32','ברקת':'#1565c0','פרש מרקט':'#6a1b9a','קרפור':'#0047bb','קשת טעמים':'#c62828','ח. כהן':'#00695c','סטופ מרקט':'#ef6c00','סאלח דבאח':'#558b2f','סופר יודה':'#283593','מעיין 2000':'#00838f','שפע ברכת השם':'#6a1b9a','שוק העיר':'#ad1457','סופר ספיר':'#0277bd','זול ובגדול':'#f9a825','סיטי מרקט':'#37474f','משנת יוסף':'#4e342e','פוליצר':'#0097a7','יינות ביתן':'#8e24aa','מגה בעיר':'#c62828','ניצת הדובדבן':'#2e7d32','עדן טבע מרקט':'#43a047','אניס':'#6a1b9a','טבע קסטל':'#00897b','שוק מהדרין':'#5d4037','מרכז המזון':'#f57c00','סופר דוש':'#1565c0','היפר כהן':'#00695c','מעדני מניה':'#ad1457','מחסני מזון':'#2e7d32','חביב':'#ff6f00','בום':'#e91e63','פרי חדש':'#43a047','אחר':'#666666'};
 const CHAIN_COLOR_CACHE={};
 function cleanChainName(c){let s=String(c||'').trim();if(!s||s==='null'||s==='undefined')return 'אחר';return s;}
 function chainColor(c){if(CHAIN_COLOR_CACHE[c])return CHAIN_COLOR_CACHE[c];let col=CHAIN_COLORS[c];if(!col){let h=0;for(let ch of c)h=(h*31+ch.charCodeAt(0))%360;col='hsl('+h+',65%,38%)';}CHAIN_COLOR_CACHE[c]=col;return col;}
@@ -416,7 +422,7 @@ function buildCard(p){
   let star='<button class="star-btn '+(isFav?'active':'')+'" onclick="event.stopPropagation();toggleFav(\''+key.replace(/'/g,"\\'")+'\', this)">'+(isFav?'★':'☆')+'</button>';
   let cColor=chainColor(p.chain);
   let chainTag='<div class="chain-tag" style="background:'+cColor+'"><span class="chain-dot"></span>📍 '+escapeHtml(p.chain)+'</div>';
-  return '<div class="card '+(isFav?'fav':'')+' '+(showDealsOnly?'deal-card':'')+'" style="border-top:4px solid '+cColor+'">'+star+'<span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+dealBig+saveLine+unitHtml+chainTag+'<div class="meta"><span>📍 '+escapeHtml(p.chain)+'</span><span class="updated" style="color:#9ca3af;font-weight:400">עודכן: '+(p.updated||'')+'</span></div></div>';
+  return '<div class="card '+(isFav?'fav':'')+' '+(showDealsOnly?'deal-card':'')+'" style="border-top:4px solid '+cColor+'">'+star+'<span class="badge" style="'+badgeStyle+'">'+badge+'</span><h3>'+cleanEsc+'</h3><div class="cat">'+p._cat+' • '+barcodeLabel+'</div><div class="price">₪'+fmt(price)+'<span> '+(p._weighted?' לק"ג':'')+'</span></div>'+dealBig+saveLine+unitHtml+chainTag+'<div class="meta"><span>📍 '+escapeHtml(p.chain)+'</span><span class="updated" style="color:#9ca3af;font-weight:400">עודכן: '+(p.updated||META.updated||'')+'</span></div></div>';
 }
 function renderChains(){
 let html='<button class="chain-btn '+(activeChain==='הכל'?'active':'')+'" data-chain="הכל" onclick="setChain(\'הכל\')" style="'+(activeChain==='הכל'?'background:#111827;border-color:#111827;color:#fff':'border-color:#111827;color:#111827;background:#fff')+'">הכל</button>';
@@ -498,10 +504,11 @@ function render(){
 let grid=document.getElementById('grid'),stats=document.getElementById('stats'),pagesEl=document.getElementById('pages');
 let totalPages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));if(currentPage>totalPages)currentPage=totalPages;
 let start=(currentPage-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);let q=document.getElementById('q').value.trim();
-if(showDealsOnly)stats.textContent='🔥 מבצעים - '+(start+1)+'-'+end+' מתוך '+filtered.length+' מבצעים אמיתיים (ברקוד אחיד) | דף '+currentPage+'/'+totalPages+' | ממוין לפי חיסכון';
-else if(showFavsOnly)stats.textContent='⭐ השמורים שלי - '+(start+1)+'-'+end+' מתוך '+filtered.length+' מוצרים שמורים | דף '+currentPage+'/'+totalPages;
-else if(q)stats.textContent='🔍 "'+q+'" - '+(start+1)+'-'+end+' מתוך '+filtered.length+' | דף '+currentPage+'/'+totalPages+' | '+activeChain+' | '+activeCat;
-else stats.textContent='מציג '+(filtered.length?start+1:0)+'-'+end+' מתוך '+filtered.length+' מוצרים שונים | דף '+currentPage+'/'+totalPages+' | '+activeChain+' | '+activeCat;
+let metaTxt = META.updated ? ' | עודכן: '+META.updated+' | '+Object.keys(CHAIN_COUNTS).length+' רשתות' : '';
+if(showDealsOnly)stats.textContent='🔥 מבצעים - '+(start+1)+'-'+end+' מתוך '+filtered.length+' מבצעים אמיתיים (ברקוד אחיד) | דף '+currentPage+'/'+totalPages+' | ממוין לפי חיסכון'+metaTxt;
+else if(showFavsOnly)stats.textContent='⭐ השמורים שלי - '+(start+1)+'-'+end+' מתוך '+filtered.length+' מוצרים שמורים | דף '+currentPage+'/'+totalPages+metaTxt;
+else if(q)stats.textContent='🔍 "'+q+'" - '+(start+1)+'-'+end+' מתוך '+filtered.length+' | דף '+currentPage+'/'+totalPages+' | '+activeChain+' | '+activeCat+metaTxt;
+else stats.textContent='מציג '+(filtered.length?start+1:0)+'-'+end+' מתוך '+filtered.length+' מוצרים שונים | דף '+currentPage+'/'+totalPages+' | '+activeChain+' | '+activeCat+metaTxt;
 if(!filtered.length){
   grid.innerHTML='';
   pagesEl.innerHTML='';
@@ -543,78 +550,97 @@ let qInput=document.getElementById('q');
 qInput.addEventListener('input',()=>{clearTimeout(suggestTimer);suggestTimer=setTimeout(()=>{updateSuggest();},200);});
 qInput.addEventListener('keydown',(e)=>{if(e.key==='Enter'){if(suggestList[0]&&document.getElementById('suggest').style.display==='block')pickSuggest(0);else doSearch();}else if(e.key==='Escape')document.getElementById('suggest').style.display='none';});
 document.addEventListener('click',(e)=>{if(!e.target.closest('.search-wrap'))document.getElementById('suggest').style.display='none';});
+async function handleManualFiles(files){
+  if(!files || !files.length) return;
+  document.getElementById('stats').textContent='📤 טוען קבצים ידניים מהמחשב...';
+  let arrs=[];
+  for(let f of files){
+    try{ let t=await f.text(); let d=JSON.parse(t); if(Array.isArray(d)) arrs.push(d); else if(d.products) arrs.push(d.products); }catch(e){}
+  }
+  let allRaw=[].concat(...arrs);
+  if(!allRaw.length){ alert('לא הצלחתי לקרוא את הקבצים - וודא שבחרת products1-4.json'); return; }
+  document.getElementById('manualHint').textContent='נטענו '+allRaw.length.toLocaleString()+' שורות מהקבצים שבחרת - זה רק תצוגה מקדימה אצלך, לא עלה עדיין לגיטהאב';
+  await processAll(allRaw, META.updated || 'בדיקה ידנית');
+  alert('בדיקה הושלמה: '+allRaw.length.toLocaleString()+' שורות. אם המספר נמוך מ-100,000 - אל תעלה לגיטהאב, שלח לי צילום.');
+}
+async function processAll(allRaw, updatedOverride){
+  FILTER_CACHE.clear();
+  document.getElementById('stats').textContent='🔥 טוען מבצעים... 30%';
+  let byBarcode=new Map();
+  await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+40000,allRaw.length);for(;i<end;i++){let p=allRaw[i];p.chain=cleanChainName(p.chain);let bc=String(p.barcode||p.barcodeStr||'').trim();if(!bc)continue;let decoded=decodePoet(p.name||p._clean||'');if(!decoded||decoded.length<3)continue;let m=byBarcode.get(bc);if(!m){m=new Map();byBarcode.set(bc,m);}m.set(decoded,(m.get(decoded)||0)+1);}if(i<allRaw.length){setTimeout(chunk,0);}else res();}chunk();});
+  let canonical=new Map();
+  for(let [bc,m] of byBarcode){
+    let best='',bestScore=-999;
+    for(let [name,cnt] of m){
+      let score=0;
+      let hasHeb=/[א-ת]/.test(name);
+      if(!hasHeb) score-=100;
+      score+=name.length*10;
+      if(name.length===20) score-=50;
+      if(name.endsWith(' מ')||name.endsWith(' ב')||name.endsWith(' ש')||name.endsWith(' 7')||name.endsWith(' 2')) score-=80;
+      score+=Math.min(cnt,5);
+      if(name[0]>='א'&&name[0]<='ת') score+=5;
+      if(score>bestScore){bestScore=score;best=name;}
+    }
+    canonical.set(bc,best);
+  }
+  document.getElementById('stats').textContent='🔥 טוען מבצעים... 60%';
+  let bestByKey=new Map();
+  let popTemp=new Map();
+  await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+40000,allRaw.length);for(;i<end;i++){let p=allRaw[i];let bc=String(p.barcode||p.barcodeStr||'').trim();let clean=canonical.get(bc)||decodePoet(p.name||'');let price=Number(p.price);if(isJunk(clean,price))continue;let key=bc+'|'+p.chain;let cur=bestByKey.get(key);if(!cur||price<Number(cur.price)){let np={barcode:bc,barcodeStr:bc,name:clean,_clean:clean,_cleanLower:clean.toLowerCase(),price:price,chain:p.chain,store_id:p.store_id||p.store||'',updated:p.updated||updatedOverride||META.updated||''};bestByKey.set(key,np);}let pk=bc+'|'+clean;let d=popTemp.get(pk);if(!d){d={chains:new Set(),stores:new Set()};popTemp.set(pk,d);}d.chains.add(p.chain);d.stores.add(String(p.store_id||p.store||''));}if(i<allRaw.length){setTimeout(chunk,0);}else res();}chunk();});
+  let cleaned=[...bestByKey.values()];
+  for(let p of cleaned){
+    p._cat=getCategoryRaw(p._cleanLower);p._authentic=isAuthenticBarcode(p.barcodeStr);let nl=p._cleanLower;p._weighted=isWeightedName(nl)||(!p._authentic&&(nl.includes('ארוז')||nl.includes('ברשת')||nl.includes('במשקל')));
+  }
+  ALL=cleaned;
+  let priceMap=new Map();
+  let barcodeChainsMap=new Map();
+  for(let p of ALL){
+    if(!p._authentic || p._weighted) continue;
+    let key='BC|'+p.barcodeStr;
+    let pr=Number(p.price);let d=priceMap.get(key);
+    if(!d) priceMap.set(key,{max:pr,min:pr,count:1});
+    else{ d.max=Math.max(d.max,pr); d.min=Math.min(d.min,pr); d.count++; }
+    if(!barcodeChainsMap.has(key)) barcodeChainsMap.set(key,new Set());
+    barcodeChainsMap.get(key).add(p.chain);
+  }
+  POP_MAP=new Map();for(let [k,d] of popTemp){POP_MAP.set(k,{chainCount:d.chains.size,storeCount:d.stores.size});}
+  document.getElementById('stats').textContent='🔥 טוען מבצעים... 85%';await new Promise(res=>setTimeout(res,10));
+  CHAIN_COUNTS={};CAT_COUNTS={};DEALS_COUNT=0;
+  let counted=new Set();
+  for(let p of ALL){
+    let key=p.barcodeStr+'|'+p._clean;let pop=POP_MAP.get(key);let chainCount=pop?pop.chainCount:1,storeCount=pop?pop.storeCount:1;p._pop=chainCount*12+Math.min(storeCount,50)*0.5;p._hot=chainCount>=20;p._deal=null;p._dealPct=0;
+    let pr=Number(p.price);
+    if(p._authentic && !p._weighted && pr>=1.5){
+      let dealKey='BC|'+p.barcodeStr;
+      let d=priceMap.get(dealKey);
+      let chainsForBarcode=barcodeChainsMap.get(dealKey);
+      let chainCnt=chainsForBarcode?chainsForBarcode.size:0;
+      if(d && chainCnt>=2 && d.count>=2 && d.max!==d.min && pr===d.min){
+        let s=(d.max-d.min)/d.max*100;
+        if(s>=8 && s<=50 && d.max<=pr*2.5){ p._deal={max:d.max,min:d.min}; p._dealPct=s; }
+      }
+    }
+    if(p._deal)DEALS_COUNT++;
+    let countKey = p._cat + '|' + p.barcodeStr;
+    if(!counted.has(countKey)){ counted.add(countKey); CAT_COUNTS[p._cat]=(CAT_COUNTS[p._cat]||0)+1; }
+    CHAIN_COUNTS[p.chain]=(CHAIN_COUNTS[p.chain]||0)+1;
+  }
+  ALL.sort((a,b)=>b._pop-a._pop||a._clean.localeCompare(b._clean,'he'));
+  let nameSeen=new Set();NAME_INDEX=[];
+  for(let p of ALL){if(!nameSeen.has(p._clean)){nameSeen.add(p._clean);NAME_INDEX.push(p);}}
+  document.getElementById('stats').textContent='🔥 טוען מבצעים... 100%';renderChains();renderCats();updateFavBtn();syncButtons();applyFilter();
+}
 async function loadAllFiles(){
 document.getElementById('stats').textContent='🔥 טוען מבצעים... 10%';
-let results=await Promise.all(['products1.json','products2.json','products3.json','products4.json'].map(async f=>{try{let r=await fetch(f,{cache:'force-cache'});if(!r.ok)return[];let d=await r.json();return Array.isArray(d)?d:(d.products||[]);}catch(e){return[];}}));
+try{
+  let mr=await fetch('meta.json',{cache:'no-store'});
+  if(mr.ok){ META=await mr.json(); if(META.updated){ document.getElementById('liveBadge').textContent='● עודכן: '+META.updated; document.getElementById('headerSub').textContent='השוואת מחירים • v31 ידני • '+(META.total||'').toLocaleString()+' מוצרים • '+(META.chains?Object.keys(META.chains).length:'')+' רשתות'; } }
+}catch(e){}
+let results=await Promise.all(['products1.json','products2.json','products3.json','products4.json'].map(async f=>{try{let r=await fetch(f,{cache:'no-store'});if(!r.ok)return[];let d=await r.json();return Array.isArray(d)?d:(d.products||[]);}catch(e){return[];}}));
 let allRaw=[].concat(...results);
 if(!allRaw.length){document.getElementById('stats').textContent='שגיאה בטעינת products1-4.json';return;}
-document.getElementById('stats').textContent='🔥 טוען מבצעים... 30%';
-let byBarcode=new Map();
-await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+40000,allRaw.length);for(;i<end;i++){let p=allRaw[i];p.chain=cleanChainName(p.chain);let bc=String(p.barcode||'').trim();if(!bc)continue;let decoded=decodePoet(p.name);if(!decoded||decoded.length<3)continue;let m=byBarcode.get(bc);if(!m){m=new Map();byBarcode.set(bc,m);}m.set(decoded,(m.get(decoded)||0)+1);}if(i<allRaw.length){setTimeout(chunk,0);}else res();}chunk();});
-let canonical=new Map();
-for(let [bc,m] of byBarcode){
-  let best='',bestScore=-999;
-  for(let [name,cnt] of m){
-    let score=0;
-    let hasHeb=/[א-ת]/.test(name);
-    if(!hasHeb) score-=100;
-    score+=name.length*10;
-    if(name.length===20) score-=50;
-    if(name.endsWith(' מ')||name.endsWith(' ב')||name.endsWith(' ש')||name.endsWith(' 7')||name.endsWith(' 2')) score-=80;
-    score+=Math.min(cnt,5);
-    if(name[0]>='א'&&name[0]<='ת') score+=5;
-    if(score>bestScore){bestScore=score;best=name;}
-  }
-  canonical.set(bc,best);
-}
-document.getElementById('stats').textContent='🔥 טוען מבצעים... 60%';
-let bestByKey=new Map();
-let popTemp=new Map();
-await new Promise(res=>{let i=0;function chunk(){let end=Math.min(i+40000,allRaw.length);for(;i<end;i++){let p=allRaw[i];let bc=String(p.barcode||'').trim();let clean=canonical.get(bc)||decodePoet(p.name);let price=Number(p.price);if(isJunk(clean,price))continue;let key=bc+'|'+p.chain;let cur=bestByKey.get(key);if(!cur||price<Number(cur.price)){let np={barcode:bc,barcodeStr:bc,name:clean,_clean:clean,_cleanLower:clean.toLowerCase(),price:price,chain:p.chain,store_id:p.store_id,updated:p.updated};bestByKey.set(key,np);}let pk=bc+'|'+clean;let d=popTemp.get(pk);if(!d){d={chains:new Set(),stores:new Set()};popTemp.set(pk,d);}d.chains.add(p.chain);d.stores.add(String(p.store_id));}if(i<allRaw.length){setTimeout(chunk,0);}else res();}chunk();});
-let cleaned=[...bestByKey.values()];
-for(let p of cleaned){
-  p._cat=getCategoryRaw(p._cleanLower);p._authentic=isAuthenticBarcode(p.barcodeStr);let nl=p._cleanLower;p._weighted=isWeightedName(nl)||(!p._authentic&&(nl.includes('ארוז')||nl.includes('ברשת')||nl.includes('במשקל')));
-}
-ALL=cleaned;
-// === v30: מבצעים רק ברקוד אחיד אמיתי, אותו ברקוד ב-2 רשתות לפחות ===
-let priceMap=new Map();
-let barcodeChainsMap=new Map();
-for(let p of ALL){
-  if(!p._authentic || p._weighted) continue;
-  let key='BC|'+p.barcodeStr;
-  let pr=Number(p.price);let d=priceMap.get(key);
-  if(!d) priceMap.set(key,{max:pr,min:pr,count:1});
-  else{ d.max=Math.max(d.max,pr); d.min=Math.min(d.min,pr); d.count++; }
-  if(!barcodeChainsMap.has(key)) barcodeChainsMap.set(key,new Set());
-  barcodeChainsMap.get(key).add(p.chain);
-}
-POP_MAP=new Map();for(let [k,d] of popTemp){POP_MAP.set(k,{chainCount:d.chains.size,storeCount:d.stores.size});}
-document.getElementById('stats').textContent='🔥 טוען מבצעים... 85%';await new Promise(res=>setTimeout(res,10));
-CHAIN_COUNTS={};CAT_COUNTS={};DEALS_COUNT=0;
-let counted=new Set();
-for(let p of ALL){
-  let key=p.barcodeStr+'|'+p._clean;let pop=POP_MAP.get(key);let chainCount=pop?pop.chainCount:1,storeCount=pop?pop.storeCount:1;p._pop=chainCount*12+Math.min(storeCount,50)*0.5;p._hot=chainCount>=20;p._deal=null;p._dealPct=0;
-  let pr=Number(p.price);
-  // מבצע אמיתי בלבד: ברקוד אחיד + לא במשקל + אותו ברקוד ב-2 רשתות לפחות + מחיר מינימום
-  if(p._authentic && !p._weighted && pr>=1.5){
-    let dealKey='BC|'+p.barcodeStr;
-    let d=priceMap.get(dealKey);
-    let chainsForBarcode=barcodeChainsMap.get(dealKey);
-    let chainCnt=chainsForBarcode?chainsForBarcode.size:0;
-    if(d && chainCnt>=2 && d.count>=2 && d.max!==d.min && pr===d.min){
-      let s=(d.max-d.min)/d.max*100;
-      if(s>=8 && s<=50 && d.max<=pr*2.5){ p._deal={max:d.max,min:d.min}; p._dealPct=s; }
-    }
-  }
-  if(p._deal)DEALS_COUNT++;
-  let countKey = p._cat + '|' + p.barcodeStr;
-  if(!counted.has(countKey)){ counted.add(countKey); CAT_COUNTS[p._cat]=(CAT_COUNTS[p._cat]||0)+1; }
-  CHAIN_COUNTS[p.chain]=(CHAIN_COUNTS[p.chain]||0)+1;
-}
-ALL.sort((a,b)=>b._pop-a._pop||a._clean.localeCompare(b._clean,'he'));
-let nameSeen=new Set();NAME_INDEX=[];
-for(let p of ALL){if(!nameSeen.has(p._clean)){nameSeen.add(p._clean);NAME_INDEX.push(p);}}
-document.getElementById('stats').textContent='🔥 טוען מבצעים... 100%';renderChains();renderCats();updateFavBtn();syncButtons();applyFilter();
+await processAll(allRaw, META.updated||'');
 }
 loadAllFiles();
 if ('serviceWorker' in navigator) {
