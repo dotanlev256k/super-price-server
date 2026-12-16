@@ -29,10 +29,6 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 .install-btn{background:#0a7a42;color:#fff;border:0;padding:11px 16px;border-radius:999px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
 .install-btn:active{transform:scale(.96)}
 .install-close{background:transparent;color:#9ca3af;border:0;font-size:16px;cursor:pointer;padding:4px 6px}
-.manual-bar{display:flex;gap:8px;align-items:center;margin-top:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px}
-.manual-bar b{font-size:13px;color:#92400e}
-.manual-bar small{display:block;font-size:12px;color:#92400e}
-.manual-btn{background:#f59e0b;color:#fff;border:0;padding:10px 14px;border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
 .search-wrap{position:relative;margin-top:10px}
 .search-box{display:flex;gap:8px}
 .search-box input{flex:1;padding:13px;border:2px solid #d1d5db;border-radius:12px;font-size:16px;font-weight:500;background:#fff;min-width:0;color:#111827}
@@ -121,9 +117,8 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge" id="liveBadge">● מתעדכן כל בוקר</span></div>
-<p id="headerSub">השוואת מחירים • v31 ידני - מבצעים רק ברקוד אחיד</p>
+<p id="headerSub">השוואת מחירים • v31 - מבצעים רק ברקוד אחיד</p>
 <div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
-<div class="manual-bar"><div><b>📤 עדכון ידני - בדיקה לפני העלאה לגיטהאב</b><small id="manualHint">בחר את products1-4.json מהמחשב כדי לראות אם העדכון טוב, לפני שמעלים לכולם</small></div><button class="manual-btn" onclick="document.getElementById('manualFiles').click()">בחר קבצים</button><input type="file" id="manualFiles" accept=".json" multiple style="display:none" onchange="handleManualFiles(this.files)"></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
 <div class="filters">
@@ -137,7 +132,7 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v31 ידני | מתעדכן כל בוקר ידנית</div>
+<div class="footer">PriceCheck v31 | מתעדכן כל בוקר</div>
 <button class="top-btn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=true,showFavsOnly=false,currentPage=1;
@@ -550,19 +545,6 @@ let qInput=document.getElementById('q');
 qInput.addEventListener('input',()=>{clearTimeout(suggestTimer);suggestTimer=setTimeout(()=>{updateSuggest();},200);});
 qInput.addEventListener('keydown',(e)=>{if(e.key==='Enter'){if(suggestList[0]&&document.getElementById('suggest').style.display==='block')pickSuggest(0);else doSearch();}else if(e.key==='Escape')document.getElementById('suggest').style.display='none';});
 document.addEventListener('click',(e)=>{if(!e.target.closest('.search-wrap'))document.getElementById('suggest').style.display='none';});
-async function handleManualFiles(files){
-  if(!files || !files.length) return;
-  document.getElementById('stats').textContent='📤 טוען קבצים ידניים מהמחשב...';
-  let arrs=[];
-  for(let f of files){
-    try{ let t=await f.text(); let d=JSON.parse(t); if(Array.isArray(d)) arrs.push(d); else if(d.products) arrs.push(d.products); }catch(e){}
-  }
-  let allRaw=[].concat(...arrs);
-  if(!allRaw.length){ alert('לא הצלחתי לקרוא את הקבצים - וודא שבחרת products1-4.json'); return; }
-  document.getElementById('manualHint').textContent='נטענו '+allRaw.length.toLocaleString()+' שורות מהקבצים שבחרת - זה רק תצוגה מקדימה אצלך, לא עלה עדיין לגיטהאב';
-  await processAll(allRaw, META.updated || 'בדיקה ידנית');
-  alert('בדיקה הושלמה: '+allRaw.length.toLocaleString()+' שורות. אם המספר נמוך מ-100,000 - אל תעלה לגיטהאב, שלח לי צילום.');
-}
 async function processAll(allRaw, updatedOverride){
   FILTER_CACHE.clear();
   document.getElementById('stats').textContent='🔥 טוען מבצעים... 30%';
@@ -635,7 +617,7 @@ async function loadAllFiles(){
 document.getElementById('stats').textContent='🔥 טוען מבצעים... 10%';
 try{
   let mr=await fetch('meta.json',{cache:'no-store'});
-  if(mr.ok){ META=await mr.json(); if(META.updated){ document.getElementById('liveBadge').textContent='● עודכן: '+META.updated; document.getElementById('headerSub').textContent='השוואת מחירים • v31 ידני • '+(META.total||'').toLocaleString()+' מוצרים • '+(META.chains?Object.keys(META.chains).length:'')+' רשתות'; } }
+  if(mr.ok){ META=await mr.json(); if(META.updated){ document.getElementById('liveBadge').textContent='● עודכן: '+META.updated; document.getElementById('headerSub').textContent='השוואת מחירים • v31 • '+(META.total||'').toLocaleString()+' מוצרים • '+(META.chains?Object.keys(META.chains).length:'')+' רשתות'; } }
 }catch(e){}
 let results=await Promise.all(['products1.json','products2.json','products3.json','products4.json'].map(async f=>{try{let r=await fetch(f,{cache:'no-store'});if(!r.ok)return[];let d=await r.json();return Array.isArray(d)?d:(d.products||[]);}catch(e){return[];}}));
 let allRaw=[].concat(...results);
