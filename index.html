@@ -117,7 +117,7 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <body>
 <div class="header">
 <div class="header-top"><h1>🛒 Price<span>Check</span></h1><span class="live-badge" id="liveBadge">● מתעדכן כל בוקר</span></div>
-<p id="headerSub">השוואת מחירים • v31 - מבצעים רק ברקוד אחיד</p>
+<p id="headerSub">השוואת מחירים • v32 - מבצעים אמיתיים בלבד</p>
 <div class="install-bar" id="installBar"><div><b>📲 הורד את האפליקציה - חינם</b><small>אייקון על מסך הבית, נפתח מהר יותר</small></div><div style="display:flex;gap:6px;align-items:center"><button class="install-btn" id="installBtn" onclick="doInstall()">הורד עכשיו</button><button class="install-close" onclick="dismissInstall()">✕</button></div></div>
 <div class="search-wrap"><div class="search-box"><input id="q" placeholder="חפש חלב, לחם, עוף..." autocomplete="off"><button onclick="doSearch()">חיפוש</button></div><div class="suggest" id="suggest"></div></div>
 <div class="chains" id="chains"></div>
@@ -132,7 +132,7 @@ body{font-family:'Heebo','Segoe UI',Arial,sans-serif;background:#FFF9F0;color:#1
 <div class="grid" id="grid"></div>
 <div class="pages" id="pages"></div>
 <div class="empty" id="empty" style="display:none">לא נמצאו מוצרים. נסה חיפוש אחר או קטגוריה אחרת.</div>
-<div class="footer">PriceCheck v31 | מתעדכן כל בוקר</div>
+<div class="footer">PriceCheck v32 | מתעדכן כל בוקר</div>
 <button class="top-btn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 let ALL=[],filtered=[],activeChain='הכל',activeCat='הכל',showDealsOnly=true,showFavsOnly=false,currentPage=1;
@@ -600,7 +600,8 @@ async function processAll(allRaw, updatedOverride){
       let chainCnt=chainsForBarcode?chainsForBarcode.size:0;
       if(d && chainCnt>=2 && d.count>=2 && d.max!==d.min && pr===d.min){
         let s=(d.max-d.min)/d.max*100;
-        if(s>=8 && s<=50 && d.max<=pr*2.5){ p._deal={max:d.max,min:d.min}; p._dealPct=s; }
+        let isFake50 = Math.abs(s-50) < 1.5;
+        if(s>=8 && s<=45 && !isFake50 && d.max<=pr*2.5 && chainCnt>=3){ p._deal={max:d.max,min:d.min}; p._dealPct=s; }
       }
     }
     if(p._deal)DEALS_COUNT++;
@@ -617,7 +618,7 @@ async function loadAllFiles(){
 document.getElementById('stats').textContent='🔥 טוען מבצעים... 10%';
 try{
   let mr=await fetch('meta.json',{cache:'no-store'});
-  if(mr.ok){ META=await mr.json(); if(META.updated){ document.getElementById('liveBadge').textContent='● עודכן: '+META.updated; document.getElementById('headerSub').textContent='השוואת מחירים • v31 • '+(META.total||'').toLocaleString()+' מוצרים • '+(META.chains?Object.keys(META.chains).length:'')+' רשתות'; } }
+  if(mr.ok){ META=await mr.json(); if(META.updated){ document.getElementById('liveBadge').textContent='● עודכן: '+META.updated; document.getElementById('headerSub').textContent='השוואת מחירים • v32 • '+(META.total||'').toLocaleString()+' מוצרים • '+(META.chains?Object.keys(META.chains).length:'')+' רשתות'; } }
 }catch(e){}
 let results=await Promise.all(['products1.json','products2.json','products3.json','products4.json'].map(async f=>{try{let r=await fetch(f,{cache:'no-store'});if(!r.ok)return[];let d=await r.json();return Array.isArray(d)?d:(d.products||[]);}catch(e){return[];}}));
 let allRaw=[].concat(...results);
